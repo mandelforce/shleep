@@ -55,6 +55,15 @@ export const beside = (i) => {
     n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
   return n[1] > 0 ? [-n[0], -n[1]] : n;
 };
+// where the way runs on timber instead of rock, between two heights [lower end, upper end]
+export const TIMBER = [
+  [290, 222],
+  [150, 88],
+  [-505, -552],
+  [-1010, -1085],
+  [-1425, -1482],
+  [-1826, -1884],
+];
 // hanging bridges [x0, y0, x1, y1] and the picture they are painted in [left, top, width, height]
 export const BRIDGES = [
     [8824, -146, 9056, -82],
