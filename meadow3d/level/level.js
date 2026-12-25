@@ -2,7 +2,7 @@
 // Layers are real layers with their own scroll speed; the moon is behind all of them. Living things (sheep, swaying trees,
 // pond, water, mist, fireflies) stand on the main layer, sorted by where their feet are.
 import * as THREE from 'three';
-import { LivingSheep } from '../sheeplife.js';
+import { LivingSheep, loadSheep } from '../sheeplife.js';
 import { Pond } from './pond.js';
 import { Gate } from './gate.js';
 import { HAND, REACH, strokeTexture, blankStroke, paperFrag } from './hand.js';
@@ -160,9 +160,9 @@ export class Level {
   mesh(w, h, frag, uniforms, order, o = {}) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 1, o.segs || 1), premult(new THREE.ShaderMaterial({ vertexShader: o.vert || plainVert, fragmentShader: frag, uniforms, ...(o.add ? { blending: THREE.AdditiveBlending } : {}) }))); m.renderOrder = order; m.frustumCulled = !o.vert; this.scene.add(m); return m; }
   async build(progress = () => {}) {
     const S = this.S, T = this.base + 'level/tiles/', K = this.base + 'treekit/baked/'; this.resize(); this.setView();
-    const kit = ['moon'], ext = ['tuft', 'sea', 'stream', 'bridges', 'hut', 'fencea', 'fenceb', 'cloud0', 'cloud1', 'cloud2', 'cloud3', 'sails', 'wreck', 'stack0', 'stack1', 'stack2', 'tree-big', 'tree-big-r', 'tree-left', 'tree-left-r', 'tree-right', 'tree-right-r'], X = {}; let done = 0, total = kit.length + ext.length + 24; const tick = () => progress(Math.min(1, ++done / total));
+    const kit = ['moon'], ext = ['tuft', 'sea', 'stream', 'bridges', 'hut', 'fencea', 'fenceb', 'cloud0', 'cloud1', 'cloud2', 'cloud3', 'sails', 'wreck', 'stack0', 'stack1', 'stack2', 'tree-big', 'tree-big-r', 'tree-left', 'tree-left-r', 'tree-right', 'tree-right-r'], X = {}; let done = 0, total = kit.length + ext.length + 25; const tick = () => progress(Math.min(1, ++done / total));
     const idx = await (await fetch(T + 'index.json')).json();
-    await Promise.all([...kit.map(async (n) => { X[n] = await loadTex(K + n + '.webp'); tick(); }), ...ext.map(async (n) => { X[n] = await loadTex(T + n + '.webp'); tick(); })]); this.X = X;
+    await Promise.all([loadSheep().then(tick), ...kit.map(async (n) => { X[n] = await loadTex(K + n + '.webp'); tick(); }), ...ext.map(async (n) => { X[n] = await loadTex(T + n + '.webp'); tick(); })]); this.X = X;
     // sky, stars, moon
     this.sky = this.mesh(1, 1, skyFrag, { uMoon: S.uMoon, uHor: { value: HORIZON }, uTopY: { value: 0 }, uR: { value: 100 }, uMw: { value: 0 }, uIl: S.uIl, uAsp: { value: 1 }, uHand: S.uHand, uStroke: S.uStroke }, 0); this.sky.frustumCulled = false; this.sky.material.transparent = false;
     { const R = rnd(91), n = 520, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), s = new Float32Array(n * 3), c = new Float32Array(n * 3), tint = [[0.93, 0.95, 1], [0.78, 0.86, 1], [1, 0.93, 0.78], [1, 0.86, 0.7], [0.9, 0.92, 1]]; for (let i = 0; i < n; i++) { const big = i < 12; p.set([R(), Math.pow(R(), 0.9) * 0.98, 0], i * 3); s.set([big ? 2.8 + R() * 1.1 : 0.5 + R() * R() * 1.6, i * 3.7, big ? 0.95 : 0.35 + R() * 0.65], i * 3); c.set(tint[i % 5], i * 3); }

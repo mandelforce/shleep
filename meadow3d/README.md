@@ -23,6 +23,10 @@ Christian picked mockup D: the signature scene's trees are now drawing-kit trees
 fitted to the width of the painting's crowns. They come from `treekit/`, a snapshot of `drawkit/` (engine, elements,
 kits, trunks, elements/oak.json); re-copy it to pick up later kit changes. Mockups: `mockups/trees.html`.
 
+## Flat sheep (Dec 25)
+Every scene now draws the flat sheep (`sheep2d.js`, pictures in `sheep/`), cut out of `sheep3d.js` by `tools/bake-sheep.mjs`; the 3D model is no longer loaded.
+Where the notes below say 3D sheep, that is the look it was cut from.
+
 ## 3D sheep in the signature scene (Dec 22)
 All three sheep and the dialog portrait are the approved 3D sheep in its 2D look, each a tiny bit different (LOOKS in signature.js; options in Sheep3D).
 `sheep3d.js` is a COPY of `../sheep3d/sheep.js` (edit there, copy here). `sheeplife.js` (LivingSheep) gives it a life (glances, blinks,

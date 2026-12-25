@@ -1,23 +1,23 @@
-// A living 3D sheep for the signature meadow: the approved sheep3d.js model in its "2D look" (poseFlat), drawn each frame into
+// A living sheep: the flat sheep (sheep2d.js, cut out of the 3D model sheep3d.js), drawn each frame into
 // its own small picture that the meadow then treats like any other painted layer. It looks around, blinks, gets sleepy and
 // hops on the spot with wiggling legs; hop() makes it jump right away (a tap).
 import * as THREE from 'three';
-import { Sheep3D } from './sheep3d.js';
+import { Sheep2D } from './sheep2d.js';
+export { loadSheep } from './sheep2d.js';                       // await it before the first sheep is made
 
 const lerp = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k);
 export class LivingSheep {
   // o: size (width of the wool in design units), px (texture pixels per design unit), seed, face (-1 left, 0 front, 1 right), leap (0..1), calm (no hops of its own), nap (false = never dozes),
-  // look (tiny differences, see Sheep3D), pace (how often it does things, 1 = normal), hill (outline it hides behind, design units
+  // look (tiny differences, see Sheep2D), pace (how often it does things, 1 = normal), hill (outline it hides behind, design units
   // from the feet, y up), box ([left, right, bottom, top] of the picture, from the feet)
   constructor(o) {
     this.o = o; let s = o.seed * 7919 + 13; this.R = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     this.w = o.size * 1.4; this.h = o.size * 1.2; this.foot = o.size * 0.14;                       // the picture's box; foot = ground above its bottom edge
     const [l, r, bo, to] = o.box || [-this.w / 2, this.w / 2, -this.foot, this.h - this.foot]; if (o.box) { this.w = r - l; this.h = to - bo; }
-    this.rt = new THREE.WebGLRenderTarget(Math.ceil(this.w * o.px), Math.ceil(this.h * o.px), { samples: 4, generateMipmaps: false });
+    this.rt = new THREE.WebGLRenderTarget(Math.ceil(this.w * o.px), Math.ceil(this.h * o.px), { depthBuffer: false, generateMipmaps: false });
     this.cam = new THREE.OrthographicCamera(l, r, to, bo, -2000, 2000);
-    this.m = new Sheep3D(o.look); this.scene = new THREE.Scene(); this.scene.add(this.m.root); this.m.root.scale.setScalar(o.size / 410);
+    this.m = new Sheep2D(o.look); this.scene = new THREE.Scene(); this.scene.add(this.m.root); this.m.root.scale.setScalar(o.size / 410);
     this.scene.rotation.x = 0.07;
-    this.m.root.traverse((q) => { if (q.isMesh) q.renderOrder = q.material.depthWrite ? 0 : 1; });
     if (o.hill) {                                                    // rub the picture out below the hill's edge
       const sh = new THREE.Shape(o.hill.map(([x, y]) => new THREE.Vector2(x, y))); sh.lineTo(999, -999); sh.lineTo(-999, -999);
       this.mask = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.ShaderMaterial({ vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(0.); }', transparent: true, blending: THREE.NoBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
@@ -52,7 +52,7 @@ export class LivingSheep {
   // moon = direction to the moon on screen (x right, y up), or null for the painting's own top-left light
   draw(renderer, moon) {
     const l = moon ? Math.hypot(moon[0], moon[1]) || 1 : 1, x = moon ? moon[0] / l : -0.6, y = moon ? moon[1] / l : 0.8, c = Math.cos(-this.tilt), s = Math.sin(-this.tilt);
-    this.m.light((x * c - y * s) * 0.74, (x * s + y * c) * 0.74, 0.67); if (this.back) { for (const n of this.m.neckU) n.w = 40; this.m.pose(this.p); } else this.m.poseFlat(this.p); if (this.mask) this.mask.position.y = -this.up;
+    this.m.light((x * c - y * s) * 0.74, (x * s + y * c) * 0.74, 0.67); if (this.back) this.m.pose(this.p); else this.m.poseFlat(this.p); if (this.mask) this.mask.position.y = -this.up;
     const old = renderer.getRenderTarget(), a = renderer.getClearAlpha(), k = renderer.getClearColor(new THREE.Color());
     renderer.setRenderTarget(this.rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(this.scene, this.cam);
     renderer.setRenderTarget(old); renderer.setClearColor(k, a);

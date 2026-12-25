@@ -1,7 +1,7 @@
 // The walk itself: a real 3D wood made of painted pictures standing on a painted floor. z runs into the wood.
 // What the player sees is lit by up to eight lamps (the fireflies, then the telephone house); everything else is dark.
 import { THREE, W, H, HOR, F, EYE, clamp, lerp, smooth, rnd, blend, art, GLOW } from './kit.js';
-import { Sheep3D } from '../../sheep3d.js';
+import { Sheep2D } from '../../sheep2d.js';
 import { Arm, headFrag, ringFrag, plainVert, premult } from './kraken.js';
 export const pathX = (z) => 34 * Math.sin(z * Math.PI * 2 / 900) + 13 * Math.sin(z * Math.PI * 2 / 300 + 1);     // same line as in the baked floor
 export const STEP = 230, HINT = 6 * STEP, LAKE = 1710, SHORE = LAKE + 372, HOUSE = 4300;                          // where the camera stops
@@ -93,10 +93,10 @@ export class World {
     this.fronts = [0, -1, 1].map((i) => { const m = this.quad(this.mat('front', 0, 0).clone(), 1, 1, 1e5); m.material.uniforms = { ...this.u, map: { value: art.tex.front }, uSelf: { value: 0 }, uNearA: { value: 0 } }; m.side = i; return m; });
     this.items.sort((a, b) => a.z - b.z);
   }
-  // ---- the player's sheep: the approved 3D model in its drawn look; it turns its back to us while it walks
+  // ---- the player's sheep: the flat sheep of the level; it turns its back to us while it walks
   sheep() {
-    const s = this.sh = { m: new Sheep3D({}), rt: new THREE.WebGLRenderTarget(420, 380, { samples: 4, generateMipmaps: false }), scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-287, 287, 430, -90, -2000, 2000), turn: 0, want: 0, step: 0, stride: 0, hop: -1, z: 289, x: 0, y: 0, blink: 2, shake: 0, look: [0, 0] };
-    s.scene.add(s.m.root); s.scene.rotation.x = 0.07; s.m.root.traverse((q) => { if (q.isMesh) q.renderOrder = q.material.depthWrite ? 0 : 1; });
+    const s = this.sh = { m: new Sheep2D({}), rt: new THREE.WebGLRenderTarget(420, 380, { depthBuffer: false, generateMipmaps: false }), scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-287, 287, 430, -90, -2000, 2000), turn: 0, want: 0, step: 0, stride: 0, hop: -1, z: 289, x: 0, y: 0, blink: 2, shake: 0, look: [0, 0] };
+    s.scene.add(s.m.root); s.scene.rotation.x = 0.07;
     const k = 38 / 410; s.q = this.quad(this.mats.sheep = blend(new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: thing, uniforms: { ...this.u, map: { value: s.rt.texture }, uSelf: { value: 0 }, uNearA: { value: 0 } } })), 574 * k, 520 * k, 0); s.k = k;
     s.shade = this.quad(blend(new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: 'uniform sampler2D map; uniform float uA; varying vec2 vUv; void main(){ float a = smoothstep(0., .5, texture2D(map, vUv).a) * uA; gl_FragColor = vec4(vec3(.01, .03, .1) * a, a); }', uniforms: { map: { value: GLOW }, uA: { value: 0.75 } } })), 60, 14, 0);
   }
@@ -104,7 +104,7 @@ export class World {
     const s = this.sh, t = this.t; s.turn += (s.want - s.turn) * (1 - Math.exp(-dt * 7)); s.blink -= dt; if (s.blink < -0.16) s.blink = 2 + (t * 7.3 % 3);
     let up = 0, sq = 0, air = 0; if (s.hop >= 0) { s.hop += dt; const n = s.hop; if (n < 0.16) sq = -0.14 * n / 0.16; else if (n < 0.66) { const r = (n - 0.16) / 0.5; up = 4 * r * (1 - r) * 26; air = Math.sin(r * Math.PI); sq = 0.08 * (1 - r); } else if (n < 0.95) sq = -0.12 * (1 - (n - 0.66) / 0.29); else s.hop = -1; }
     const back = s.turn > 0.02, p = { yaw: s.turn * Math.PI * 0.93, tip: 0, roll: 0, squash: sq, step: s.step, stride: s.stride, air: air * 0.6, headYaw: 0, headTip: 0, look: s.look, shut: s.blink < 0 ? 1 : 0, ears: air * 0.6 + s.stride * 0.15 * Math.sin(s.step), t };
-    s.m.light(-0.45, 0.6, 0.67); if (back) { for (const n of s.m.neckU) n.w = 40; s.m.pose(p); } else s.m.poseFlat({ ...p, yaw: s.look[0] * 0.9 });
+    s.m.light(-0.45, 0.6, 0.67); if (back) s.m.pose(p); else s.m.poseFlat({ ...p, yaw: s.look[0] * 0.9 });
     const r = this.r; if (!this.dry) { r.setRenderTarget(s.rt); r.setClearColor(0, 0); r.clear(); r.render(s.scene, s.cam); r.setRenderTarget(null); }
     const sx = s.x + Math.sin(t * 41) * s.shake; s.q.position.set(sx, (-90 + 260) * s.k + up + s.y, -s.z); s.q.renderOrder = -s.z; s.shade.position.set(sx + 2, 0.6, -s.z); s.shade.scale.setScalar(1 - up / 70); s.shade.renderOrder = -s.z - 0.1;
   }

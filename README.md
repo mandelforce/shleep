@@ -46,6 +46,14 @@ node tools/bake-level.mjs            # everything
 node tools/bake-level.mjs main:15-18 # some tiles of one layer
 ```
 
+**The sheep.** The game draws a flat sheep, cut out of the 3D model `meadow3d/sheep3d.js`, which is only a tool. After changing the model, serve `meadow3d/` on port 8173 and run this in `meadow3d/`:
+
+```sh
+node tools/bake-sheep.mjs
+```
+
+`http://localhost:8173/tools/sheep.html` shows both side by side in any pose and light. Colours are worked out in `sheep2d.js`, so a change of colour or shading has to be made in both files.
+
 **Pictures of the dark walk.** After changing `meadow3d/level/deep/art/`, run `python3 pack.py` in `meadow3d/level/deep/`.
 
 The scripts in `meadow3d/tools/` and `deep-forest/src/` were written for one machine. They expect Playwright and Chrome at fixed paths, and some of them other ports or folders (`localhost:8190/lvl/m`, `/home/user/...`). Adjust those lines before running them elsewhere.
