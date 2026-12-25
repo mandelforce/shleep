@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { glowFrag, NOISE_GLSL } from './shaders.js';
 import { Keeper } from './keeper.js';
-import { WALKED, BRIDGES, BRIDGE_BOX, POSTS, LAMP, HUT, BELL, RESTING, nearest, HUT_BOX, CHIMNEY } from './climbplan.js';
+import { WALKED, BRIDGES, SAG, BRIDGE_BOX, POSTS, LAMP, HUT, BELL, RESTING, nearest, HUT_BOX, CHIMNEY } from './climbplan.js';
 import { clamp, lerp, smooth } from './util.js';
 
 const LONG = 34; // seconds from the foot to the tip
@@ -11,7 +11,7 @@ const LONG = 34; // seconds from the foot to the tip
 const ALONG = [0];
 for (let i = 1; i < WALKED.length; i++)
   ALONG.push(ALONG[i - 1] + Math.hypot(WALKED[i][0] - WALKED[i - 1][0], WALKED[i][1] - WALKED[i - 1][1]));
-const FAR = ALONG[ALONG.length - 1] - 78; // it stops just before the bell
+const FAR = ALONG[ALONG.length - 1] - 2; // it stops just before the bell
 const pointAt = (s) => {
   let i = 1;
   while (i < ALONG.length - 1 && ALONG[i] < s) i++;
@@ -23,7 +23,7 @@ const pointAt = (s) => {
   for (const [x0, y0, x1, y1] of BRIDGES)
     if (x > x0 && x < x1 && y > Math.min(y0, y1) - 70 && y < Math.max(y0, y1) + 70) {
       const u = (x - x0) / (x1 - x0),
-        d = lerp(y0, y1, u) + 26 * Math.sin(Math.PI * u) - 6;
+        d = lerp(y0, y1, u) + SAG * Math.sin(Math.PI * u) - 6;
       y = lerp(y, d, smooth(0, 0.12, u) * smooth(1, 0.88, u));
     }
   return [x, y, b[0] >= a[0] ? 1 : -1];

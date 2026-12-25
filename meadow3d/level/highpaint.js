@@ -17,6 +17,7 @@ import {
   wide as H,
   BRIDGES,
   BRIDGE_BOX,
+  SAG,
   POSTS,
   LAMP,
   HUT,
@@ -104,16 +105,13 @@ function plants(c) {
       r = 20 + B() * 20,
       X = x + nx * 16 * H(y),
       Y = y + ny * 16 * H(y);
-    if (B() > 0.42 || Math.abs(nx) > 0.62 || offRock(x, y) || y < -2300 || y > 560) continue;
+    if (B() > 0.42 || Math.abs(nx) > 0.3 || offRock(x, y) || y < -2300 || y > 560) continue;
     if (Math.hypot(x - HUT.x, y - HUT.y) < 190 || (Math.abs(x - 8960) < 150 && y > -700 && y < 0)) continue;
     if (POSTS.some(([a, b]) => Math.hypot(a - X, b - Y) < 62)) continue;
     colony(c, X, Y, 60 + r * 1.6, i + 700, { rise: r * 0.8, rock: false, hang: 0.1, slope: clamp(-nx / ny, -0.8, 0.8) });
   }
 
-  POSTS.forEach(
-    ([x, y], i) =>
-      y < 500 && colony(c, x, y, 58, i + 40, { rock: Math.abs(beside(P0.indexOf(nearest(y)))[0]) > 0.45, hang: 0.35, slope: 0, bloom: 0 }),
-  );
+  POSTS.forEach(([x, y, end], i) => y < 500 && colony(c, x, y, 58, i + 40, { rock: !!end, hang: 0.35, slope: 0, bloom: 0 }));
 }
 // the way up the rock (ledge.js)
 function path(c0) {
@@ -194,12 +192,12 @@ function growth(c) {
     n = P0.length;
   for (let i = 3; i < n - 3; i += 2) {
     const [x, y] = P0[i],
-      flat = Math.abs(beside(i)[0]) < 0.5;
-    if (y > 600 || offRock(x, y)) continue;
+      flat = Math.abs(beside(i)[0]) < 0.3;
+    if (y > 600 || !flat || offRock(x, y)) continue;
     // a vine now and then, where it doesn't hang over the next turn of the way
     const over = P0.some(([a, b]) => Math.abs(a - x) < 26 && b > y + 24 && b < y + 150);
     if (R() < 0.13 && !over) vine(c, x, y + 21 * H(y), 40 + R() * 50, R);
-    if (R() < 0.1 && flat) drift(c, x, y + 17 * H(y), 34, 4, 9, 1.9, R);
+    if (R() < 0.1) drift(c, x, y + 17 * H(y), 34, 4, 9, 1.9, R);
   }
 }
 // turf hanging over its edge, from the left end to u (-1 .. 1)
@@ -265,7 +263,7 @@ function landing(c) {
 }
 // a hanging bridge of planks over a fall
 function bridge(c, [x0, y0, x1, y1]) {
-  const S = (u, d) => [lerp(x0, x1, u), lerp(y0, y1, u) + 26 * Math.sin(Math.PI * u) + d],
+  const S = (u, d) => [lerp(x0, x1, u), lerp(y0, y1, u) + SAG * Math.sin(Math.PI * u) + d],
     n = Math.round((x1 - x0) / 11);
   for (let i = 0; i <= n; i++) {
     const [x, y] = S(i / n, 0);
@@ -370,11 +368,11 @@ export function paintHighMountain(c, [X0, X1]) {
   c.restore();
   for (const [x0, x1, y, d, s] of [
     [8960, 9150, -2030, 26, 1],
-    [9210, 9390, -1430, 30, 2],
+    [9230, 9390, -1200, 30, 2],
     [8790, 8900, -1560, 24, 3],
     [9420, 9620, -1170, 32, 4],
     [8680, 8880, -900, 34, 5],
-    [9400, 9600, -770, 32, 6],
+    [9420, 9560, -715, 30, 6],
     [8300, 8520, -520, 38, 7],
     [9700, 9960, -470, 40, 8],
     [9240, 9440, -330, 36, 9],
