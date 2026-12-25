@@ -1,7 +1,9 @@
 // The hut half way up the high mountain (baking only: x:hut). Its own picture, so that the sheep can walk round behind it.
 // Everything in units of the hut: 0,0 = middle of its sill. Door and window are where climb.js expects them.
 import { mk, rnd, lerp, clamp, mix, vg, hg, poly, curve } from './wilds.js';
-import { HUT, HUT_BOX, CHIMNEY } from './climbplan.js';
+import { HUT, HUT_BOX, CHIMNEY, SIGN } from './climbplan.js';
+import { iron, sprout } from './caplamp.js';
+import { sleepyHat, twirl } from './hats.js';
 import { warm } from './night.js';
 import { line, halo } from './yard.js';
 import { footGrass, bushy } from './props.js';
@@ -539,34 +541,36 @@ function yard(c) {
   c.lineWidth = 0.9;
   c.strokeRect(-51.5, -39, 7, 8.6);
 }
-// the terrace it stands on: a dry wall with turf on top, and steps from the door to the way
+// the terrace it stands on: a dry wall with turf on top, its foot straight on the rock, and steps from the door to the way
 function terrace(c) {
-  const R = rnd(90);
+  const R = rnd(90),
+    side = (y) => 113 + y * 0.1; // it leans in a little toward the top
+  // the shade at its foot
+  c.save();
+  c.filter = `blur(${2.4 * c.getTransform().a}px)`;
+  c.fillStyle = 'rgba(8,24,66,.7)';
+  dot(c, 4, 39, 122, 5);
+  c.restore();
   c.fillStyle = '#1b2f66';
-  poly(
-    c,
-    curve(
-      [
-        [-116, 2],
-        [-108, 16],
-        [-82, 27],
-        [-40, 36],
-        [30, 37],
-        [84, 28],
-        [112, 14],
-        [118, 2],
-        [-116, 2],
-      ],
-      6,
-    ),
-  );
+  poly(c, [
+    [-side(1), 1],
+    [side(1), 1],
+    [side(38), 38.5],
+    [-side(38), 38.5],
+  ]);
   c.fill();
-  for (let j = 0; j < 4; j++)
-    for (let x = -112 + j * 9; x < 114 - j * 9;) {
-      const w = 11 + R() * 9;
-      stone(c, x + w / 2, 8 + j * 8.2 + Math.abs(x) * -0.03, w, 9 + R(), R);
+  // the lower the row, the bigger its stones; great ones at the corners
+  for (let j = 0, y = 5; j < 4; j++) {
+    const h = 8 + j * 1.3,
+      s = side(y);
+    for (let x = -s + 9; x < s - 12;) {
+      const w = (11 + R() * 10) * (1 + j * 0.09);
+      stone(c, x + w / 2, y + (R() - 0.5) * 0.8, w, h + R(), R);
       x += w * 0.94;
     }
+    for (const q of [-1, 1]) stone(c, q * (s - 6 - (j % 2) * 3), y, 17 + (j % 2) * 6, h + 1.6, R);
+    y += h + 0.9;
+  }
   for (let i = 0; i < 5; i++) {
     const w = 17 + i * 3.4,
       y = 3 + i * 7.6,
@@ -601,6 +605,92 @@ function terrace(c) {
     c.fillStyle = '#6379b2';
     c.fillRect(x - w + 1, y + 3.4, 2 * w - 2, 3.8);
   }
+}
+// the wrought iron post by the steps with an arm the sign hangs from, twirls like those of the lamps
+function arm(c) {
+  const { x, y } = SIGN,
+    px = -101;
+  iron(c, 1.7, sprout([px, -30], twirl(px - 7, -36, 5.6, 0.9, 1.2, -1)));
+  iron(
+    c,
+    3.2,
+    curve(
+      [
+        [px, 6],
+        [px + 1, -30],
+        [px - 0.6, -64],
+        [px, -96],
+      ],
+      8,
+    ),
+  );
+  iron(
+    c,
+    2.6,
+    curve(
+      [
+        [px, y - 2],
+        [px - 14, y - 4.5],
+        [x, y - 3],
+        [x - 12, y - 2],
+      ],
+      6,
+    ),
+  );
+  iron(c, 1.9, sprout([x - 11, y - 2], twirl(x - 16, y - 7, 5.4, 1.5, 1.25, 1)));
+  iron(c, 1.9, sprout([px, -66], twirl(px - 9, -73, 6.4, 1.1, 1.3, -1)));
+  iron(c, 2.2, [[px, -95], ...twirl(px + 6, -98, 6.2, Math.PI, 1.3, 1)]);
+}
+// the sign itself (x:hutsign): a round of lit parchment in an iron ring with the sleepy hat on it, a little board below. climb.js swings it
+export function signPic(k) {
+  const { w, h } = SIGN,
+    o = mk(Math.round(w * k), Math.round(h * k)),
+    c = o.getContext('2d');
+  c.setTransform(k, 0, 0, k, (w / 2) * k, 0);
+  warm(() => {
+    for (const q of [-1, 1]) line(c, '#12183c', 1.1, [q * 1.5, 0], [q * 9, 9]);
+    c.fillStyle = '#12183c';
+    dot(c, 0, 1.2, 2);
+    const g = c.createRadialGradient(-3, 22, 2, 0, 25, 20);
+    g.addColorStop(0, '#fff6cf');
+    g.addColorStop(0.6, '#ffd98a');
+    g.addColorStop(1, '#ef9a4a');
+    dot(c, 0, 25, 20.4);
+    c.fillStyle = '#8f9cd6';
+    dot(c, -0.4, 24.6, 19.4);
+    c.fillStyle = '#12183c';
+    dot(c, 0, 25, 18.8);
+    c.fillStyle = g;
+    dot(c, 0, 25, 17.6);
+    c.save();
+    c.translate(-0.6, 34.4);
+    c.scale(0.6, 0.6);
+    sleepyHat(c, 'ember');
+    c.restore();
+    // the board
+    for (const q of [-1, 1]) line(c, '#12183c', 1.1, [q * 11, 41], [q * 12, 48]);
+    c.fillStyle = '#27264a';
+    c.beginPath();
+    c.roundRect(-24, 46.4, 48, 15.4, 4.4);
+    c.fill();
+    c.fillStyle = vg(c, [
+      [47, '#c99272'],
+      [61, '#7d5660'],
+    ]);
+    c.beginPath();
+    c.roundRect(-22.8, 47.5, 45.6, 13.2, 3.4);
+    c.fill();
+    line(c, 'rgba(255,226,196,.75)', 0.8, [-20, 48.4], [20, 48.4]);
+    c.fillStyle = '#fff3d6';
+    c.strokeStyle = '#3a2440';
+    c.lineWidth = 2;
+    c.lineJoin = 'round';
+    c.textAlign = 'center';
+    c.font = '700 10.5px Georgia, "DejaVu Serif", serif';
+    c.strokeText('Naptime', 0, 57.8, 42);
+    c.fillText('Naptime', 0, 57.8, 42);
+  });
+  return o;
 }
 export function hutPic(k) {
   const [X, Y, W, H] = HUT_BOX,
@@ -651,6 +741,7 @@ export function hutPic(k) {
     roof(c);
     dormer(c);
     vane(c);
+    arm(c);
   });
   bushy(c, -57, 5, 11, 0.1, 9, 1);
   bushy(c, 66, 6, 10, 0.2, 21, 1);

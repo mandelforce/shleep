@@ -147,7 +147,7 @@ addEventListener('keydown', (e) => { if (e.target.closest('input')) return; if (
 const climbB = $('climbb'); climbB.onclick = () => { const k = M.climb; to = null; glide = glideY = 0; quiet(); if (climbB.dataset.go === 'clouds') { k.ding = 0; M.goUp(); } else if (climbB.dataset.go === 'back') k.follow = true; else k.go(); };
 const climbing = () => { const k = M.climb, w = k.where, y = M.view.y0 + M.view.h / 2; if (M.busyIn || M.lift > 0 || M.vh > 1700 || k.follow) return ''; if (w === 'top' && y < -1950) return 'clouds'; if (w === 'way') return 'back'; return w !== 'way' && y > 0 && Math.abs(M.cx - 9500) < Math.max(420, M.view.w * 0.42) ? 'up' : ''; };
 let looked = null; $('deeper').onclick = () => M.goDeep(); M.onLook = (name) => {
-  const a = M.asp, s = name === 'deep' ? { cx: 4195, cy: 36, vh: 440 } : name === 'light' ? { cx: -4085, cy: 470, vh: 420 } : name === 'hut' ? { cx: 9850, cy: 1546, vh: 400 } : { cx: -1851, cy: 0, vh: Math.max(330, Math.min(520, 236 / a)) }; if (name === 'mill') s.cy = 941 - 500 - s.vh / 2; const near = M.vh < s.vh * 1.3 && Math.abs(M.cx - s.cx) < Math.max(60, M.view.w * 0.3), now = performance.now();
+  const a = M.asp, s = name === 'deep' ? { cx: 4195, cy: 36, vh: 440 } : name === 'light' ? { cx: -4085, cy: 470, vh: 420 } : name === 'shop' ? { cx: 9836, cy: 1546, vh: 400 } : { cx: -1851, cy: 0, vh: Math.max(330, Math.min(520, 236 / a)) }; if (name === 'mill') s.cy = 941 - 500 - s.vh / 2; const near = M.vh < s.vh * 1.3 && Math.abs(M.cx - s.cx) < Math.max(60, M.view.w * 0.3), now = performance.now();
   if (near || (looked && looked.name === name && now - looked.at < 2600)) { if (!near) to = s; looked = null; return false; } looked = { name, at: now }; glide = 0; to = s; return true; };
 // the cave behind the waterfall: the view goes to the water, through it, and later back to where the player stood
 let came = null; const backB = $('caveout'); M.onCave = (what) => {
@@ -156,7 +156,7 @@ let came = null; const backB = $('caveout'); M.onCave = (what) => {
 }; backB.onclick = () => M.room && M.room.leave();
 // into the windmill or the lighthouse through the open door, and back to where the player stood
 const backT = backB.lastChild, stairB = $('stairs'), stairs = (up) => { stairB.classList.toggle('down', up); stairB.querySelector('span').textContent = up ? 'Down the stairs' : 'Up the stairs'; }; stairB.onclick = () => M.light.climb();
-M.onRoom = (what, name) => { if (name === 'deep') { deepRoom(what); return; } if (name === 'air') { airRoom(what); return; } const who = name === 'mill' ? M.miller : M.keeper, door = () => { const D = who.D, vh = D.h * 1.5; return { cx: name === 'mill' ? D.x / PAR.mid : D.x, vh, cy: M.bottom(vh) - vh / 2 - (D.y - D.h * 0.55) }; };
+M.onRoom = (what, name) => { if (name === 'deep') { deepRoom(what); return; } if (name === 'air') { airRoom(what); return; } const who = M.owner(name), door = () => { const D = who.D, vh = D.h * 1.5; return { cx: name === 'mill' ? D.x / PAR.mid : D.x, vh, cy: M.bottom(vh) - vh / 2 - (D.y - D.h * 0.55) }; };
   if (what === 'open') { came = { cx: M.cx, cy: M.cy, vh: M.vh }; glide = 0; to = door(); }
   if (what === 'in') { document.body.classList.add('incave'); document.body.classList.toggle('inlight', name === 'light'); stairs(false); to = null; }
   if (what === 'out' || what === 'no') { document.body.classList.remove('incave', 'inlight'); if (came) { to = { ...came }; came = null; } } }; M.onUp = stairs;

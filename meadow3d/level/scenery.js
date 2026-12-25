@@ -19,6 +19,7 @@ import { vertSway, sprFrag, tileFrag, shadeFrag, ringFrag } from './paints.js';
 import { POND, FENCE, SEAT, PATHS, FENCE_BOX } from './plan.js';
 import { Pond } from './pond.js';
 import { Mill, Lighthouse } from './rooms.js';
+import { Shop } from './shoproom.js';
 import { glowFrag, flyVert, flyFrag } from './shaders.js';
 import { lerp, smooth, premult } from './util.js';
 import { curve, yAt, woodPath } from './wilds.js';
@@ -361,11 +362,12 @@ export class Scenery {
     for (const [n, C] of [
       ['mill', Mill],
       ['light', Lighthouse],
+      ['shop', Shop],
     ]) {
       const room = (this[n] = new C(this.renderer, this.feeder, S, this.base, X));
       room.onOut = () => {
         this.reopen = 0;
-        const w = n === 'mill' ? this.miller : this.keeper;
+        const w = this.owner(n);
         w.k = 9.6;
         w.guest = 0;
         this.onRoom && this.onRoom('out', n);

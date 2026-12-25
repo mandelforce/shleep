@@ -1,6 +1,7 @@
 // Going in and out: windmill, lighthouse, cave, deep wood and clouds.
 // A part of Level (level.js), which takes over these methods; `this` is the level.
 import * as THREE from 'three';
+import { HUT } from './climbplan.js';
 import { WALK, CALM, CLOUD, HAZE } from './bounds.js';
 import { PAR, MILL } from './plan.js';
 import { clamp, smooth } from './util.js';
@@ -64,7 +65,11 @@ export class Visits {
   }
   // ---- the inside of the two buildings: the view goes up to the open door, it gets dark, and the room opens
   get room() {
-    return [this.cave, this.mill, this.light, this.deep, this.air].find((r) => r && r.on);
+    return [this.cave, this.mill, this.light, this.shop, this.deep, this.air].find((r) => r && r.on);
+  }
+  // who opens the door there
+  owner(name) {
+    return name === 'mill' ? this.miller : name === 'shop' ? this.climb.host : this.keeper;
   }
   get busyIn() {
     return this.fall.k >= 0 || !!this.going;
@@ -73,7 +78,7 @@ export class Visits {
     const room = this[name];
     if (this.going || this.busyIn) return false;
     if (room.state === 0) room.load(this.roomPx());
-    this.going = { name, room, t: 0, who: name === 'mill' ? this.miller : this.keeper };
+    this.going = { name, room, t: 0, who: this.owner(name) };
     this.onRoom && this.onRoom('open', name);
     return true;
   }
@@ -140,6 +145,7 @@ export class Visits {
         const far = Math.abs(this.cx - x);
         if (r.state === 2 && far > 2600) r.free();
       }
+    if (!g && this.shop.state === 2 && (Math.abs(this.cx - HUT.x) > 2600 || this.view.y0 > 300)) this.shop.free();
     if (!g && this.air) {
       if (this.air.state === 2 && (this.view.y0 > -700 || this.cx < 7600)) {
         if (!this.climb.walking) this.air.free();

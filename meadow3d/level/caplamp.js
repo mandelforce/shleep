@@ -1,6 +1,7 @@
 // The lamps by the way up the high mountain (baking only): a sleepy hat of stitched parchment in a wrought iron frame, lit from inside,
 // on a stem with twirls. Made after a lamp that hangs on a real wall. Own units: the foot at 0, 0, y down, about 92 high.
 import { rnd, curve } from './wilds.js';
+import { KNOT, RIBS, twirl } from './hats.js';
 import { LAMP } from './climbplan.js';
 import { warm } from './night.js';
 import { shade, glow, halo } from './yard.js';
@@ -8,19 +9,11 @@ import { shade, glow, halo } from './yard.js';
 const IRON = '#12183c',
   EDGE = '#8f9cd6',
   TAU = Math.PI * 2;
-// a twirl: from where the line arrives (a0 as seen from its middle), winding inward
-const twirl = (x, y, r, a0, turns, dir = 1) =>
-  Array.from({ length: 27 }, (_, i) => {
-    const t = i / 26,
-      a = a0 + dir * t * turns * TAU,
-      q = r * (1 - 0.72 * Math.pow(t, 0.85));
-    return [x + Math.cos(a) * q, y + Math.sin(a) * q];
-  });
 // a twirl growing out of another bar without a kink
-const sprout = (from, P) => curve([from, ...P.filter((_, i) => i > 1 && i % 3 === 2)], 4);
+export const sprout = (from, P) => curve([from, ...P.filter((_, i) => i > 1 && i % 3 === 2)], 4);
 const trace = (c, P) => P.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p)));
 // a bar of iron: dark, with the moon along its upper left
-const iron = (c, w, P) => {
+export const iron = (c, w, P) => {
   c.lineCap = c.lineJoin = 'round';
   c.strokeStyle = IRON;
   c.lineWidth = w;
@@ -36,41 +29,64 @@ const iron = (c, w, P) => {
   );
   c.stroke();
 };
-// the four ribs from the brim to the knot below the curl, left to right; the hat leans and its tip nods over
-const KNOT = [-5, -84],
-  RIBS = [
-    [[-15.5, -45], [-18, -56], [-15.5, -70], KNOT],
-    [[-7, -41.5], [-11, -54], [-10.5, -70], KNOT],
-    [[10, -42], [4.5, -55], [-1, -68], KNOT],
-    [[16, -46], [8.5, -56], [1.5, -67], KNOT],
-  ].map((P) => curve(P, 9));
-
-export function capLamp(c, x, y, s, flip = 1) {
+// the light behind the parchment: [middle panel, outer panels]
+const LIGHTS = {
+  ember: [
+    ['#fff3b4', '#ffd062', '#f07c34', '#b23327'],
+    ['#ffd77a', '#e8713a', '#a82f2a'],
+  ],
+  moon: [
+    ['#ffffff', '#cfe6ff', '#6ea3ee', '#3557ae'],
+    ['#dcecff', '#6d9ae6', '#2f4fa0'],
+  ],
+  moss: [
+    ['#fffbd0', '#d9f08a', '#6fb765', '#27705a'],
+    ['#ecf7a0', '#69ae62', '#256552'],
+  ],
+  rose: [
+    ['#fff6e4', '#ffd0c4', '#ee829c', '#9c3a6b'],
+    ['#ffdccb', '#e67c98', '#8f3465'],
+  ],
+};
+// hang: without its stem, on a chain that comes from this far above the foot
+export function capLamp(c, x, y, s, flip = 1, { light = 'ember', hang = 0 } = {}) {
   const R = rnd(Math.round(x * 3 + y));
-  shade(c, x, y, 17 * s, 4 * s);
-  glow(c, x, y, 84 * s, 24 * s, 0.4);
+  if (!hang) {
+    shade(c, x, y, 17 * s, 4 * s);
+    glow(c, x, y, 84 * s, 24 * s, 0.4);
+  }
   halo(c, x, y + LAMP.light * s, 56 * s, 0.55);
   warm(() => {
     c.save();
     c.translate(x, y);
     c.scale(s * flip, s);
-    // the stem, a twirl on it, two small ones for feet
-    iron(c, 1.9, sprout([0, -5], twirl(6, -4.5, 4.6, Math.PI, 1.2, -1)));
-    iron(c, 1.9, sprout([0, -5], twirl(-6, -4.5, 4.6, 0, 1.2, 1)));
-    iron(
-      c,
-      3,
-      curve(
-        [
-          [0, 0],
-          [1.6, -12],
-          [-1.4, -26],
-          [0, -40],
-        ],
-        8,
-      ),
-    );
-    iron(c, 1.7, sprout([-0.6, -20], twirl(6.4, -25, 5.2, 2.4, 1.25, 1)));
+    if (hang)
+      for (let v = -88; v > -hang; v -= 4.6) {
+        c.strokeStyle = IRON;
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.ellipse(-2, v - 2, 1.5, 2.9, 0, 0, TAU);
+        c.stroke();
+      }
+    else {
+      // the stem, a twirl on it, two small ones for feet
+      iron(c, 1.9, sprout([0, -5], twirl(6, -4.5, 4.6, Math.PI, 1.2, -1)));
+      iron(c, 1.9, sprout([0, -5], twirl(-6, -4.5, 4.6, 0, 1.2, 1)));
+      iron(
+        c,
+        3,
+        curve(
+          [
+            [0, 0],
+            [1.6, -12],
+            [-1.4, -26],
+            [0, -40],
+          ],
+          8,
+        ),
+      );
+      iron(c, 1.7, sprout([-0.6, -20], twirl(6.4, -25, 5.2, 2.4, 1.25, 1)));
+    }
     // the back of the brim
     c.strokeStyle = IRON;
     c.lineWidth = 1.5;
@@ -85,18 +101,8 @@ export function capLamp(c, x, y, s, flip = 1) {
         cut = Math.round(n * 0.9),
         L = [...A.slice(0, cut), ...B.slice(0, cut).reverse()],
         g = c.createRadialGradient(-3, -57, 1, -4, -60, 27);
-      for (const [t, col] of i === 1
-        ? [
-            [0, '#fff3b4'],
-            [0.28, '#ffd062'],
-            [0.62, '#f07c34'],
-            [1, '#b23327'],
-          ]
-        : [
-            [0, '#ffd77a'],
-            [0.4, '#e8713a'],
-            [1, '#a82f2a'],
-          ])
+      const [mid, side] = LIGHTS[light];
+      for (const [t, col] of i === 1 ? mid.map((q, k) => [[0, 0.28, 0.62, 1][k], q]) : side.map((q, k) => [[0, 0.4, 1][k], q]))
         g.addColorStop(t, col);
       c.fillStyle = g;
       c.beginPath();

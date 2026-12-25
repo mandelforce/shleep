@@ -279,8 +279,10 @@ export const POSTS = [
   ],
   LAMP = { s: 0.92, light: -62 }; // how large the lamps are, and where their light is above the foot (caplamp.js)
 // the hut, the picture it is painted in, and its chimney's mouth in the hut's own units
-export const HUT_BOX = [9690, -1000, 330, 290],
+export const HUT_BOX = [9650, -1000, 370, 290],
   CHIMNEY = { x: 50, y: -146 };
+// the shop's sign hangs from an iron arm beside the hut [x, y of its hook in the hut's units]; the picture is this large, the hook in its middle at the top
+export const SIGN = { x: -125, y: -88, w: 60, h: 66 };
 export const HUT = { x: 9852, y: -782, s: 1.24 },
   BELL = { x: 8690, y: -2422, s: 0.85 },
   TERRACE = { x: 8708, y: -2417, rx: 100, ry: 13 }; // the level ground the stairs end on

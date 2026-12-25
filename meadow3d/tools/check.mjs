@@ -31,6 +31,7 @@ const VIEWS = {
   'phone-wood': ['view=wood', PHONE],
   mill: ['view=fence', WIDE, 'mill'],
   light: ['view=bay', WIDE, 'light'],
+  shop: ['view=top', WIDE, 'shop'],
   cave: ['view=fall', WIDE, 'cave'],
   air: ['view=top', WIDE, 'air'],
 };

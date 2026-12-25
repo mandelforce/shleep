@@ -104,6 +104,7 @@ export class Level {
         'stream',
         'bridges',
         'hut',
+        'hutsign',
         'fencea',
         'fenceb',
         'cloud0',

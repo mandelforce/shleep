@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { glowFrag, NOISE_GLSL } from './shaders.js';
 import { Keeper } from './keeper.js';
-import { ROUTE, STAIRS, BRIDGES, SAG, BRIDGE_BOX, POSTS, LAMP, HUT, BELL, RESTING, nearest, HUT_BOX, CHIMNEY } from './climbplan.js';
+import { ROUTE, STAIRS, BRIDGES, SAG, BRIDGE_BOX, POSTS, LAMP, HUT, BELL, RESTING, nearest, HUT_BOX, CHIMNEY, SIGN } from './climbplan.js';
+import { HATBOX, sleepyHat } from './hats.js';
+import { SHOP } from './homeplan.js';
 import { clamp, lerp, smooth } from './util.js';
 
 const PACE = 215, // how fast it walks, units a second
@@ -122,45 +124,11 @@ export const bellPic = () =>
     q.quadraticCurveTo(50, 74, 48, 100);
     q.stroke();
   });
-// a night cap for whoever lives in the hut
+// the sleepy hat for whoever keeps the shop in the hut: the one it wears inside too
 const nightCap = () =>
-  canvas(256, 190, (q) => {
-    q.lineJoin = 'round';
-    q.strokeStyle = '#1c2c66';
-    q.lineWidth = 7;
-    const g = q.createLinearGradient(40, 0, 220, 60);
-    g.addColorStop(0, '#8db9f4');
-    g.addColorStop(1, '#3a66b8');
-    q.fillStyle = g;
-    q.beginPath();
-    q.moveTo(50, 146);
-    q.bezierCurveTo(56, 70, 120, 6, 226, 60);
-    q.bezierCurveTo(196, 66, 204, 110, 206, 146);
-    q.closePath();
-    q.fill();
-    q.stroke();
-    q.strokeStyle = 'rgba(236,245,255,.75)';
-    q.lineWidth = 9;
-    for (const [a, b, d, e] of [
-      [70, 116, 206, 112],
-      [94, 78, 202, 82],
-    ]) {
-      q.beginPath();
-      q.moveTo(a, b);
-      q.quadraticCurveTo((a + d) / 2, b + 22, d, e);
-      q.stroke();
-    }
-    q.fillStyle = '#f6f9ff';
-    q.strokeStyle = '#1c2c66';
-    q.lineWidth = 7;
-    q.beginPath();
-    q.roundRect(38, 136, 180, 36, 18);
-    q.fill();
-    q.stroke();
-    q.beginPath();
-    q.arc(230, 66, 21, 0, 7);
-    q.fill();
-    q.stroke();
+  canvas(HATBOX.w * 5, HATBOX.h * 5, (q) => {
+    q.setTransform(5, 0, 0, 5, -HATBOX.x * 5, -HATBOX.y * 5);
+    sleepyHat(q, SHOP.worn);
   });
 
 // at both ends of the ring its clouds are clear of the rock, so that nobody sees them change from behind to in front
@@ -254,6 +222,10 @@ export class Climb {
         [x, y, w, h] = HUT_BOX;
       this.hut = L.mesh(w, h, map, { map: { value: X.hut } }, 40.35);
       this.hut.position.set(x + w / 2, -(y + h / 2), 0);
+      // the shop's sign swings on its arm
+      this.sign = L.mesh(SIGN.w * s, SIGN.h * s, map, { map: { value: X.hutsign } }, 40.352);
+      this.sign.geometry.translate(0, (-SIGN.h * s) / 2, 0);
+      this.sign.position.set(HUT.x + SIGN.x * s, -(HUT.y + SIGN.y * s), 0);
       // smoke from the chimney, and the fire inside that flickers in the windows
       const [W, Hh, u0] = PLUME,
         sx = HUT.x + CHIMNEY.x * s,
@@ -266,6 +238,7 @@ export class Climb {
         [-2, -91, 56, 0.15],
         [-48, -35, 56, 0.26],
         [-17, 6, 110, 0.1],
+        [SIGN.x, SIGN.y + 25, 92, 0.24],
       ].map(([a, b, r, u]) => {
         const m = L.mesh(r * s, r * s * (b > 0 ? 0.4 : 1), glowFrag, { uA: { value: u }, uC: V3(1, 0.66, 0.24) }, 40.36, { add: true });
         m.position.set(HUT.x + a * s, -(HUT.y + b * s), 0);
@@ -279,8 +252,8 @@ export class Climb {
       size: 27,
       seed: 71,
       cap: nightCap,
-      capAt: [98, 73, 82],
-      hit: (a, b) => Math.abs(a - HUT.x) < 96 * s && b < HUT.y + 24 && b > HUT.y - 150 * s,
+      capAt: [HATBOX.w * 2.5, HATBOX.h * 2.5, 86 - HATBOX.my * 2.5],
+      hit: (a, b) => a > HUT.x - 156 * s && a < HUT.x + 96 * s && b < HUT.y + 24 && b > HUT.y - 150 * s,
     });
     this.s = 0;
     this.walking = false;
@@ -319,8 +292,7 @@ export class Climb {
       return true;
     }
     if (this.host.hit(x, y)) {
-      if (this.host.k < 0 && this.L.onLook && this.L.onLook('hut')) return true;
-      return this.host.tap(x, y);
+      return this.L.house('shop', this.host, x, y);
     }
     const [sx, sy] = this.at;
     if (Math.hypot((x - sx) / 60, (y - sy + 54) / 66) < 1) {
@@ -433,7 +405,8 @@ export class Climb {
     {
       const on = see(HUT.x, HUT.y - 200, 330),
         fl = 0.86 + 0.1 * Math.sin(t * 6.1) * Math.sin(t * 2.3) + 0.06 * Math.sin(t * 13.7);
-      this.hut.visible = this.smoke.visible = on;
+      this.hut.visible = this.sign.visible = this.smoke.visible = on;
+      this.sign.rotation.z = (Math.sin(t * 1.3) * 0.045 + Math.sin(t * 0.47) * 0.03) * this.slow;
       for (const m of this.fires) {
         m.visible = on;
         m.material.uniforms.uA.value = m.userData.u * fl;

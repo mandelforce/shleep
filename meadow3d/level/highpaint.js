@@ -4,6 +4,7 @@ import { mk, rnd, lerp, clamp, smooth, mix, vg, hg, poly, N1, curve, fern, softe
 import { vine, cragItems } from './crag.js';
 import { rockBody } from './peak.js';
 import { ledge, struts, offRock } from './ledge.js';
+import { shelf } from './shelf.js';
 import { colony, crevice, fringe, knoll, outcrop } from './colony.js';
 import { capLamp } from './caplamp.js';
 import { warm } from './night.js';
@@ -372,7 +373,7 @@ export function paintHighMountain(c, [X0, X1]) {
     for (let i = 0; i < 2; i++) vine(c, lerp(x0 + 24, x1 - 24, R()), y + d * 0.5, 40 + R() * 70, R);
     if (s % 3 === 1) fern(c, lerp(x0 + 30, x1 - 30, R()), y + 12, 40 + R() * 24, rnd(s), 0.1);
   }
-  colony(c, 9850, -722, 390, 53, { rise: 0, slope: 0.01 }); // where the hut stands
+  shelf(c); // where the hut stands
   terrace(c);
   path(c);
   landing(c);
