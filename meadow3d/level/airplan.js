@@ -1,4 +1,5 @@
 // The world of clouds above the high mountain: what is where, in its own units (airpaint.js paints it, air.js shows it).
+import { BELL } from './climbplan.js';
 export const AIR = { x0: -200, x1: 3160, y0: -140, y1: 1100, mid: 1480 },
   MOON = { x: 1330, y: 400, r: 330 };
 // the Luftschloss: its foot, how large, and its windows [x, y, width, height] in its own units; the last one is the gate
@@ -17,6 +18,10 @@ export const WINDOWS = [
   [42, 66, 104, 130],
 ];
 export const DOOR = { x: CASTLE.x + 42 * CASTLE.s, y: CASTLE.y + 66 * CASTLE.s };
+// the summit in the clouds is the summit of the high mountain, painted by the same painter: this puts its places (climbplan.js) into
+// this picture, a little larger
+const K = 0.95 / BELL.s;
+export const SUMMIT = { x: 430, y: 740, k: K, at: (x, y) => [430 + (x - BELL.x) * K, 740 + (y - BELL.y) * K] };
 export const BELL2 = { x: 430, y: 740, s: 0.95 },
   FENCE2 = { x: 1230, y: 884, s: 1.05 };
 // the pictures: [left, top, width, height, pixels per unit, how fast it scrolls]

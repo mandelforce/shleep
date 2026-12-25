@@ -8,7 +8,21 @@ import { clumps } from './wilds.js';
 import { post, halo, line, drift } from './yard.js';
 import { bigTree } from './bigtree.js';
 import { footGrass, bushy } from './props.js';
-import { FL, WALKED as P0, wide as H, BRIDGES, BRIDGE_BOX, POSTS, POST, HUT, BELL, RESTING, nearest } from './climbplan.js';
+import {
+  FL,
+  WALKED as P0,
+  wide as H,
+  BRIDGES,
+  BRIDGE_BOX,
+  POSTS,
+  POST,
+  HUT,
+  BELL,
+  TERRACE,
+  RESTING,
+  nearest,
+  beside,
+} from './climbplan.js';
 const TAU = 6.2832,
   U = 6.4;
 const RINGS = [
@@ -38,7 +52,6 @@ export const TURNS = [
   [8780, 8960, -1286, 36, 54],
   [9320, 9480, -1650, 32, 55],
   [8800, 8930, -1972, 28, 56],
-  [8640, 8800, -2412, 24, 57],
 ];
 // the beds of the falls: over them runs the living water (climb.js)
 function bed(c, f) {
@@ -236,10 +249,74 @@ function ledge(c) {
   const R = rnd(77);
   for (let i = 3; i < n - 3; i += 2) {
     const [x, y] = P0[i];
-    footGrass(c, x, y + 20 * H(y), 60, 13, 7, R);
+    if (Math.abs(tang(i)[1]) < 0.62) footGrass(c, x, y + 20 * H(y), 60, 13, 7, R); // on steep stretches it would hide the steps
     if (R() < 0.16) vine(c, x, y + 26, 40 + R() * 60, R);
     if (R() < 0.1 && Math.abs(tang(i)[1]) < 0.5) drift(c, x, y + 18, 34, 5, 9, 1.9, R);
   }
+}
+// turf hanging over its edge, from the left end to u (-1 .. 1)
+function lip(c, to) {
+  const { x, y, rx, ry } = TERRACE,
+    R = rnd(2416);
+  for (let i = 0; i < 46; i++) {
+    const u = -1 + (i / 45) * 2;
+    if (u > to) break;
+    c.fillStyle = R() < 0.5 ? '#1b6650' : '#23785a';
+    c.beginPath();
+    c.ellipse(x + u * rx * 0.97, y + 9 + ry * 1.3 * Math.sqrt(1 - u * u * 0.98), 4 + R() * 5, 5 + R() * 11, 0, 0, TAU);
+    c.fill();
+  }
+}
+// the terrace at the very top: a round of turf on a thick lip of rock, where the bell stands. The stairs come up over its edge
+function terrace(c) {
+  const { x, y, rx, ry } = TERRACE,
+    R = rnd(2417),
+    disc = (col, a, b, d) => {
+      c.fillStyle = col;
+      c.beginPath();
+      c.ellipse(x, y + d, a, b, 0, 0, TAU);
+      c.fill();
+    };
+  warm(() => {
+    disc('rgba(12,30,86,.16)', rx * 0.98, ry * 3, 26);
+    disc('#142b63', rx * 0.95, ry * 1.9, 17);
+  });
+  disc('#1b6650', rx, ry * 1.35, 9);
+  lip(c, 1);
+  disc('#56ac50', rx, ry * 1.1, 1);
+  for (let i = 0; i < 90; i++) {
+    const a = R() * Math.PI * 2;
+    footGrass(c, x + Math.cos(a) * rx * 0.94, y + 3 + Math.sin(a) * ry * 0.95, 10, 4 + R() * 5, 1, R);
+  }
+}
+// trodden ground from the top step to the bell, over the end of the stairs
+function landing(c) {
+  const { x, y, rx, ry } = TERRACE,
+    R = rnd(2418);
+  lip(c, 0.5);
+  warm(() => {
+    for (const [col, a, b, d] of [
+      ['#8fa5cf', rx * 0.79, ry * 0.72, 1.5],
+      ['#c3d2ee', rx * 0.77, ry * 0.64, 0],
+    ]) {
+      c.fillStyle = col;
+      c.beginPath();
+      c.ellipse(x + 3, y + d, a, b, 0, 0, TAU);
+      c.fill();
+    }
+    for (let i = 0; i < 34; i++) {
+      const a = R() * TAU,
+        d = Math.sqrt(R());
+      c.fillStyle = R() < 0.5 ? 'rgba(112,136,188,.6)' : 'rgba(238,244,255,.8)';
+      c.beginPath();
+      c.ellipse(x + 3 + Math.cos(a) * d * rx * 0.72, y + Math.sin(a) * d * ry * 0.55, 2 + R() * 3, 1 + R(), 0, 0, TAU);
+      c.fill();
+    }
+  });
+  bushy(c, x - rx * 0.86, y + 4, 17, 0.2, 2417, 1);
+  footGrass(c, x - rx * 0.4, y + ry + 3, 70, 9, 9, R);
+  vine(c, x - rx * 0.55, y + ry + 6, 52, R);
+  vine(c, x - rx * 0.1, y + ry + 8, 34, R);
 }
 // a hanging bridge of planks over a fall
 function bridge(c, [x0, y0, x1, y1]) {
@@ -387,7 +464,9 @@ export function paintHighMountain(c, [X0, X1]) {
     bushy(c, x + q * 1.1, y + 4, q * 0.66, 0.35, Math.round(x * 7), 0);
   }
   for (const [x0, x1, y, d, q] of TURNS) shelf(c, x0, x1, y, d, q, k, false);
+  terrace(c);
   path(c);
+  landing(c);
   // flat stones from the way to the steps of the hut
   warm(() => {
     const Q = rnd(12);
@@ -415,11 +494,19 @@ export function paintHighMountain(c, [X0, X1]) {
         w = 16 + B() * 26,
         hut = Math.hypot(x - HUT.x, y - HUT.y) < 150;
       if (Math.abs(x - 8960) < 130 && y > -700 && y < 0) continue;
-      const b = [x + (B() - 0.5) * 60, y + 26, w, w * 0.62];
-      if (!hut) boulder(c, b);
+      // stones on the lower side, bushes on the upper one, both clear of the steps; none where the stairs reach the terrace
+      const [nx, ny] = beside(i),
+        along = (d) => [-ny * d, nx * d],
+        far = Math.abs(nx),
+        [sx, sy] = along((B() - 0.5) * 60 * (1 - far)),
+        d = 26 + far * w * 0.6,
+        top = y < -2300;
+      if (!hut && !top) boulder(c, [x - nx * d + sx, y - ny * d + sy + far * w * 0.2, w, w * 0.62]);
       if (B() < 0.35) {
-        const q = [x + (B() - 0.5) * 80, y - 14, 18 + B() * 14];
-        if (!hut) bushy(c, ...q, 0.3, i, i % 3);
+        const r = 18 + B() * 14,
+          [bx, by] = along((B() - 0.5) * 80 * (1 - far)),
+          e = 14 + far * r * 1.3;
+        if (!hut && !top) bushy(c, x + nx * e + bx, y + ny * e + by, r, 0.3, i, i % 3);
       }
     }
   }
@@ -500,7 +587,21 @@ export function paintHighMountain(c, [X0, X1]) {
   }
   // stops on the way
   bell(c, BELL.x, BELL.y, BELL.s);
-  for (const [x, y] of POSTS) post(c, x, y, POST);
+  for (const [i, [x, y]] of POSTS.entries()) {
+    // each on a small tuft of its own
+    if (y < 500)
+      for (const [col, a, b, d] of [
+        ['#1b6650', 19, 8, 4],
+        ['#56ac50', 17, 5, 0],
+      ]) {
+        c.fillStyle = col;
+        c.beginPath();
+        c.ellipse(x, y + d, a, b, 0, 0, TAU);
+        c.fill();
+      }
+    footGrass(c, x, y + 4, 30, 8, 7, rnd(i + 40));
+    post(c, x, y, POST);
+  }
   // soft shade under the sheep that rest here
   for (const [y0, w] of RESTING) {
     const [x, y] = nearest(y0);
