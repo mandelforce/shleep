@@ -1,6 +1,6 @@
 // The whole mountain, a night cap whose tip droops toward the moon, more than three screens high, with the way up (baking only: layer
 // "peak"). It stands behind the wood and the hill of the main layer and carries the ground on to the right end of the level.
-import { mk, rnd, lerp, clamp, smooth, mix, vg, hg, poly, N1, curve, fern, boulder } from './wilds.js';
+import { mk, rnd, lerp, clamp, smooth, mix, vg, hg, poly, N1, curve, fern, boulder, soften } from './wilds.js';
 import { shelf, vine, cragItems } from './crag.js';
 import { rockBody } from './peak.js';
 import { warm } from './night.js';
@@ -292,26 +292,42 @@ export function paintHighMountain(c, [X0, X1]) {
     ]);
     c.fill();
   });
-  warm(() => {
-    c.save();
-    c.scale(U, U);
-    rockBody(
+  warm(() =>
+    soften(
       c,
-      RINGS.map(([y, r, x, t]) => [y / U, r / U, x / U, t]),
-      18,
-      RIB,
-      77,
-      0.42,
-    );
-    c.restore();
-  });
+      (q) => {
+        // two ridges near the tip don't quite meet: rock behind the gap
+        q.fillStyle = '#5c8bd2';
+        poly(q, [
+          [8640, -2390],
+          [8688, -2229],
+          [8740, -2210],
+          [8705, -2310],
+        ]);
+        q.fill();
+        q.save();
+        q.scale(U, U);
+        rockBody(
+          q,
+          RINGS.map(([y, r, x, t]) => [y / U, r / U, x / U, t]),
+          18,
+          RIB,
+          77,
+          0.42,
+        );
+        q.restore();
+      },
+      { blur: 11, melt: 0.78, size: 74, ink: 0.14 },
+    ),
+  );
   // it sinks into the blue of the wood at its foot
   warm(() => {
     c.save();
     c.fillStyle = vg(c, [
-      [-500, 'rgba(18,56,116,0)'],
-      [500, 'rgba(18,60,116,.42)'],
-      [760, 'rgba(40,120,150,.6)'],
+      [-1000, 'rgba(18,56,116,0)'],
+      [-150, 'rgba(18,60,116,.46)'],
+      [500, 'rgba(20,76,122,.7)'],
+      [760, 'rgba(34,110,140,.72)'],
     ]);
     poly(c, [
       [6800, 900],

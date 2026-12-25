@@ -174,6 +174,9 @@ const pace = { n: -40, sum: 0, res: 1, last: 0, done: q.has('still') }; function
   if (pace.last) { if (avg > pace.last * 0.93) { pace.res /= 0.84; pace.done = true; } pace.last = 0; if (pace.done) { M.res = pace.res; M.resize(); return; } }
   if (avg > 19.5 && pace.res > 0.62) { pace.last = avg; pace.res *= 0.84; M.res = pace.res; M.resize(); }
 }
+// nobody touching anything and nothing quick in view: half the pictures are enough, and the phone stays cool. Screens faster than 100 Hz get every second one.
+let stir = 0; for (const n of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(n, (e) => { if (n !== 'pointermove' || e.buttons) stir = performance.now(); }, { capture: true, passive: true });
+const calm = (now) => now - stir > 4000 && !to && !drag && !pinch && !glide && !glideY && !M.lift && !M.room && !M.busyIn && !M.running && !M.climb.walking && q.get('calm') !== '0';
 function steer(dt) {
   if (M.room) { const l = M.light.on && M.light.scope ? 'Put it down' : M.air.on ? 'Back down' : 'Back outside'; if (M.air.on) tally(true); if (backT.data !== l) backT.data = l; const t = M.light.on && M.light.top && !M.light.scope && M.light.t > 0.1; document.body.classList.toggle('attop', !!t); if (t) ['goL', 'goR'].forEach((id, i) => $(id).classList.toggle('off', M.light.ends[i])); return; } if (document.body.classList.contains('attop')) document.body.classList.remove('attop');
   if (M.climb.follow && !drag && !pinch && M.climb.walking) to = M.climb.cam();
@@ -197,11 +200,11 @@ let ready = false, t = 0, last = performance.now(); const still = q.has('still')
 if (q.has('hut')) M.hostAt = +q.get('hut'); if (q.has('kraken')) M.krakenAt = +q.get('kraken'); if (q.has('keeper')) M.keeperAt = +q.get('keeper'); if (q.has('miller')) M.millerAt = +q.get('miller');
 const places = { kraken: -6230, sea: -6230, bay: -4130, fence: SEAT.x + 30, hedge: SEAT.x, pond: -800, oak: 760, meadow: 760, village: 1700, wood: 4190, forest: 4190, clearing: 5850, glade: 5850, stream: 7552, deep: 7552, fall: 8860, cave: 8860, mountain: 9400, top: 8700 };
 if (q.has('view') && q.get('view') !== 'all') M.cx = places[q.get('view')] ?? SEAT.x; else M.cx = places.fence; if (q.has('x')) M.cx = +q.get('x');
-const t0 = performance.now(); M.resize(); if (q.get('view') === 'all') M.vh = M.maxVh; if (M.asp < 1 && !q.has('x') && (!q.has('view') || q.get('view') === 'fence')) { M.cx = -2350; M.vh = 1080; } if (q.has('vh')) M.vh = +q.get('vh'); if (q.has('cy')) M.cy = +q.get('cy'); else if (q.get('view') === 'top') M.cy = 2600; M.clampCam(); M.setView();
+const t0 = performance.now(); M.resize(); if (q.get('view') === 'all') M.vh = M.maxVh; if (M.asp < 1 && !q.has('x') && (!q.has('view') || q.get('view') === 'fence')) { M.cx = -2382; M.vh = 880; } if (q.has('vh')) M.vh = +q.get('vh'); if (q.has('cy')) M.cy = +q.get('cy'); else if (q.get('view') === 'top') M.cy = 2600; M.clampCam(); M.setView();
 await M.build((p) => { bar.style.width = Math.round(p * 100) + '%'; }); perf.build = (performance.now() - t0) / 1000; ready = true;
 const opening = still == null && slow === 1 && !q.has('x') && !q.has('view') && !q.has('vh') && q.get('open') !== '0'; if (opening) { M.lift = 760; M.tiles(); }
 load.style.opacity = 0; setTimeout(() => { load.style.display = 'none'; }, 400);
-let rose = 0; function loop(now) { const ms = now - last, dt = Math.min(0.1, ms / 1000) * slow; last = now; t += dt; steer(dt); if (M.lift > 0) { rose += dt * (hurry ? 4 : 1); const u = Math.min(1, rose / 5.2), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; M.lift = u >= 1 ? 0 : 760 * (1 - e); } keepPace(ms); M.frame(t, dt); perfTick(ms); requestAnimationFrame(loop); }
+let rose = 0; function loop(now) { const ms = now - last, slack = calm(now); if (ms < (slack ? 30 : 10.5)) { requestAnimationFrame(loop); return; } const dt = Math.min(0.1, ms / 1000) * slow; last = now; t += dt; steer(dt); if (M.lift > 0) { rose += dt * (hurry ? 4 : 1); const u = Math.min(1, rose / 5.2), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; M.lift = u >= 1 ? 0 : 760 * (1 - e); } if (!slack) keepPace(ms); M.frame(t, dt); perfTick(ms); requestAnimationFrame(loop); }
 if (still == null) requestAnimationFrame(loop);
 else { window.renderAt = async (tt) => { for (let s = 0; s <= tt; s += 0.1) M.frame(s, 0.1); for (let i = 0; i < 100 && (M.queue.length || M.run.length); i++) M.feeder.feed(6e7), await new Promise((r) => setTimeout(r, 50)); M.frame(tt, 0); steer(0); }; await window.renderAt(still); window.ready = true; }
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => M.resize(), 120); });

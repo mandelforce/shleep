@@ -1,7 +1,7 @@
 // The far distance, each part on a layer of its own: high clouds, low clouds, mountains. Used only while baking.
 // Every cloud and peak is listed from one fixed random row and drawn on a small canvas of its own at whole units, so all
 // tiles agree on it.
-import { mk, rnd, lerp, smooth, mix, rgba, vg, poly, N1, curl } from './wilds.js';
+import { mk, rnd, lerp, smooth, mix, rgba, vg, poly, N1, curl, soften } from './wilds.js';
 import { PAR } from './plan.js';
 import { clamp } from './util.js';
 const TAU = 6.2832;
@@ -440,7 +440,12 @@ export function paintMountains(c, view) {
     rise = (x) => smooth(X0 - 100, X0 + 620, x);
   // toward the right the land climbs: higher and higher, up to the great mountain behind the clearing, which keeps some room
   const tall = (x, near) => 1 + 0.85 * smooth(-600, 1800, x) * (near ? 1 - 0.75 * Math.exp(-Math.pow((x - 5880 * p) / 330, 2)) : 1);
-  const M = [];
+  const M = [],
+    rock = (x, top, wl, wr, ...o) => {
+      if (x + wr * 1.2 < view[0] || x - wl * 1.2 > view[1]) return;
+      const s = clamp((640 - top) / 330, 0.3, 1);
+      soften(c, (q) => peak(q, x, top, wl, wr, ...o), { blur: 3.2 * s, melt: 0.72, size: 24 * s, ink: 0.1 });
+    };
   for (const [sd, st, h0, h1, near] of [
     [83, 210, 92, 92, 0],
     [149, 360, 70, 126, 1],
@@ -485,17 +490,17 @@ export function paintMountains(c, view) {
     poly(c, A);
     c.fill();
   };
-  for (const m of M) if (!m[4] && m[1] > 8) peak(c, m[0], 562 - m[1], m[2], m[3], 640, FAR, m[5], m[1] > 105 ? 0.7 : m[1] > 78 ? 0.3 : 0);
+  for (const m of M) if (!m[4] && m[1] > 8) rock(m[0], 562 - m[1], m[2], m[3], 640, FAR, m[5], m[1] > 105 ? 0.7 : m[1] > 78 ? 0.3 : 0);
   // the one great mountain, rising behind the clearing's pines
   {
     const x = 5880 * p,
       t = 228;
-    peak(c, x + 172, t + 118, 190, 300, 640, FAR, 77, 0.5);
-    peak(c, x - 205, t + 150, 260, 190, 640, FAR, 78, 0.4);
-    peak(c, x, t, 330, 370, 640, FAR, 79, 0.8, 1);
+    rock(x + 172, t + 118, 190, 300, 640, FAR, 77, 0.5);
+    rock(x - 205, t + 150, 260, 190, 640, FAR, 78, 0.4);
+    rock(x, t, 330, 370, 640, FAR, 79, 0.8, 1);
   }
   haze(470, 600, '#6fb0e4', 0.72);
-  for (const m of M) if (m[4] && m[1] > 8) peak(c, m[0], 572 - m[1], m[2], m[3], 640, NEAR, m[5], 0, 0.55); // the closer ones are bare rock
+  for (const m of M) if (m[4] && m[1] > 8) rock(m[0], 572 - m[1], m[2], m[3], 640, NEAR, m[5], 0, 0.55); // the closer ones are bare rock
   haze(510, 610, '#5fa6d8', 0.62);
   foot(562, '#4f97c6', 4, 22);
   foot(577, '#5aa5cc', 9, 20);

@@ -15,14 +15,16 @@ export class Camera {
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     this.asp = w / h;
-    this.maxVh = Math.max(2600, WW / this.asp);
+    this.maxVh = 3400; // the high mountain from foot to tip; any further out there is only sky
     this.minVh = 420;
     this.vh = Math.min(this.vh, this.maxVh);
     this.clampCam();
   }
   // ---- camera: cx = middle of the view, cy = how far it is moved up from its resting height, vh = how much height it shows
   bottom(vh = this.vh) {
-    return vh > VH ? Math.min(FLOOR, VH + (vh - VH) * 0.34) : VH;
+    // an upright screen has height to spare: a little more meadow, a little less sky
+    const base = VH + (this.asp < 1 ? 70 * smooth(600, 800, vh) : 0);
+    return vh > VH ? Math.min(FLOOR, base + (vh - VH) * 0.34) : base;
   }
   clampCam() {
     const w = this.vh * this.asp;

@@ -130,6 +130,63 @@ export function curl(c, x, y, r, col, w, dir) {
   c.fill();
 }
 // paint on a layer of its own (same scale and place as c), then lay it on c
+// rock as a brush would leave it: what fn paints keeps its outline, but the hard edges between its planes melt a little, and
+// soft strokes run down over them. blur, size: world units; melt, ink: 0..1. The strokes hang on the world, so tiles meet.
+export function soften(c, fn, { blur, melt, size, ink }) {
+  const T = c.getTransform(),
+    k = T.a,
+    pad = Math.ceil(blur * k * 3),
+    W = c.canvas.width + 2 * pad,
+    H = c.canvas.height + 2 * pad,
+    L = mk(W, H),
+    x = L.getContext('2d'),
+    B = mk(W, H),
+    b = B.getContext('2d');
+  x.setTransform(k, 0, 0, k, T.e + pad, T.f + pad);
+  fn(x);
+  b.filter = `blur(${blur * k}px)`;
+  b.drawImage(L, 0, 0);
+  x.globalCompositeOperation = 'source-atop';
+  x.save();
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.globalAlpha = melt;
+  x.drawImage(B, 0, 0);
+  x.restore();
+  // the strokes: pointed at both ends, laid on a sheet of their own so that they can be softened too
+  b.filter = 'none';
+  b.clearRect(0, 0, W, H);
+  b.setTransform(k, 0, 0, k, T.e + pad, T.f + pad);
+  const at = (v, o) => Math.floor((v - o) / k / size),
+    X0 = at(0, T.e + pad) - 2,
+    X1 = at(W, T.e + pad) + 2,
+    Y0 = at(0, T.f + pad) - 2,
+    Y1 = at(H, T.f + pad) + 2;
+  for (let j = Y0; j <= Y1; j++)
+    for (let i = X0; i <= X1; i++) {
+      const R = rnd(((i * 7919 + j * 104729 + 7) >>> 0) + 1);
+      for (let n = 0; n < 4; n++) {
+        const a = (i + R()) * size,
+          d = (j + R()) * size,
+          l = size * (0.7 + R() * 1.6),
+          s = (R() - 0.5) * l * 0.9,
+          light = N2(a / size / 5 + 31, d / size / 7 + 12) + (R() - 0.5) * 0.5 > 0.5;
+        const w = size * (0.1 + 0.26 * R());
+        b.fillStyle = `rgba(${light ? '176,206,248' : '20,48,112'},${ink * (0.4 + 0.6 * R())})`;
+        b.beginPath();
+        b.moveTo(a, d);
+        b.quadraticCurveTo(a + s * 0.2 - w, d + l * 0.5, a + s, d + l);
+        b.quadraticCurveTo(a + s * 0.2 + w, d + l * 0.5, a, d);
+        b.fill();
+      }
+    }
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.filter = `blur(${blur * 0.22 * k}px)`;
+  x.drawImage(B, 0, 0);
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(L, -pad, -pad);
+  c.restore();
+}
 export function onLayer(c, fn, after) {
   const L = mk(c.canvas.width, c.canvas.height),
     x = L.getContext('2d');

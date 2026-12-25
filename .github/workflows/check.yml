@@ -1,0 +1,29 @@
+# The checks that need no graphics: the story engine, and the level's code. The picture check (meadow3d/tools/check.mjs) is run by hand.
+name: check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: shleep } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:level
+  level:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: meadow3d } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

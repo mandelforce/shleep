@@ -494,6 +494,8 @@ function pondBank(c) {
   c.restore();
 }
 // small white daisies in drifts, all through the meadow, thinning toward the cliffs and the wood
+// flowers gather in a few rich drifts; between them the grass is left alone
+const drifts = (x, y) => 1.25 * smooth(0.44, 0.6, N2(x * 0.0021 + 40, y * 0.0045 + 11));
 function flowers(c, view, edgeX) {
   const A = kitDaisy('Daisy with stem'),
     B = kitDaisy('Daisy on stalk'),
@@ -506,7 +508,7 @@ function flowers(c, view, edgeX) {
         d = N2(x * 0.0052 + 3, y * 0.012 + 70),
         a = R(),
         b = R(),
-        den = smooth(-3700, -3100, x) * (1 - smooth(2700, 3350, x));
+        den = smooth(-3700, -3100, x) * (1 - smooth(2700, 3350, x)) * drifts(x, y);
       if (
         y < crest(x) + 14 ||
         a > den * smooth(0.52, 0.8, d) * 1.1 ||
@@ -525,7 +527,7 @@ function flowers(c, view, edgeX) {
         a = R(),
         b = R(),
         k = Math.floor(R() * 4),
-        den = smooth(-4400, -3700, x) * (1 - smooth(2900, 3500, x)) * (k === 3 ? 0.7 + smooth(1500, 2900, x) : 1);
+        den = smooth(-4400, -3700, x) * (1 - smooth(2900, 3500, x)) * (k === 3 ? 0.7 + smooth(1500, 2900, x) : 1) * drifts(x, y);
       if (
         a > den * 1.2 * smooth(0.66, 0.84, N2(x * 0.0052 + k * 31 + 9, y * 0.011 + k * 17)) ||
         y < crest(x) + 12 ||
@@ -1030,9 +1032,9 @@ function paintFront(c, view) {
   for (let x = -4500; x <= 14200; x += 8) A.push([x, top(x)]);
   A.push([14200, 1400]);
   c.fillStyle = vg(c, [
-    [900, '#0b5a50'],
-    [980, '#07424a'],
-    [BOT, '#042c3a'],
+    [900, '#094a48'],
+    [980, '#053540'],
+    [BOT, '#032230'],
   ]);
   poly(c, A);
   c.fill();
@@ -1085,7 +1087,7 @@ function paintFront(c, view) {
         b = (R() - 0.4) * h * 0.9,
         a = R();
       if (x < -3150 * p || a > 0.75) continue;
-      c.strokeStyle = a < 0.3 ? 'rgba(112,206,112,.75)' : 'rgba(38,142,96,.8)';
+      c.strokeStyle = a < 0.16 ? 'rgba(112,206,112,.6)' : 'rgba(38,142,96,.8)';
       c.lineWidth = 1.7;
       c.beginPath();
       c.moveTo(x, y);

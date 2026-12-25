@@ -1,14 +1,34 @@
 // Cuts the level's drawing (level/paint.js) into tiles: level/tiles/<layer>-<i>-<lod>.webp + index.json.
-// Run with the meadow3d folder served on :8173:  node tools/bake-level.mjs [layer ...]
+// node tools/bake-level.mjs [layer ...]   (needs Playwright; CHROME=/path/to/chrome for a browser of your own)
 // Only some tiles of a layer: main:15-18 ; one extra picture: x:stream
-import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { createRequire } from 'module';
+import { createServer } from 'http';
+import { extname } from 'path';
 import { writeFileSync, readFileSync, existsSync } from 'fs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const TYPES = {
+  '.js': 'text/javascript',
+  '.html': 'text/html',
+  '.json': 'application/json',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+};
+const server = createServer((q, a) => {
+  try {
+    const p = new URL(q.url, 'http://x').pathname, // URL has already taken out any ..
+      d = readFileSync(new URL('..' + p, import.meta.url));
+    a.writeHead(200, { 'content-type': TYPES[extname(p)] || 'application/octet-stream' }).end(d);
+  } catch {
+    a.writeHead(404).end();
+  }
+}).listen(0, '127.0.0.1');
+await new Promise((ok) => server.once('listening', ok));
 const dir = new URL('../level/tiles/', import.meta.url),
   only = process.argv.slice(2),
-  b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+  b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 const open = async () => {
   const p = await b.newPage();
-  await p.goto('http://localhost:8173/level/bake.html');
+  await p.goto(`http://127.0.0.1:${server.address().port}/level/bake.html`);
   await p.waitForFunction('window.ready', null, { timeout: 20000 });
   return p;
 };
@@ -89,6 +109,7 @@ for (const n of [
   if (!only.length || only.includes('extras') || only.includes('x:' + n)) save(n, await first.evaluate((n) => extra(n), n));
 writeFileSync(new URL('index.json', dir), JSON.stringify(idx));
 await b.close();
+server.close();
 console.log(
   'baked',
   Object.entries(idx)

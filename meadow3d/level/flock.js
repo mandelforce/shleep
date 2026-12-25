@@ -78,6 +78,7 @@ export class Flock {
     const lap = 10.2,
       live = this.jumpers;
     let inGate = false;
+    this.running = false; // is one of them in view? (level.html: no saving of frames then)
     for (const j of live) {
       const { q, m, s, sh } = j;
       sh.jump = true;
@@ -89,14 +90,14 @@ export class Flock {
         j.over = null;
       }
       j.p = p;
-      const run = j.walk ? 8.4 : 3.6,
+      const run = j.walk ? 10.1 : 5.9, // long enough to come in from outside the view and to leave it again
         on = !!j.on && p < run;
       m.visible = sh.m.visible = on;
       if (!on) {
         j.counted = false;
         continue;
       }
-      const span = j.walk ? 860 : 760,
+      const span = j.walk ? 1034 : 1246,
         mid = j.walk ? GATE.x : SEAT.x,
         x = lerp(mid - span, mid + span, p / run),
         k = (x - mid + (j.walk ? 170 : 290)) / (j.walk ? 340 : 720);
@@ -127,6 +128,7 @@ export class Flock {
       m.material.uniforms.uA.value = fade;
       cast({ ...sh, y: y - 1, rx: sh.rx * sc, ry: sh.ry * sc }, x, fade * (1 - 0.55 * clamp(lift / 205)));
       if (inView(x, 200)) {
+        this.running = true;
         q.update(t, dt);
         q.draw(this.renderer, [mx - x, y - lift - s.size * 0.45 - my]);
       }

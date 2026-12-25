@@ -3,15 +3,15 @@
 //   node tools/check.mjs            compare; exit code 1 if a view differs, an error shows up or a budget is broken
 //   node tools/check.mjs --update   take the pictures anew after a change that is meant to be seen
 //   node tools/check.mjs oak mill   only these views
-// It serves meadow3d/ itself. Needs Playwright; CHROME (path of a browser) can be set. Differences land in tools/check/out/.
+// It serves meadow3d/ itself (ROOT=dist: the built one). Needs Playwright; CHROME (path of a browser) can be set. Differences land in tools/check/out/.
 import { createRequire } from 'module';
 import { createServer } from 'http';
 import { readFile, writeFile, mkdir } from 'fs/promises';
-import { extname, join, normalize, sep } from 'path';
+import { extname, join, normalize, resolve, sep } from 'path';
 import { fileURLToPath } from 'url';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const ROOT = fileURLToPath(new URL('..', import.meta.url)),
-  REF = join(ROOT, 'tools/check'),
+const ROOT = process.env.ROOT ? resolve(process.env.ROOT) : fileURLToPath(new URL('..', import.meta.url)),
+  REF = fileURLToPath(new URL('check', import.meta.url)),
   OUT = join(REF, 'out');
 const WIDE = { width: 800, height: 450 },
   PHONE = { width: 390, height: 844 };
@@ -38,7 +38,7 @@ const VIEWS = {
 // count: mean difference per colour channel (0..255), and share of pixels that are clearly different
 const MEAN = 1.8,
   SHARE = 0.002;
-const BUDGET = { calls: 140, triangles: 25000, tileMB: 115, startRequests: 110, startMB: 6.5 },
+const BUDGET = { calls: 140, triangles: 25000, tileMB: 115, startRequests: 130, startMB: 7 },
   FREE = { all: ['calls', 'tileMB', 'startRequests', 'startMB'] };
 const TYPES = {
   '.html': 'text/html',

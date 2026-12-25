@@ -5,13 +5,15 @@ import * as THREE from 'three';
 import { clamp, lerp, smooth } from './util.js';
 
 const PX = 3.6,
-  INK = '#4a2b3e',
+  INK = '#5d4358',
   HOME = [6010, 702],
   AWAY = [5806, 650];
 const vert = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
-const picFrag = /* glsl */ `uniform sampler2D map; uniform float uDim; varying vec2 vUv; void main(){ vec4 c = texture2D(map, vUv); gl_FragColor = vec4(c.rgb * uDim, c.a); }`;
+// moonlight on the fur: less orange, a little blue, as on everything else in the clearing
+const NIGHT = `vec3 night(vec3 c){ return mix(vec3(dot(c, vec3(.3, .59, .11))), c, .56) * vec3(.84, .90, 1.04); }`;
+const picFrag = /* glsl */ `${NIGHT} uniform sampler2D map; uniform float uDim; varying vec2 vUv; void main(){ vec4 c = texture2D(map, vUv); gl_FragColor = vec4(night(c.rgb) * uDim, c.a); }`;
 // the neck: a bent tube, light in front, shaded behind, outlined like the painted parts; it grows out of the shoulder without an edge
-const neckFrag = /* glsl */ `uniform float uDim; varying vec2 vUv; void main(){ float x = vUv.x * 2. - 1., t = vUv.y, r = mix(17., 9.5, t), e = (1. - abs(x)) * r; vec3 c = mix(vec3(.90, .64, .44), vec3(.60, .36, .32), smoothstep(-.7, 1., x)); c = mix(c, vec3(.97, .85, .70), smoothstep(-.42, -.8, x) * smoothstep(.08, .4, t)); c = mix(vec3(.29, .17, .24), c, smoothstep(1.5, 2.3, e)); float a = smoothstep(0., .5, e) * smoothstep(.0, .34, t); gl_FragColor = vec4(c * uDim * a, a); }`;
+const neckFrag = /* glsl */ `${NIGHT} uniform float uDim; varying vec2 vUv; void main(){ float x = vUv.x * 2. - 1., t = vUv.y, r = mix(17., 9.5, t), e = (1. - abs(x)) * r; vec3 c = mix(vec3(.90, .64, .44), vec3(.60, .36, .32), smoothstep(-.7, 1., x)); c = mix(c, vec3(.97, .85, .70), smoothstep(-.42, -.8, x) * smoothstep(.08, .4, t)); c = mix(vec3(.365, .263, .345), c, smoothstep(.9, 1.7, e)); float a = smoothstep(0., .5, e) * smoothstep(.0, .34, t); gl_FragColor = vec4(night(c) * uDim * a, a); }`;
 const mat = (frag, u) =>
   new THREE.ShaderMaterial({
     vertexShader: vert,
@@ -66,7 +68,7 @@ const part = (q, path, fill, o = {}) => {
   if (o.line !== 0) {
     q.lineJoin = q.lineCap = 'round';
     q.strokeStyle = INK;
-    q.lineWidth = o.line || 2;
+    q.lineWidth = o.line || 1.4;
     q.beginPath();
     (o.edge || path)(q);
     q.stroke();
