@@ -1,0 +1,4 @@
+import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs'; import { writeFileSync } from 'fs';
+const [,,page,fn,k,...names]=process.argv; const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+await Promise.all(names.map(async n=>{const p=await b.newPage();p.on('pageerror',e=>console.log(n,String(e.stack).slice(0,600)));p.on('console',m=>m.type()=='error'&&console.log(n,m.text().slice(0,300)));await p.goto('http://localhost:8190/deep/'+page);await p.waitForFunction('window.ready',null,{timeout:9000}).catch(()=>console.log('not ready'));
+const u=await p.evaluate(([f,n,k])=>window[f](n,k),[fn,n,+k]);const e=u.startsWith('data:image/png')?'.png':'.jpg';writeFileSync(`/home/user/deep/out/${n}${e}`,Buffer.from(u.split(',')[1],'base64'));}));await b.close();

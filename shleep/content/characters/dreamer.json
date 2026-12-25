@@ -1,0 +1,15 @@
+{
+  "id": "dreamer",
+  "name": "Dreamer",
+  "asset": "sheep_dreamer",
+  "look": { "wool": "cream", "face": "light", "accessory": "nightcap" },
+  "personality": "Fascinated by dreams and distant places. Enthusiastic, quick to join a cause.",
+  "traits": ["enthusiastic", "curious", "romantic"],
+  "initialGoals": ["see_beyond_the_hills"],
+  "initialConcerns": [],
+  "inkFile": "dreamer",
+  "conversations": [{ "knot": "dreamer#day_chat", "priority": 1 }],
+  "dreamAssociations": [],
+  "defaultLocation": "village",
+  "meta": { "status": "draft" }
+}

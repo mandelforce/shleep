@@ -1,0 +1,17 @@
+[
+  {
+    "id": "deep_wood_walk",
+    "type": "conditional_story",
+    "description": "The walk into the deep wood: the lights go out, the Kraken takes the last one, and shleep care answers",
+    "triggers": ["arrive"],
+    "location": "deep_wood",
+    "conditions": [],
+    "priority": 50,
+    "characters": ["helpy"],
+    "content": { "kind": "ink", "knot": "deepwood#forest" },
+    "effects": [],
+    "leavable": true,
+    "repeat": {},
+    "meta": { "status": "review" }
+  }
+]

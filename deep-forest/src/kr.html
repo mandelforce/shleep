@@ -1,0 +1,51 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0}</style><script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { Arm, headFrag, ringFrag, premult } from './level/kraken.js'; import { plainVert } from './scene3d.js';
+const W=603,H=1137,D=Math.PI;
+// curl(n, r): points of a tightening spiral appended to an arm
+const spiral=(P,turn,r,n=10,k=.86)=>{const a=P[P.length-2],b=P[P.length-1];let h=Math.atan2(b[1]-a[1],b[0]-a[0]),[x,y,z]=b,l=r;for(let i=0;i<n;i++){h+=turn*.8;x+=Math.cos(h)*l;y+=Math.sin(h)*l;z+=1.5;l*=k;P.push([x,y,z]);}return P;};
+const S={uIl:{value:.75},uTime:{value:2}};
+function pic(k,list,head){
+  const r=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:true});r.setSize(W*k,H*k);r.setClearColor(0,0);r.outputColorSpace=THREE.LinearSRGBColorSpace;
+  const s=new THREE.Scene(),cam=new THREE.OrthographicCamera(0,W,0,-H,-100,100);cam.position.z=0;
+  const mesh=(w,h,frag,u,o)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),premult(new THREE.ShaderMaterial({vertexShader:plainVert,fragmentShader:frag,uniforms:{...S,...u}})));m.renderOrder=o;s.add(m);return m;};
+  if(head){const m=mesh(head.s,head.s,headFrag,{uWater:{value:head.water},uLid:{value:head.lid},uSq:{value:0},uLook:{value:new THREE.Vector2(...head.look)}},1);m.position.set(head.x,-head.y,0);
+    const g=mesh(head.s*1.25,head.s*.24,ringFrag,{uA:{value:.7},uPh:{value:0}},2);g.position.set(head.x,-head.water,0);}
+  for(const o of list){const a=new Arm(s,{wid:o.wid,order:o.order||3,flip:o.flip||1,loop:o.loop},S,{},{value:new THREE.Vector4(0,0,1,0)});let P=o.p.map(([x,y,z=0])=>[x,y,z]);if(o.curl)P=spiral(P,...o.curl);a.set(P,null,0,1,o.wid,{x:o.at[0],y:o.at[1]});
+    if(o.ring!==0&&!o.dry){const g=mesh(o.wid*6.4,o.wid*1.9,ringFrag,{uA:{value:.9},uPh:{value:o.at[0]*.37}},o.order?o.order+.1:3.1);g.position.set(o.at[0]+P[0][0],-(o.at[1]+8+.35*P[0][2]),0);}}
+  r.render(s,cam);const u=r.domElement.toDataURL('image/png');r.dispose();return u;}
+const UP=-9000; // dry arms: shift so that nothing counts as under water
+const dry=(o)=>({...o,dry:1,at:[o.at[0],o.at[1]-UP],p:o.p.map(([x,y,z=0])=>[x,y+UP,z])});
+window.sets={
+ pelth:[[],{s:640,x:301,y:470,water:3000,lid:.3,look:[-.15,-.9]}],
+ pelta:[[
+   dry({at:[78,690],wid:22,flip:1,p:[[90,-60],[30,-40],[-30,-60],[-66,-130],[-40,-200],[10,-196]],curl:[1,26,9]}),
+   dry({at:[130,730],wid:24,flip:-1,order:4,p:[[80,-70],[30,-20],[-30,40],[-86,40],[-110,-6]],curl:[1,24,9]}),
+   dry({at:[210,740],wid:24,flip:-1,order:5,p:[[30,-70],[10,0],[-20,70],[-70,96],[-104,66]],curl:[1,20,9]}),
+   dry({at:[270,740],wid:23,flip:-1,order:6,p:[[6,-70],[0,0],[-14,80],[-50,118],[-84,96]],curl:[1,18,9]}),
+   dry({at:[336,740],wid:23,flip:1,order:6,p:[[-6,-70],[0,0],[14,84],[52,120],[86,96]],curl:[-1,18,9]}),
+   dry({at:[396,740],wid:24,flip:1,order:5,p:[[-30,-70],[-10,0],[24,66],[74,88],[106,56]],curl:[-1,20,9]}),
+   dry({at:[474,730],wid:24,flip:1,order:4,p:[[-80,-70],[-30,-20],[30,36],[84,34],[104,-10]],curl:[-1,24,9]}),
+   dry({at:[526,690],wid:22,flip:-1,p:[[-90,-60],[-30,-40],[30,-60],[64,-130],[40,-200],[-8,-196]],curl:[-1,26,9]}),
+ ],null],
+ kback:[[
+   {at:[118,772],wid:25,flip:1,p:[[0,60],[0,0],[-22,-150],[-40,-300],[6,-450],[74,-500]],curl:[1,44,10]},
+   {at:[520,778],wid:27,flip:-1,p:[[0,60],[0,0],[26,-160],[34,-330],[-20,-470],[-92,-500]],curl:[-1,46,10]},
+   {at:[208,792],wid:18,flip:-1,p:[[0,50],[0,0],[-20,-70],[-58,-120],[-104,-110]],curl:[-1,26,9]},
+ ],{s:700,x:316,y:584,water:778,lid:.34,look:[-.05,-.75]}],
+ kfront:[[
+   {at:[520,866],wid:25,flip:-1,p:[[0,60],[0,0],[14,-60],[-14,-112],[-80,-124],[-140,-86],[-168,-34]],curl:[1,17,9]},
+   {at:[60,846],wid:21,flip:1,p:[[0,50],[0,0],[-12,-60],[14,-128],[62,-140]],curl:[1,30,10]},
+   {at:[566,890],wid:15,flip:-1,p:[[0,40],[0,0],[8,-50],[-12,-100],[-48,-104]],curl:[-1,20,9]},
+ ],null],
+ hint:[[
+   dry({at:[446,800],wid:30,flip:1,loop:1,p:[[0,30],[4,-60],[14,-260],[-8,-480],[10,-700],[4,-900]]}),
+   dry({at:[96,772],wid:19,flip:-1,loop:1,p:[[0,30],[-4,-60],[-10,-240],[8,-480],[-6,-700],[4,-880]]}),
+ ],null],
+ pyl:[[
+   dry({at:[150,1010],wid:30,flip:1,order:3,p:[[0,120],[0,0],[-26,-140],[-10,-290],[60,-372],[120,-330],[96,-262]],curl:[1,34,8]}),
+   dry({at:[392,800],wid:15,flip:1,order:3,p:[[0,60],[0,0],[-12,-70],[-4,-140],[28,-178],[58,-156],[46,-124]],curl:[1,16,8]}),
+   dry({at:[519,690],wid:7.5,flip:-1,order:3,p:[[0,30],[0,0],[6,-34],[2,-66],[-14,-84],[-28,-74],[-22,-60]],curl:[-1,8,8]}),
+ ],null]};
+window.krk=(n,k)=>{const [l,h]=sets[n];return pic(k,l,h);};window.ready=1;
+</script>

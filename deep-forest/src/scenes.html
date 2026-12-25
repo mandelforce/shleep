@@ -1,0 +1,6 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap"><script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<script type="module">
+import { dusk } from './level/night.js'; dusk(CanvasRenderingContext2D.prototype); dusk(OffscreenCanvasRenderingContext2D.prototype);
+const { SCENES } = await import('./scenes.js?' + Date.now()); await Promise.race([Promise.all([document.fonts.load('500 20px Fredoka'), document.fonts.load('600 20px Fredoka')]), new Promise(r => setTimeout(r, 5000))]);
+window.scene = async (n, k) => { const { w = 603, h = 1137, paint } = SCENES[n], c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.scale(k, k); await paint(x); return c.toDataURL('image/jpeg', 0.93); }; window.ready = 1;
+</script>

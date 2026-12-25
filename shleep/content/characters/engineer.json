@@ -1,0 +1,16 @@
+{
+  "id": "engineer",
+  "name": "Engineer",
+  "asset": "sheep_engineer",
+  "look": { "wool": "cream", "face": "brown", "accessory": "bell" },
+  "personality": "Curious and inventive. Wants to build a lighthouse to see what lies beyond the hills.",
+  "traits": ["curious", "inventive", "practical"],
+  "initialGoals": ["build_lighthouse"],
+  "initialConcerns": [],
+  "inkFile": "engineer",
+  "inkBindings": { "lighthouse_built": "flags.lighthouse_built" },
+  "conversations": [{ "knot": "engineer#engineer_sheep", "priority": 1 }],
+  "dreamAssociations": [],
+  "defaultLocation": "workshop",
+  "meta": { "status": "draft" }
+}

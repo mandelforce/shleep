@@ -1,0 +1,19 @@
+{
+  "initial": "COUNT",
+  "initialDay": 0,
+  "initialSkin": "sleep_app",
+  "freeMovement": ["EXPLORE", "INTERACT", "ACTIVITIES"],
+  "transitions": [
+    {
+      "from": "COUNT", "to": "SLEEP", "on": "countingComplete",
+      "conditions": [{ "type": "flag", "key": "strike", "operator": "notEquals", "value": true }],
+      "blockedMessage": "The sheep are on strike."
+    },
+    { "from": "SLEEP", "to": "DREAM", "on": "auto", "conditions": [] },
+    { "from": "DREAM", "to": "WAKE", "on": "dreamComplete", "conditions": [], "advancesDay": true },
+    { "from": "WAKE", "to": "EXPLORE", "on": "morningDone", "conditions": [] },
+    { "from": "EXPLORE", "to": "COUNT", "on": "goToSleep", "conditions": [], "blockedMessage": "Something still needs your attention today." },
+    { "from": "INTERACT", "to": "COUNT", "on": "goToSleep", "conditions": [], "blockedMessage": "Something still needs your attention today." },
+    { "from": "ACTIVITIES", "to": "COUNT", "on": "goToSleep", "conditions": [], "blockedMessage": "Something still needs your attention today." }
+  ]
+}

@@ -1,0 +1,36 @@
+/* words and buttons of the dark walk (deep.js); only seen while body has the class indeep */
+#deep { --high: 72px; position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: 100vw; pointer-events: none; display: none; color: #eaf2ff; font: 500 17px/1.32 var(--round); -webkit-tap-highlight-color: transparent; }
+#deep * { box-sizing: border-box; }
+body.indeep #deep { display: block; }
+body.indeep #vig { display: none; }
+#deep #veil { position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); pointer-events: none; opacity: 0; }
+#deep #cap { position: absolute; left: 8%; right: 8%; text-align: center; text-wrap: balance; font-size: 20px; line-height: 1.35; opacity: 0; transition: opacity .7s; pointer-events: none; text-shadow: 0 1px 14px #01061a, 0 0 4px #01061a; }
+#deep #cap.on { opacity: 1; }
+#deep #panel { pointer-events: auto; position: absolute; left: 10px; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 13px 14px 14px; border-radius: 24px; background: rgba(9, 20, 58, .94); border: 1.5px solid rgba(160, 200, 255, .42); box-shadow: 0 6px 30px rgba(1, 5, 24, .6); transition: transform .35s, opacity .35s; }
+#deep #panel[hidden] { display: block; visibility: hidden; opacity: 0; transform: translateY(24px); }
+#deep #panel h2 { margin: 0 6px 2px; font-size: 15px; font-weight: 600; color: #8fe6ff; }
+#deep #panel p { margin: 0 6px 10px; min-height: 2.64em; }
+#deep #panel p i { font-style: normal; opacity: 0; }
+#deep button { font: inherit; color: #eaf2ff; cursor: pointer; }
+#deep #picks { display: grid; gap: 7px; }
+#deep #picks button { min-height: 44px; padding: 8px 14px; border-radius: 22px; background: rgba(160, 190, 255, .14); border: 1px solid rgba(160, 190, 255, .3); transition: opacity .3s; }
+#deep #picks.wait button { opacity: 0; pointer-events: none; }
+#deep #picks button:active { background: rgba(160, 190, 255, .34); }
+#deep button:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
+#deep #sound { pointer-events: auto; position: absolute; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); width: 46px; height: 46px; padding: 0; border-radius: 50%; background: rgba(9, 20, 58, .6); border: 1px solid rgba(160, 200, 255, .3); display: grid; place-items: center; }
+#deep #sound svg { width: 22px; height: 22px; fill: none; stroke: #eaf2ff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#deep #sound[aria-pressed=true] .w, #deep #sound[aria-pressed=false] .x { display: none; }
+@media (max-height: 640px) { #deep { font-size: 15px; } #deep #panel p { margin-bottom: 7px; } }
+@media (prefers-reduced-motion: reduce) { #deep #cap, #deep #panel { transition-duration: .01s; } }
+/* held sideways: the words stand beside the picture */
+@media (min-aspect-ratio: 5/4) {
+  body #deeper { left: 70%; }                          /* the level's button on the path, beside the sheep */
+  #deep { --high: 22px; }
+  #deep #cap { left: 24%; right: 24%; }
+  #deep #panel { left: auto; right: calc(14px + env(safe-area-inset-right)); width: min(46%, 560px); }
+  #deep[data-stage=hq] #cap { left: calc(4% + env(safe-area-inset-left)); right: auto; width: 26%; top: 38% !important; }
+  #deep[data-stage=hq] #panel { width: min(33%, 420px); }
+}
+/* the level's own buttons while the player is in here */
+body.indeep #caveout { bottom: auto; top: calc(14px + env(safe-area-inset-top)); z-index: 2; }
+body.indeep #fs { right: calc(68px + env(safe-area-inset-right)) !important; z-index: 2; }

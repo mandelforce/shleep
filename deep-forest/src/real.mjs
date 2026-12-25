@@ -1,0 +1,7 @@
+// plays the page with real clicks and its own clock, start to end
+import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:200,height:377},hasTouch:true});let bad=0;p.on('pageerror',e=>{bad++;console.log(String(e.stack).slice(0,600))});p.on('response',r=>r.status()>=400&&console.log(r.status(),r.url()));
+await p.addInitScript(()=>{window.STILL=1});await p.goto('http://localhost:8190/deepwalk/index.html');await p.evaluate(()=>deepwalk.loaded);let seen='';const t0=Date.now();let clicks=0;
+while(Date.now()-t0<55000){const s=await p.evaluate(()=>{const w=deepwalk.world;w.dry=1;for(let i=0;i<20;i++)deepwalk.step(1/30);w.dry=0;return [deepwalk.at,!!deepwalk.o.ring,document.querySelectorAll('#picks:not(.wait) button').length&&!document.getElementById('panel').hidden?1:0,Math.round(w.z),deepwalk.T|0]});if(s[0]!==seen){seen=s[0];console.log(s.join(' '),'clicks',clicks)}
+if(s[0]==='start'&&clicks>10)break;if(s[2]){clicks++;await p.click('#picks button:last-child',{timeout:900}).catch(()=>{})}else if(s[1]){clicks++;await p.mouse.click(s[0]==='house'?77:100,s[0]==='house'?252:345)}}
+console.log('end',seen,'errors',bad,await p.evaluate(()=>{deepwalk.draw();return 1}));await b.close();

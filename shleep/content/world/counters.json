@@ -1,0 +1,6 @@
+[
+  { "key": "ignored", "description": "Times the player ignored a plea (including silence)" },
+  { "key": "scolded", "description": "Times the player told a sheep off" },
+  { "key": "listened", "description": "Times the player chose to listen" },
+  { "key": "asked_helpy", "description": "Questions the player asked at shleep care" }
+]
