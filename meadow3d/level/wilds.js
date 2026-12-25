@@ -2034,13 +2034,15 @@ void main(){
   float dy = max(0., -vW.y - ${SEA}.), p = dy / ${DH - SEA}.;
   float w = 30. + dy * .42, near = exp(-pow((vW.x - uMoon.x) / w, 2.)), wide = exp(-pow((vW.x - uMoon.x) / (w * 3.2), 2.));
   float k = 1. / (.05 + p);                                                   // ripples shrink toward the horizon
-  float n = vnoise(vec2(vW.x * .012 * k, log(dy + 6.) * 30. - uTime * .55)) * .6 + vnoise(vec2(vW.x * .03 * k + 9., log(dy + 6.) * 52. + uTime * .4)) * .4;
+  float n = 0.; if (wide > .006) n = vnoise(vec2(vW.x * .012 * k, log(dy + 6.) * 30. - uTime * .55)) * .6 + vnoise(vec2(vW.x * .03 * k + 9., log(dy + 6.) * 52. + uTime * .4)) * .4;
   float a = smoothstep(.5, .72, n) * near * .95 + smoothstep(.62, .8, n) * wide * .4 + near * .1;
   float d = (mk.g - .5) * 1024.;                                             // distance from the waterline
+  // foam is the dear part and only shows near the waterline: the open sea and the dry beach skip it. The outermost crest and its
+  // lace end before d = 400; whoever lets the waves start further out (the 260. below) must raise that too
+  float foam = 0.; if (d > -90. && d < 400.) {
   float wob = (vnoise(vec2(dy * .03, uTime * .12)) - .5) * 46. + (vnoise(vec2(uTime * .06, log(p + .1) * 9.)) - .5) * 16.;
-  a *= smoothstep(-4., 14., d);                                               // no glitter on the beach
   // foam: thin rolling crests, each trailing a net of lace that thins out behind it
-  float foam = 0., al0 = log(p + .1) * 11.; vec2 fq = vec2(d * .034, al0 * 1.5); fq += (vec2(vnoise(fq * 1.3 + uTime * .05), vnoise(fq * 1.3 + 31. - uTime * .04)) - .5) * 1.5;
+  float al0 = log(p + .1) * 11.; vec2 fq = vec2(d * .034, al0 * 1.5); fq += (vec2(vnoise(fq * 1.3 + uTime * .05), vnoise(fq * 1.3 + 31. - uTime * .04)) - .5) * 1.5;
   float net = smoothstep(.2, .02, abs(vnoise(fq * 1.6) - .5)) * .42 + smoothstep(.18, .0, abs(vnoise(fq * 3.4 + 9.) - .5)) * .3;
   for (int i = 0; i < 3; i++) {
     float ph = fract(uTime * .05 + float(i) / 3.), at = mix(260., -8., ph) + wob * .7, q = d - at, amp = smoothstep(0., .3, ph) * smoothstep(1., .88, ph);
@@ -2049,7 +2051,8 @@ void main(){
     foam = max(foam, (crest * .9 + net * smoothstep(-2., 6., q) * smoothstep(26. + 80. * ph, 0., q) * ph * mix(.3, .9, br)) * amp);
   }
   foam *= smoothstep(-24., -4., d) * smoothstep(.0, .06, p);
-  float edge = d + wob * .2 + 5. * sin(uTime * .5 + al0); foam = max(foam, (smoothstep(5., 0., abs(edge)) * .8 + net * smoothstep(0., 3., edge) * smoothstep(34., 0., edge) * .55) * smoothstep(0., .05, p));
+  float edge = d + wob * .2 + 5. * sin(uTime * .5 + al0); foam = max(foam, (smoothstep(5., 0., abs(edge)) * .8 + net * smoothstep(0., 3., edge) * smoothstep(34., 0., edge) * .55) * smoothstep(0., .05, p)); }
+  a *= smoothstep(-4., 14., d);                                               // no glitter on the beach
   float al = clamp(a + foam * .9, 0., 1.) * mk.r;
   gl_FragColor = vec4(mix(vec3(1., .97, .86), vec3(.93, .98, 1.), step(a, foam)) * al, al);
 }`;
