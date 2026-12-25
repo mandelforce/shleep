@@ -1,7 +1,7 @@
 // Plants on the bare rock of the high mountain (baking only). They live where something holds them: on an outcrop, at the foot of a
 // wall, along an edge. Everything in one place is one growth: moss that thins out into the rock, uneven cushions, tongues that hang
 // down, crowns that rise out of it, grass, and a few strays that made it a little further.
-import { rnd, lerp, clamp, smooth, mix, poly, N1 } from './wilds.js';
+import { rnd, lerp, clamp, smooth, mix, poly, N1, softly } from './wilds.js';
 import { warm } from './night.js';
 import { footGrass, leafMass } from './props.js';
 
@@ -18,11 +18,14 @@ const dots = (c, D, col, k = 1) => {
 };
 // moss that stains the rock, only ever on rock
 export function stain(c, L, a = 0.5) {
-  const k = c.getTransform().a;
+  if (!L.length) return;
+  const xs = L.map((p) => p[0]),
+    ys = L.map((p) => p[1]);
   c.save();
   c.globalCompositeOperation = 'source-atop';
-  c.filter = `blur(${7 * k}px)`;
-  dots(c, L, `rgba(18,96,84,${a})`);
+  softly(c, [Math.min(...xs) - 20, Math.min(...ys) - 20, Math.max(...xs) + 20, Math.max(...ys) + 20], 7, (q) =>
+    dots(q, L, `rgba(18,96,84,${a})`),
+  );
   c.restore();
 }
 const speckle = (c, L, R, n) => {
@@ -95,47 +98,49 @@ const tufts = (c, P, thick, len, R, h) => {
     footGrass(c, x, y + 2, 7, h * (0.45 + 0.75 * R() * (0.4 + t)), 1 + Math.floor(R() * 3), R, GRASS);
   }
 };
-// an outcrop of the rock itself: a bright worn edge, planes below it that pass into the mountain, shade under it
-function outcrop(c, x, y, w, slope, R) {
+// an outcrop of the rock itself: the mountain bulges here. Only light and shade on what is there, so that it stays one with it: a worn
+// edge that begins and ends in nothing, lit planes under it that pass into the face, a little shade to the right
+export function outcrop(c, x, y, w, slope, R, { deep = 0.42, edge = true } = {}) {
   const k = c.getTransform().a,
-    n = Math.max(4, Math.round(w / 22)),
-    top = [],
-    low = [];
+    n = Math.max(5, Math.round(w / 15)),
+    e = (u) => Math.pow(Math.sin(Math.PI * clamp(u, 0, 1)), 0.8),
+    top = [];
   for (let i = 0; i <= n; i++) {
-    const u = i / n,
-      e = Math.sin(Math.PI * clamp(u * 0.94 + 0.03));
-    top.push([x + (u - 0.5) * w + (R() - 0.5) * 6, y + (u - 0.5) * w * slope + (1 - e) * 5 + (R() - 0.5) * 4]);
-    low.push([
-      x + (u - 0.5) * w * 0.72 + (R() - 0.5) * 10,
-      y + (u - 0.5) * w * slope + 5 + w * 0.26 * Math.pow(e, 0.7) * (0.7 + 0.5 * N1(i * 0.7 + x)),
-    ]);
+    const u = i / n;
+    top.push([x + (u - 0.5) * w * 1.12 + (R() - 0.5) * 5, y + (u - 0.5) * w * slope + (1 - e(u)) * w * 0.07 + (R() - 0.5) * 3, u]);
   }
   c.save();
   c.globalCompositeOperation = 'source-atop';
   warm(() => {
-    c.save();
-    c.filter = `blur(${8 * k}px)`;
-    c.fillStyle = 'rgba(12,30,88,.5)';
-    poly(c, [...top, ...low.map(([a, b]) => [a + 7, b + 9]).reverse()]);
-    c.fill();
-    c.restore();
-    for (let i = 0; i < n; i++) {
-      const g = c.createLinearGradient(0, top[i][1], 0, Math.max(low[i][1], low[i + 1][1]) + 2),
-        col = ['108,150,220', '78,120,198', '92,136,212', '62,102,180'][Math.floor(R() * 4)];
-      g.addColorStop(0, `rgba(${col},1)`);
-      g.addColorStop(0.55, `rgba(${col},.85)`);
-      g.addColorStop(1, `rgba(40,76,152,.25)`);
-      c.fillStyle = g;
-      poly(c, [top[i], top[i + 1], low[i + 1], low[i]]);
-      c.fill();
-    }
+    softly(c, [x - w * 0.7, y - w * 0.3 - 10, x + w * 0.7, y + w * (0.4 + deep) + 10], 2.2, (q) => {
+      for (let i = 0; i < n; i++) {
+        const [a, b, u] = top[i],
+          [a1, b1, u1] = top[i + 1],
+          d = w * deep * (0.35 + 0.65 * e(u + 0.5 / n)) * (0.75 + 0.5 * R()),
+          g = q.createLinearGradient(0, b, 0, b + d),
+          m = e(u + 0.5 / n) * (0.6 + 0.4 * R()),
+          col = u > 0.68 ? '24,50,122' : '168,200,248';
+        g.addColorStop(0, `rgba(${col},${m * 0.8})`);
+        g.addColorStop(0.35, `rgba(${col},${m * 0.45})`);
+        g.addColorStop(1, `rgba(${col},0)`);
+        q.fillStyle = g;
+        const lean = (u - 0.5) * -0.1 * w;
+        poly(q, [
+          [a - 0.5, b],
+          [a1 + 0.5, b1],
+          [a1 + lean * (0.6 + u1 * 0.4), b1 + d],
+          [a + lean * (0.6 + u * 0.4), b + d],
+        ]);
+        q.fill();
+      }
+    });
     c.lineCap = 'round';
-    for (let i = 0; i < n; i++) {
-      c.strokeStyle = `rgba(196,216,252,${0.35 + 0.5 * R()})`;
-      c.lineWidth = 1.4 + R() * 1.8;
+    for (let i = 0; edge && i < n; i++) {
+      c.strokeStyle = `rgba(200,220,253,${e(top[i][2] + 0.5 / n) * (0.4 + 0.5 * R())})`;
+      c.lineWidth = 1.2 + R() * 1.8;
       c.beginPath();
-      c.moveTo(...top[i]);
-      c.lineTo(...top[i + 1]);
+      c.moveTo(top[i][0], top[i][1]);
+      c.lineTo(top[i + 1][0], top[i + 1][1]);
       c.stroke();
     }
   });
@@ -240,7 +245,7 @@ export function crevice(c, x, y, len, lean, seed, size = 9) {
   const D = [],
     m = 2 + Math.floor(R() * 3);
   for (let k = 0; k < m; k++) {
-    const [a, b] = L[Math.round(clamp(0.06 + k * (0.17 + 0.13 * R())) * 40)],
+    const [a, b] = L[Math.round(clamp(0.24 + k * (0.17 + 0.1 * R())) * 40)],
       q = size * (k ? 0.75 - 0.13 * k + 0.25 * R() : 1.15),
       side = (R() - 0.5) * 1.2;
     for (let i = 0; i < 9; i++) {

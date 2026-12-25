@@ -187,6 +187,27 @@ export function soften(c, fn, { blur, melt, size, ink }) {
   c.drawImage(L, -pad, -pad);
   c.restore();
 }
+// what fn paints inside the box [x0, y0, x1, y1], blurred as one: far cheaper than a blur on every fill
+export function softly(c, [x0, y0, x1, y1], blur, fn) {
+  const T = c.getTransform(),
+    k = T.a,
+    pad = Math.ceil(blur * k * 3),
+    // only the part that lies on this canvas
+    l = Math.max(-pad, Math.floor(x0 * k + T.e) - pad),
+    t = Math.max(-pad, Math.floor(y0 * k + T.f) - pad),
+    r = Math.min(c.canvas.width + pad, Math.ceil(x1 * k + T.e) + pad),
+    b = Math.min(c.canvas.height + pad, Math.ceil(y1 * k + T.f) + pad);
+  if (r <= l || b <= t) return;
+  const L = mk(r - l, b - t),
+    x = L.getContext('2d');
+  x.setTransform(k, 0, 0, k, T.e - l, T.f - t);
+  fn(x);
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.filter = `blur(${blur * k}px)`;
+  c.drawImage(L, l, t);
+  c.restore();
+}
 export function onLayer(c, fn, after) {
   const L = mk(c.canvas.width, c.canvas.height),
     x = L.getContext('2d');

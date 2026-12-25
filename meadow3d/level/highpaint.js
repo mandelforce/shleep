@@ -3,8 +3,8 @@
 import { mk, rnd, lerp, clamp, smooth, mix, vg, hg, poly, N1, curve, fern, boulder, soften } from './wilds.js';
 import { vine, cragItems } from './crag.js';
 import { rockBody } from './peak.js';
-import { ledge, struts, isTimber } from './ledge.js';
-import { colony, crevice, fringe } from './colony.js';
+import { ledge, struts, offRock } from './ledge.js';
+import { colony, crevice, fringe, outcrop } from './colony.js';
 import { capLamp } from './caplamp.js';
 import { warm } from './night.js';
 import { clumps } from './wilds.js';
@@ -64,10 +64,8 @@ function bed(c, f) {
 const basin = (c, x, y, rx, sd, gap) => {
   const R = rnd(sd),
     ry = rx * 0.13;
-  c.fillStyle = 'rgba(8,24,56,.5)';
-  c.beginPath();
-  c.ellipse(x, y + 8, rx + 14, ry + 12, 0, 0, TAU);
-  c.fill();
+  // the rock it is hollowed out of
+  outcrop(c, x, y + ry * 0.9, rx * 2.5, 0, R, { deep: 0.36, edge: false });
   warm(() => {
     c.fillStyle = vg(c, [
       [y - ry, '#a6def6'],
@@ -87,7 +85,7 @@ const basin = (c, x, y, rx, sd, gap) => {
   warm(() => {
     for (let i = 1; i < L.length; i++) {
       if (open(L[i]) < 0.4) continue;
-      line(c, '#2a4f9c', 12, [L[i - 1][0], L[i - 1][1] + 5], [L[i][0], L[i][1] + 5]);
+      line(c, '#2a4f9c', 6, [L[i - 1][0], L[i - 1][1] + 5], [L[i][0], L[i][1] + 5]);
       line(c, i % 7 < 3 ? '#a9c4f2' : '#7ea4e2', 4 + 2 * N1(i * 0.4), L[i - 1], L[i]);
     }
   });
@@ -106,13 +104,16 @@ function plants(c) {
       r = 20 + B() * 20,
       X = x + nx * 16 * H(y),
       Y = y + ny * 16 * H(y);
-    if (B() > 0.42 || Math.abs(nx) > 0.62 || isTimber(y) || y < -2300 || y > 560) continue;
+    if (B() > 0.42 || Math.abs(nx) > 0.62 || offRock(x, y) || y < -2300 || y > 560) continue;
     if (Math.hypot(x - HUT.x, y - HUT.y) < 190 || (Math.abs(x - 8960) < 150 && y > -700 && y < 0)) continue;
     if (POSTS.some(([a, b]) => Math.hypot(a - X, b - Y) < 62)) continue;
     colony(c, X, Y, 60 + r * 1.6, i + 700, { rise: r * 0.8, rock: false, hang: 0.1, slope: clamp(-nx / ny, -0.8, 0.8) });
   }
 
-  POSTS.forEach(([x, y], i) => y < 500 && colony(c, x, y, 58, i + 40, { rock: false, hang: 0.35, slope: 0, bloom: 0 }));
+  POSTS.forEach(
+    ([x, y], i) =>
+      y < 500 && colony(c, x, y, 58, i + 40, { rock: Math.abs(beside(P0.indexOf(nearest(y)))[0]) > 0.45, hang: 0.35, slope: 0, bloom: 0 }),
+  );
 }
 // the way up the rock (ledge.js)
 function path(c0) {
@@ -194,10 +195,10 @@ function growth(c) {
   for (let i = 3; i < n - 3; i += 2) {
     const [x, y] = P0[i],
       flat = Math.abs(beside(i)[0]) < 0.5;
-    if (y > 600 || isTimber(y)) continue;
+    if (y > 600 || offRock(x, y)) continue;
     // a vine now and then, where it doesn't hang over the next turn of the way
     const over = P0.some(([a, b]) => Math.abs(a - x) < 26 && b > y + 24 && b < y + 150);
-    if (R() < 0.13 && !over) vine(c, x, y + 16 * H(y), 40 + R() * 50, R);
+    if (R() < 0.13 && !over) vine(c, x, y + 21 * H(y), 40 + R() * 50, R);
     if (R() < 0.1 && flat) drift(c, x, y + 17 * H(y), 34, 4, 9, 1.9, R);
   }
 }
@@ -450,8 +451,10 @@ export function paintHighMountain(c, [X0, X1]) {
     const Q = rnd(5077);
     for (let x = 9080; x < 11000; x += 34 + Q() * 40) {
       const y = gy(x) + 4 + Q() * 12,
-        near = Math.abs(x - 9860) < 90;
-      if (Q() < 0.62 && !near) bushy(c, x, y, 26 + Q() * 34, 0.35, Math.round(x), Q() < 0.3 ? 1 : 0);
+        sd = Math.round(x);
+      // the mouth of the way stays open
+      if (Math.abs(x - 9812) < 118) continue;
+      if (Q() < 0.62) bushy(c, x, y, 26 + Q() * 34, 0.35, sd, Q() < 0.3 ? 1 : 0);
       else boulder(c, [x, y + 6, 46 + Q() * 60, 30 + Q() * 26]);
     }
     c.fillStyle = vg(c, [
