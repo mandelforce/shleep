@@ -3,9 +3,10 @@
 import { mk, rnd, lerp, clamp, smooth, mix, vg, hg, poly, N1, curve, fern, boulder, soften } from './wilds.js';
 import { shelf, vine, cragItems } from './crag.js';
 import { rockBody } from './peak.js';
+import { capLamp } from './caplamp.js';
 import { warm } from './night.js';
 import { clumps } from './wilds.js';
-import { post, halo, line, drift } from './yard.js';
+import { halo, line, drift } from './yard.js';
 import { bigTree } from './bigtree.js';
 import { footGrass, bushy } from './props.js';
 import {
@@ -15,7 +16,7 @@ import {
   BRIDGES,
   BRIDGE_BOX,
   POSTS,
-  POST,
+  LAMP,
   HUT,
   BELL,
   TERRACE,
@@ -250,7 +251,9 @@ function ledge(c) {
   for (let i = 3; i < n - 3; i += 2) {
     const [x, y] = P0[i];
     if (Math.abs(tang(i)[1]) < 0.62) footGrass(c, x, y + 20 * H(y), 60, 13, 7, R); // on steep stretches it would hide the steps
-    if (R() < 0.16) vine(c, x, y + 26, 40 + R() * 60, R);
+    // a vine now and then, where it doesn't hang over the next turn of the way
+    const over = P0.some(([a, b]) => Math.abs(a - x) < 26 && b > y + 24 && b < y + 150);
+    if (R() < 0.16 && !over) vine(c, x, y + 26, 40 + R() * 60, R);
     if (R() < 0.1 && Math.abs(tang(i)[1]) < 0.5) drift(c, x, y + 18, 34, 5, 9, 1.9, R);
   }
 }
@@ -600,7 +603,7 @@ export function paintHighMountain(c, [X0, X1]) {
         c.fill();
       }
     footGrass(c, x, y + 4, 30, 8, 7, rnd(i + 40));
-    post(c, x, y, POST);
+    capLamp(c, x, y, LAMP.s, i % 2 ? 1 : -1); // the top one nods to the right, away from the bell
   }
   // soft shade under the sheep that rest here
   for (const [y0, w] of RESTING) {

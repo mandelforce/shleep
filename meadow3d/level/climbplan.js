@@ -61,7 +61,7 @@ export const BRIDGES = [
     [8890, -458, 9110, -494],
   ],
   BRIDGE_BOX = [8790, -580, 350, 550];
-export const POSTS = [690, 392, 166, -172, -256, -560, -640, -992, -1294, -1512, -1650, -1974, -2150, -2352].map((y) => {
+export const POSTS = [690, 392, 166, -172, -256, -560, -640, -992, -1294, -1512, -1800, -1974, -2150, -2352].map((y) => {
     // beside the way, never on it: clear of the trodden part and its turf, on the upper side
     const p = nearest(y),
       i = WALKED.indexOf(p),
@@ -71,10 +71,10 @@ export const POSTS = [690, 392, 166, -172, -256, -560, -640, -992, -1294, -1512,
       turns = (p[0] - q[0][0]) * (p[0] - q[1][0]) > 0,
       out = turns && Math.abs(n[0]) > 0.6 && n[0] * (2 * p[0] - q[0][0] - q[1][0]) < 0 ? -1 : 1,
       [a, b] = [n[0] * out, n[1] * out],
-      d = y > 500 ? 46 : 31 * wide(y);
+      d = y > 500 ? 46 : 31 * wide(y) + 17 * Math.abs(a);
     return [p[0] + a * d, p[1] + b * d];
   }),
-  POST = 3.4;
+  LAMP = { s: 0.92, light: -62 }; // how large the lamps are, and where their light is above the foot (caplamp.js)
 // the hut, the picture it is painted in, and its chimney's mouth in the hut's own units
 export const HUT_BOX = [9690, -1000, 330, 290],
   CHIMNEY = { x: 50, y: -146 };

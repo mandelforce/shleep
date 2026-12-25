@@ -1,6 +1,6 @@
 // The world of clouds above the high mountain. The player comes out at the tip of the sleepy hat; sheep walk over the clouds, jump
 // the fence in front of the great moon and go on to the Luftschloss. Tap its gate: bedtime, one window after the other goes dark.
-import { POSTS, POST } from './climbplan.js';
+import { POSTS, LAMP } from './climbplan.js';
 import { Curtain } from './curtain.js';
 import * as THREE from 'three';
 import { LivingSheep } from '../sheeplife.js';
@@ -151,7 +151,7 @@ export class Air extends Room {
     strip('air4', 20);
     strip('air5', 30);
     const [lx, ly] = POSTS[POSTS.length - 1];
-    this.lamp = this.glow(...SUMMIT.at(lx + 4 * POST, ly - 8.6 * POST), 190, 190, [1, 0.72, 0.3], 0.5, 6.2);
+    this.lamp = this.glow(...SUMMIT.at(lx, ly + LAMP.light * LAMP.s), 190, 190, [1, 0.72, 0.3], 0.5, 6.2);
     yield prep(this.r, this.scene, this.cam);
     {
       const b = BELL2,

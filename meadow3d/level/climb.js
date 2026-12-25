@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { glowFrag, NOISE_GLSL } from './shaders.js';
 import { Keeper } from './keeper.js';
-import { WALKED, BRIDGES, BRIDGE_BOX, POSTS, POST, HUT, BELL, RESTING, nearest, HUT_BOX, CHIMNEY } from './climbplan.js';
+import { WALKED, BRIDGES, BRIDGE_BOX, POSTS, LAMP, HUT, BELL, RESTING, nearest, HUT_BOX, CHIMNEY } from './climbplan.js';
 import { clamp, lerp, smooth } from './util.js';
 
 const LONG = 34; // seconds from the foot to the tip
@@ -161,7 +161,7 @@ export class Climb {
     // lantern light
     POSTS.forEach(([x, y], i) => {
       for (const [w, h, X0, Y0, a] of [
-        [150, 150, x + (10 * POST) / 2.6, y - 14 * POST, 0.42],
+        [150, 150, x, y + LAMP.light * LAMP.s, 0.42],
         [230, 60, x + 4, y + 2, 0.2],
       ]) {
         const g = L.mesh(w, h, glowFrag, { uA: { value: a }, uC: V3(1, 0.7, 0.26) }, 40.2, { add: true });
