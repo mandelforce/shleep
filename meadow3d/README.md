@@ -14,7 +14,7 @@ Open index.html over http. Same storybook kits as moonlight/, now drawn by three
 
 ## The level's code (level/)
 level.js builds the level and draws each frame. Its methods live by subject in camera.js, tiles.js (loading and dropping tiles), heaven.js (sky, moon,
-clouds, light on water, mist), scenery.js (what stands on the ground), flock.js (sheep) and visits.js (ways in and out); level.js joins them.
+clouds, light on water, mist), scenery.js (what stands on the ground), flock.js (sheep), visits.js (ways in and out) and curtain.js (the clouds between summit and cloud world). level.js joins them.
 paints.js and shaders.js hold shaders, feeder.js sends pictures to the graphics card, bounds.js the measures, util.js the small helpers.
 The level uses nothing from scene3d.js, pond.js, wilds.js, layout.js or lib/ in this folder: those belong to the earlier scenes.
 

@@ -1,5 +1,6 @@
 // The world of clouds above the high mountain. The player comes out at the tip of the sleepy hat; sheep walk over the clouds, jump
 // the fence in front of the great moon and go on to the Luftschloss. Tap its gate: bedtime, one window after the other goes dark.
+import { Curtain } from './curtain.js';
 import * as THREE from 'three';
 import { LivingSheep } from '../sheeplife.js';
 import { starVert, starFrag } from './shaders.js';
@@ -190,6 +191,7 @@ export class Air extends Room {
     }
     this.q = { dispose: () => this.herd.forEach((h) => h.q.dispose()) };
     this.cover();
+    this.curtain = new Curtain(this.scene, X, 100);
     this.shade.material.uniforms.uC.value.set(0.56, 0.72, 0.94, 1);
     this.cx = 900;
     this.cy = 500;
@@ -216,6 +218,9 @@ export class Air extends Room {
     const [w] = this.size(this.asp || 1);
     this.cx = w / 2 + AIR.x0 + 60;
     this.cy = 1e4;
+  }
+  get gone() {
+    return CALM ? super.gone : [0.6, 1.3, 1.4];
   }
   size(asp) {
     const h = asp < 1 ? 1200 : 1080,
@@ -284,6 +289,8 @@ export class Air extends Room {
       rise = 260 * Math.pow(1 - smooth(0, 2.4, this.t), 2) * (CALM ? 0 : 1),
       y0 = this.cy - h / 2 + Math.min(rise, AIR.y1 - this.cy - h / 2 + 1e-6 > 0 ? AIR.y1 - this.cy - h / 2 : 0);
     this.look(this.cx - w / 2, y0, w, h);
+    // the clouds that carried the player up sink away; they come again when it goes back down
+    if (!CALM) this.curtain.update(this.out >= 0 ? smooth(0, 1.2, this.out) : 1 - smooth(0, 1.9, this.t), this.cx - w / 2, y0, w, h);
     const off = this.cx - AIR.mid;
     for (const [m, x, p] of this.slide) m.position.x = x + off * (1 - p);
     const mx = MOON.x + off * 0.72 + (asp < 1 ? 0 : 0),

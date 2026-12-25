@@ -1,5 +1,5 @@
 // Paints the world of clouds above the mountain and the Luftschloss in it (baking only: x:air0 ... x:air5). Places: airplan.js.
-import { mk, rnd, lerp, clamp, mix, vg, hg, poly, N1, curve, curl } from './wilds.js';
+import { mk, rnd, lerp, clamp, mix, vg, hg, poly, N1, curve, curl, soften } from './wilds.js';
 import { rockBody } from './peak.js';
 import { warm } from './night.js';
 import { cloud } from './sky.js';
@@ -318,25 +318,31 @@ function tip(c) {
   {
     const S = 6.4;
     warm(() => {
-      c.save();
-      c.scale(S, S);
-      const L = [
-        [430, 5, 190],
-        [486, 46, 276],
-        [580, 104, 380],
-        [700, 160, 452],
-        [840, 212, 500],
-        [1060, 270, 530],
-      ];
-      rockBody(
+      soften(
         c,
-        L.map(([y, r, x], i) => [y / S, r / S, x / S, i * 0.2]),
-        14,
-        [1.1, 0.8, 1.05, 0.78],
-        77,
-        0.4,
+        (q) => {
+          q.save();
+          q.scale(S, S);
+          const L = [
+            [430, 5, 190],
+            [486, 46, 276],
+            [580, 104, 380],
+            [700, 160, 452],
+            [840, 212, 500],
+            [1060, 270, 530],
+          ];
+          rockBody(
+            q,
+            L.map(([y, r, x], i) => [y / S, r / S, x / S, i * 0.2]),
+            14,
+            [1.1, 0.8, 1.05, 0.78],
+            77,
+            0.4,
+          );
+          q.restore();
+        },
+        { blur: 6, melt: 0.78, size: 46, ink: 0.14 },
       );
-      c.restore();
     });
     shelf(c, 330, 560, 742, 30, 5, k, false);
     const w = curve(

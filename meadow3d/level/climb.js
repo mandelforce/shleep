@@ -138,6 +138,8 @@ const nightCap = () =>
     q.stroke();
   });
 
+// at both ends of the ring its clouds are clear of the rock, so that nobody sees them change from behind to in front
+const RING = { x: 8775, y: -2362, rx: 300, ry: 36 };
 export class Climb {
   constructor(L) {
     this.L = L;
@@ -194,6 +196,12 @@ export class Climb {
       [8500, -1690, 1.25, 41.2, 2],
       [9640, -2070, 0.9, 41.2, 3],
     ].map(([x, y, k, o, i]) => ({ m: L.cloudMesh(i, o), x, y, k, ph: x }));
+    // a ring of clouds round the summit, just below the bell: it turns slowly, behind the rock and in front of it
+    this.halo = Array.from({ length: 12 }, (_, i) => {
+      const m = L.cloudMesh(i % 4, 41.3);
+      m.material.uniforms.uA.value = 1;
+      return { m, a: (i / 12) * Math.PI * 2, k: 0.54 + 0.13 * Math.sin(i * 2.3), flip: i % 3 ? 1 : -1 };
+    });
     // who leads the way, and who rests beside it
     const px = Math.min(2, ((L.H * L.dpr) / 941) * 1.1),
       calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -380,6 +388,18 @@ export class Climb {
       p.m.visible = see(x, y, 700);
       p.m.position.set(x, -y, 0);
       p.m.scale.setScalar(p.k);
+    }
+    for (const p of this.halo) {
+      const up = L.cloudK || 0, // it swells when the clouds come up (visits.js)
+        a = p.a + (this.calm ? 0 : t * 0.035),
+        front = Math.sin(a),
+        x = RING.x + Math.cos(a) * RING.rx * (1 + 0.25 * up),
+        y = RING.y + front * RING.ry - 50 * up + (this.calm ? 0 : 4 * Math.sin(t * 0.3 + p.a * 3)),
+        k = p.k * (1 + 0.14 * front) * (1 + 0.5 * up);
+      p.m.visible = see(x, y, 260);
+      p.m.position.set(x, -y, 0);
+      p.m.scale.set(k * p.flip, k, 1);
+      p.m.renderOrder = front > 0 ? 41.3 + front * 0.05 : 28.2 + front * 0.05;
     }
     {
       const on = see(HUT.x, HUT.y - 200, 330),

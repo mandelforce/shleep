@@ -1,5 +1,6 @@
 // Everything that stands on the ground, and the small things that move about it.
 // A part of Level (level.js), which takes over these methods; `this` is the level.
+import { Curtain } from './curtain.js';
 import * as THREE from 'three';
 import { Extras } from '../fx.js';
 import { Air } from './air.js';
@@ -385,6 +386,7 @@ export class Scenery {
     this.air.onCount = () => {
       this.count++;
     };
+    this.curtain = new Curtain(scene, X, 96);
     this.climb = new Climb(this);
     this.guide = this.living.find((l) => l.s.x === WALK.x && l.s.y === WALK.y);
     this.back = -1;

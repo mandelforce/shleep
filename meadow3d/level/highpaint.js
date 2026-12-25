@@ -316,30 +316,20 @@ export function paintHighMountain(c, [X0, X1]) {
           0.42,
         );
         q.restore();
+        // it sinks into the blue of the wood at its foot, most of all on the side that looks out behind the stream
+        q.globalCompositeOperation = 'source-atop';
+        q.fillStyle = vg(q, [
+          [-1000, 'rgba(18,56,116,0)'],
+          [-150, 'rgba(18,60,116,.5)'],
+          [500, 'rgba(18,70,116,.76)'],
+          [760, 'rgba(26,96,130,.8)'],
+        ]);
+        q.fillRect(6000, -1000, 7000, 2400);
+        q.globalCompositeOperation = 'source-over';
       },
       { blur: 11, melt: 0.78, size: 74, ink: 0.14 },
     ),
   );
-  // it sinks into the blue of the wood at its foot
-  warm(() => {
-    c.save();
-    c.fillStyle = vg(c, [
-      [-1000, 'rgba(18,56,116,0)'],
-      [-150, 'rgba(18,60,116,.46)'],
-      [500, 'rgba(20,76,122,.7)'],
-      [760, 'rgba(34,110,140,.72)'],
-    ]);
-    poly(c, [
-      [6800, 900],
-      ...RINGS.slice()
-        .reverse()
-        .map(([y, r, x]) => [x - r, y]),
-      ...RINGS.map(([y, r, x]) => [x + r, y]),
-      [11640, 900],
-    ]);
-    c.fill();
-    c.restore();
-  });
   // the dark gully of the water
   c.save();
   c.filter = `blur(${26 * k}px)`;

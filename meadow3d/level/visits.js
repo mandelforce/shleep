@@ -105,7 +105,7 @@ export class Visits {
       }
     } else if (g && g.air) {
       g.t += dt;
-      g.dark = smooth(1.1, 2.3, g.t);
+      g.dark = smooth(1.1, 2.1, g.t);
       if (g.room.state === 0) {
         this.going = null;
         this.reopen = 0;
@@ -160,7 +160,14 @@ export class Visits {
     return Math.min(3, (this.H * this.dpr) / h);
   }
   // the dark that closes over the view on the way into the cave, and opens again outside
-  veil(v) {
+  veil(v, dt) {
+    // up into the clouds and back: they rise while the player is on the way, and sink when the view is back at the summit
+    if (!CALM) {
+      const g = this.going;
+      this.cloudT = g && g.air ? clamp(g.t / 1.9) : Math.max(0, (this.cloudT || 0) - dt / 1.5);
+      this.cloudK = smooth(0, 1, this.cloudT);
+      this.curtain.update(this.cloudK, v.x0, v.y0, v.w, v.h);
+    }
     const w = Math.max(this.shut(), this.fall.k >= 0 ? this.fall.dark : this.fall.back >= 0 ? 1 - smooth(0, 0.6, this.fall.back) : 0);
     if (!this.dusk) {
       this.dusk = this.mesh(
