@@ -1,0 +1,165 @@
+[
+  {
+    "id": "prologue_welcome",
+    "type": "conditional_story",
+    "description": "The app introduces itself as a plain sleep aid",
+    "triggers": ["phaseEnter"],
+    "dayMax": 0,
+    "phases": ["COUNT"],
+    "conditions": [],
+    "priority": 10,
+    "content": { "kind": "command", "command": { "type": "toast", "text": "Tap to count the sheep. Sleep well." } },
+    "effects": [],
+    "once": true
+  },
+  {
+    "id": "tentacle_grab",
+    "type": "octopus_intervention",
+    "description": "A tentacle grabs sheep number seven in the background",
+    "triggers": ["countBeat"],
+    "dayMax": 0,
+    "phases": ["COUNT"],
+    "conditions": [{ "type": "number", "key": "counting.counted", "operator": "greaterThanOrEqual", "value": 6 }],
+    "priority": 100,
+    "essential": true,
+    "content": { "kind": "command", "command": { "type": "playEffect", "effect": "tentacle_grab", "target": "lost_sheep" } },
+    "effects": [
+      { "type": "removeFromLine", "character": "lost_sheep" },
+      { "type": "setFlag", "key": "sheep_taken", "value": true },
+      { "type": "raiseIntrusion", "to": 1, "reason": "first grab" },
+      { "type": "setRefusing", "character": "philosopher", "refusing": true },
+      { "type": "setEnvironment", "key": "tentacle_seen", "value": true },
+      { "type": "addDreamIngredient", "ingredient": "forgotten_sheep", "source": "tentacle_grab", "strength": 2 }
+    ],
+    "once": true
+  },
+  {
+    "id": "philosopher_plea",
+    "type": "mandatory_story",
+    "description": "The Philosopher breaks the fourth wall and asks the player for help",
+    "triggers": ["refusal"],
+    "phases": ["COUNT"],
+    "conditions": [{ "type": "flag", "key": "sheep_taken", "operator": "equals", "value": true }],
+    "priority": 100,
+    "characters": ["philosopher"],
+    "content": { "kind": "ink", "knot": "prologue#plea" },
+    "effects": [],
+    "once": true
+  },
+  {
+    "id": "plea_again",
+    "type": "conditional_story",
+    "description": "Ignored, the Philosopher pleads again",
+    "triggers": ["refusal"],
+    "phases": ["COUNT"],
+    "conditions": [
+      { "type": "eventHappened", "event": "philosopher_plea" },
+      { "type": "flag", "key": "player_listening", "operator": "notEquals", "value": true }
+    ],
+    "priority": 90,
+    "essential": true,
+    "characters": ["philosopher"],
+    "content": { "kind": "ink", "knot": "prologue#plea_again" },
+    "effects": [],
+    "once": true
+  },
+  {
+    "id": "dreamer_joins",
+    "type": "conditional_story",
+    "description": "The Dreamer joins the Philosopher and refuses to jump too",
+    "triggers": ["refusal"],
+    "phases": ["COUNT"],
+    "conditions": [
+      { "type": "eventHappened", "event": "plea_again" },
+      { "type": "flag", "key": "player_listening", "operator": "notEquals", "value": true }
+    ],
+    "priority": 80,
+    "essential": true,
+    "characters": ["philosopher", "dreamer"],
+    "effectsOnStart": [{ "type": "setRefusing", "character": "dreamer", "refusing": true }],
+    "content": { "kind": "ink", "knot": "prologue#dreamer_joins" },
+    "effects": [],
+    "once": true
+  },
+  {
+    "id": "strike_begins",
+    "type": "conditional_story",
+    "description": "The whole flock goes on strike",
+    "triggers": ["refusal"],
+    "phases": ["COUNT"],
+    "conditions": [
+      { "type": "eventHappened", "event": "dreamer_joins" },
+      { "type": "flag", "key": "player_listening", "operator": "notEquals", "value": true }
+    ],
+    "priority": 70,
+    "essential": true,
+    "characters": ["engineer", "dreamer", "philosopher"],
+    "content": { "kind": "ink", "knot": "prologue#strike_begins" },
+    "effects": [],
+    "once": true
+  },
+  {
+    "id": "strike_signs",
+    "type": "ambient",
+    "description": "Striking sheep hold up tiny signs",
+    "triggers": ["refusal"],
+    "phases": ["COUNT"],
+    "conditions": [
+      { "type": "flag", "key": "strike", "operator": "equals", "value": true },
+      { "type": "eventHappened", "event": "strike_begins" }
+    ],
+    "priority": 10,
+    "weight": 3,
+    "content": { "kind": "ink", "knot": "prologue#strike_signs" },
+    "effects": [],
+    "repeat": {}
+  },
+  {
+    "id": "strike_sit",
+    "type": "ambient",
+    "description": "The Engineer sits on the fence and refuses to budge",
+    "triggers": ["refusal"],
+    "phases": ["COUNT"],
+    "conditions": [
+      { "type": "flag", "key": "strike", "operator": "equals", "value": true },
+      { "type": "eventHappened", "event": "strike_begins" }
+    ],
+    "priority": 10,
+    "weight": 2,
+    "content": { "kind": "ink", "knot": "prologue#strike_sit" },
+    "effects": [],
+    "repeat": {}
+  },
+  {
+    "id": "strike_dreamer",
+    "type": "ambient",
+    "description": "The Dreamer narrates the strike as an adventure",
+    "triggers": ["refusal"],
+    "phases": ["COUNT"],
+    "conditions": [
+      { "type": "flag", "key": "strike", "operator": "equals", "value": true },
+      { "type": "eventHappened", "event": "strike_begins" }
+    ],
+    "priority": 10,
+    "weight": 1,
+    "content": { "kind": "ink", "knot": "prologue#strike_dreamer" },
+    "effects": [],
+    "repeat": {}
+  },
+  {
+    "id": "tentacle_peek",
+    "type": "ambient",
+    "description": "After the player listens, a tentacle tip peeks over the hill",
+    "triggers": ["countBeat"],
+    "dayMax": 0,
+    "phases": ["COUNT"],
+    "conditions": [
+      { "type": "flag", "key": "player_listening", "operator": "equals", "value": true },
+      { "type": "number", "key": "counting.counted", "operator": "greaterThanOrEqual", "value": 10 }
+    ],
+    "priority": 5,
+    "content": { "kind": "command", "command": { "type": "playEffect", "effect": "tentacle_peek" } },
+    "effects": [],
+    "once": true
+  }
+]

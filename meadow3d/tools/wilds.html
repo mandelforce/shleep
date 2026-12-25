@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset="utf-8"><title>wilds test</title><style>body{margin:0;background:#000}canvas{display:block}</style>
+<!-- paints one wild screen by itself: ?s=coast|bells|stream|edge&k=1 -->
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/addons/"}}</script>
+<script type="module">
+const q = new URLSearchParams(location.search), k = +(q.get('k') || 1), s = q.get('s') || 'coast';
+const W = await import('../wilds.js'); const DW = 1672, x0 = { coast: -3 * DW, edge: 1.5 * DW, bells: 2 * DW, mid: 2.5 * DW, stream: 3 * DW }[s];
+const c = document.createElement('canvas'); c.width = DW * k; c.height = 941 * k; document.body.append(c); const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, -x0 * k, 0);
+const g = x.createLinearGradient(0, 0, 0, 620); [['0', '#00143d'], ['.4', '#04295f'], ['1', '#033e80']].forEach(([a, b]) => g.addColorStop(+a, b)); x.fillStyle = g; x.fillRect(x0, 0, DW, 941);
+const t = performance.now(); if (s === 'coast') W.paintCoast(x, q.has('mask')); else W.paintWood(x, q.has('mask'), [x0, x0 + DW]); console.log('ms', performance.now() - t); window.ready = true;
+</script>

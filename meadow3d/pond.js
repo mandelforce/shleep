@@ -1,0 +1,202 @@
+// The pond: a still oval of night sky with the moon's reflection, dressed with reeds, cattails, lily pads and
+// rim stones, and home to a shy koi. The koi glides as a faint shape under the water and, now and then, leaps
+// out in an arc, with a splash and rings spreading across the surface.
+import * as THREE from 'three';
+import { rng } from './lib/engine.js';
+
+const plainVert = /* glsl */`
+varying vec2 vUv; varying vec2 vW;
+void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const premult = (m) => Object.assign(m, { transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true });
+const SQ = 3.2;   // the pond is seen at a low angle: across-the-pond distances are this much shorter on screen
+
+const waterFrag = /* glsl */`
+uniform float uTime, uIl; uniform vec2 uMoon; uniform vec3 uTop, uHor;
+uniform vec3 uRip[3];        // ring centres (world) and start time
+uniform vec4 uFish;          // underwater koi: x, y (world), heading, visibility
+varying vec2 vUv; varying vec2 vW;
+void main(){
+  vec2 p = (vUv - .5) * 2.; float d = length(p);
+  if (d > 1.) discard;
+  float edge = smoothstep(1., .93, d);
+  // rings from the koi's splashes: they also bend the reflection a little
+  float ring = 0.;
+  for (int i = 0; i < 3; i++) {
+    float age = uTime - uRip[i].z; if (age < 0. || age > 3.5) continue;
+    float r = length((vW - uRip[i].xy) * vec2(1., ${SQ.toFixed(1)})), front = age * 26.;
+    ring += sin((r - front) * .45) * exp(-pow((r - front) / 12., 2.)) * (1. - age / 3.5);
+  }
+  vec2 q = p + vec2(0., ring * .04);
+  // the reflection shows the sky upside down: far edge (top) shows the horizon, near edge the deeper sky
+  vec3 col = mix(uTop * 1.15, uHor * 1.3, smoothstep(-1., .9, q.y));
+  float rip = sin(vW.y * 1.9 + uTime * 1.6 + sin(vW.x * .05 + uTime * .7) * 2.) * .5 + .5;
+  float dx = vW.x - uMoon.x + ring * 6., wide = 7. + (1. - vUv.y) * 12.;
+  float streak = exp(-dx * dx / (wide * wide)) * (.35 + .65 * rip) * smoothstep(-1., .4, -p.y + .5);
+  col += vec3(.85, .9, 1.) * streak * (.25 + .75 * uIl);
+  col += vec3(.7, .8, 1.) * pow(rip, 8.) * .05 + vec3(.75, .85, 1.) * max(ring, 0.) * .28;
+  // the koi under the surface: a soft orange-and-white shape, blurred by the water
+  if (uFish.w > 0.) {
+    vec2 f = vW - uFish.xy; f.y *= ${SQ.toFixed(1)};
+    float c = cos(uFish.z), s = sin(uFish.z); f = vec2(c * f.x + s * f.y, -s * f.x + c * f.y);
+    float body = smoothstep(1., .55, length(f / vec2(15., 5.5)));
+    float tail = smoothstep(.5, .2, abs(f.y) / max(.01, (-f.x - 12.) * .7)) * step(-21., f.x) * step(f.x, -12.);
+    float sway = sin(uTime * 6. + f.x * .3);
+    vec3 koi = mix(vec3(1., .95, .88), vec3(1., .45, .12), smoothstep(.2, .7, sin(f.x * .35 + 1.5 + sway * .2) * .5 + .5));
+    col = mix(col, koi * .75, max(body, tail * .7) * .5 * uFish.w);
+  }
+  col = mix(col, vec3(.06, .24, .26), smoothstep(.8, 1., d) * .75);                  // dark shoreline
+  col += vec3(.5, .75, .6) * smoothstep(.86, .96, d) * smoothstep(1., .96, d) * .3 * step(0., p.y);  // lit far bank
+  gl_FragColor = vec4(col * edge, edge);
+}`;
+
+// the leaping koi (side view, facing right), its fins and tail fluttering
+const koiFrag = /* glsl */`
+uniform sampler2D map; uniform float uA; varying vec2 vUv;
+void main(){ vec4 c = texture2D(map, vUv); gl_FragColor = c * uA; }`;
+
+const dropVert = /* glsl */`
+attribute float aA; uniform float uPx; varying float vA;
+void main(){ vA = aA; gl_PointSize = 5. * uPx; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }`;
+const dropFrag = /* glsl */`
+varying float vA; void main(){ float r = length(gl_PointCoord - .5) * 2.; if (vA < .01) discard; float a = smoothstep(1., .3, r) * vA; gl_FragColor = vec4(vec3(.85, .92, 1.) * a, a); }`;
+
+function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.max(4, Math.round(w)); c.height = Math.max(4, Math.round(h)); return c; }
+function texOf(c) { const t = new THREE.CanvasTexture(c); t.premultiplyAlpha = true; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }
+
+function koiCanvas(px) {
+  const c = mk(px * 2, px), x = c.getContext('2d'), s = c.height, P = (u, v) => [u * s, v * s];
+  // tail fan
+  x.fillStyle = 'rgba(255,140,60,.85)';
+  x.beginPath(); x.moveTo(...P(0.42, 0.5)); x.quadraticCurveTo(...P(0.2, 0.2), ...P(0.04, 0.16)); x.quadraticCurveTo(...P(0.16, 0.5), ...P(0.04, 0.84)); x.quadraticCurveTo(...P(0.2, 0.8), ...P(0.42, 0.5)); x.fill();
+  x.strokeStyle = 'rgba(255,220,180,.5)'; x.lineWidth = s * 0.012; for (const v of [0.3, 0.5, 0.7]) { x.beginPath(); x.moveTo(...P(0.38, 0.5)); x.lineTo(...P(0.1, v)); x.stroke(); }
+  // dorsal fin
+  x.fillStyle = 'rgba(255,120,50,.9)'; x.beginPath(); x.moveTo(...P(0.75, 0.3)); x.quadraticCurveTo(...P(0.95, 0.06), ...P(1.12, 0.26)); x.closePath(); x.fill();
+  // body
+  const body = () => { x.beginPath(); x.moveTo(...P(0.36, 0.5)); x.bezierCurveTo(...P(0.6, 0.24), ...P(1.2, 0.14), ...P(1.62, 0.36)); x.bezierCurveTo(...P(1.86, 0.46), ...P(1.86, 0.6), ...P(1.62, 0.68)); x.bezierCurveTo(...P(1.2, 0.86), ...P(0.6, 0.76), ...P(0.36, 0.5)); x.closePath(); };
+  body(); const g = x.createLinearGradient(0, s * 0.2, 0, s * 0.85); g.addColorStop(0, '#fff8ee'); g.addColorStop(1, '#e8d8cc'); x.fillStyle = g; x.fill();
+  x.save(); body(); x.clip();
+  x.fillStyle = '#f2641a';
+  for (const [u, v, rx, ry] of [[1.62, 0.42, 0.26, 0.22], [1.08, 0.28, 0.22, 0.2], [0.68, 0.58, 0.16, 0.14]]) { x.beginPath(); x.ellipse(u * s, v * s, rx * s, ry * s, 0.2, 0, 7); x.fill(); }
+  x.fillStyle = 'rgba(30,20,40,.18)'; x.fillRect(0, s * 0.62, c.width, s);                  // belly shade
+  x.restore();
+  // pectoral fin, eye, mouth
+  x.fillStyle = 'rgba(255,200,160,.8)'; x.beginPath(); x.ellipse(...P(1.36, 0.7), s * 0.12, s * 0.05, 0.6, 0, 7); x.fill();
+  x.fillStyle = '#1b1420'; x.beginPath(); x.arc(...P(1.66, 0.46), s * 0.035, 0, 7); x.fill();
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(...P(1.67, 0.45), s * 0.012, 0, 7); x.fill();
+  x.strokeStyle = '#c0501a'; x.lineWidth = s * 0.015; x.beginPath(); x.moveTo(...P(1.79, 0.56)); x.lineTo(...P(1.72, 0.6)); x.stroke();
+  return c;
+}
+
+// reeds, cattails, lily pads and rim stones, painted around the pond (canvas y down, pond centre at cx, cy)
+function dressCanvas(unit, W, H, cx, cy, rx, ry, R) {
+  const c = mk(W * unit, H * unit), x = c.getContext('2d'), u = unit;
+  const ell = (X, Y, a, b, r) => { x.beginPath(); x.ellipse(X * u, Y * u, a * u, b * u, r || 0, 0, 7); };
+  // lily pads floating on the water, one with a flower
+  const pads = [[-0.45, -0.25, 13], [0.15, 0.35, 10], [0.5, -0.1, 11], [-0.15, 0.45, 8]];
+  pads.forEach(([px, py, r], i) => {
+    const X = cx + px * rx, Y = cy + py * ry, a0 = R() * 6.28;
+    x.fillStyle = i % 2 ? '#2f8f4a' : '#3aa257';
+    x.beginPath(); x.moveTo(X * u, Y * u); x.ellipse(X * u, Y * u, r * u, r * 0.34 * u, 0, a0 + 0.35, a0 + 6.0); x.closePath(); x.fill();
+    x.strokeStyle = 'rgba(190,240,170,.45)'; x.lineWidth = u * 0.9; x.beginPath(); x.ellipse(X * u, Y * u, r * 0.92 * u, r * 0.3 * u, 0, Math.PI * 1.05, Math.PI * 1.95); x.stroke();
+    if (i === 0) {   // water lily
+      for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI; x.fillStyle = k % 2 ? '#ffd6e6' : '#ffbfd7'; ell(X + Math.cos(a) * 3.2, Y - 2 - Math.sin(a) * 1.4, 3.2, 1.6, a - Math.PI / 2 + Math.PI / 2 * 0.0); x.fill(); }
+      x.fillStyle = '#ffe58a'; ell(X, Y - 2.6, 1.6, 1.1); x.fill();
+    }
+  });
+  // reed and cattail clumps at both ends
+  const reeds = (X, Y, n, dir) => {
+    for (let k = 0; k < n; k++) {
+      const bx = X + (R() - 0.5) * 22, h = 34 + R() * 40, lean = (R() - 0.3) * 10 * dir, w = 2.2 + R() * 1.4;
+      x.fillStyle = k % 3 === 0 ? '#1f6a3c' : k % 3 === 1 ? '#2b8048' : '#3a9655';
+      x.beginPath(); x.moveTo((bx - w) * u, Y * u); x.quadraticCurveTo((bx + lean * 0.3) * u, (Y - h * 0.6) * u, (bx + lean) * u, (Y - h) * u); x.quadraticCurveTo((bx + lean * 0.3 + w * 0.6) * u, (Y - h * 0.6) * u, (bx + w) * u, Y * u); x.fill();
+      if (k % 3 === 1) {   // cattail
+        const tx = bx + lean * 0.85, ty = Y - h * 0.86;
+        x.fillStyle = '#6b3f2a'; ell(tx, ty, 2.6, 7, lean * 0.02); x.fill();
+        x.fillStyle = 'rgba(255,220,190,.35)'; ell(tx + 0.8, ty - 2, 0.9, 4, lean * 0.02); x.fill();
+      }
+    }
+  };
+  reeds(cx - rx * 0.92, cy + ry * 0.2, 11, -1); reeds(cx + rx * 0.9, cy + ry * 0.1, 9, 1);
+  // stones along the near rim, lit from above
+  for (let k = 0; k < 9; k++) {
+    const a = Math.PI * (0.12 + 0.76 * (k + R() * 0.6) / 9), X = cx + Math.cos(a) * rx * 1.01, Y = cy + Math.sin(a) * ry * 1.02, r = 6 + R() * 6;
+    x.fillStyle = '#5d607d'; ell(X, Y, r, r * 0.6); x.fill();
+    x.fillStyle = '#8f93b5'; ell(X - r * 0.15, Y - r * 0.2, r * 0.75, r * 0.36); x.fill();
+    x.fillStyle = 'rgba(220,225,255,.35)'; ell(X - r * 0.25, Y - r * 0.3, r * 0.35, r * 0.13); x.fill();
+  }
+  return c;
+}
+
+export class Pond {
+  constructor(scene, S, p, unit, seed, firstJump) {
+    const R = this.R = rng(seed * 59 + 5); this.p = p; this.S = S; this.meshes = [];
+    // water
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(p.rx * 2, p.ry * 2), premult(new THREE.ShaderMaterial({ vertexShader: plainVert, fragmentShader: waterFrag,
+      uniforms: { uTime: S.uTime, uIl: S.uIl, uMoon: S.uMoon, uTop: S.uTopC, uHor: S.uHazeC, uRip: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 0, -99)) }, uFish: { value: new THREE.Vector4(0, 0, 0, 1) } } })));
+    water.renderOrder = p.order; this.water = water;
+    // dressing: a canvas around the pond, taller than it for the reeds
+    const DW = p.rx * 2 + 70, DH = p.ry * 2 + 100, dcx = DW / 2, dcy = DH - p.ry - 14;
+    const dress = new THREE.Mesh(new THREE.PlaneGeometry(DW, DH), premult(new THREE.ShaderMaterial({ vertexShader: plainVert, fragmentShader: koiFrag, uniforms: { map: { value: texOf(dressCanvas(unit, DW, DH, dcx, dcy, p.rx, p.ry, R)) }, uA: { value: 1 } } })));
+    dress.geometry.translate(0, dcy - DH / 2, 0); dress.renderOrder = p.order + 1;
+    // leaping koi
+    const KS = 21, koi = new THREE.Mesh(new THREE.PlaneGeometry(KS * 2, KS), premult(new THREE.ShaderMaterial({ vertexShader: plainVert, fragmentShader: koiFrag, uniforms: { map: { value: texOf(koiCanvas(KS * unit)) }, uA: { value: 1 } } })));
+    koi.renderOrder = p.order + 2; koi.visible = false; this.koi = koi;
+    // splash droplets
+    this.drops = Array.from({ length: 16 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, a: 0 }));
+    const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(48), 3)); dg.setAttribute('aA', new THREE.BufferAttribute(new Float32Array(16), 1));
+    const drops = new THREE.Points(dg, premult(new THREE.ShaderMaterial({ vertexShader: dropVert, fragmentShader: dropFrag, uniforms: { uPx: { value: unit } } })));
+    drops.renderOrder = p.order + 2; drops.frustumCulled = false; this.dropPts = drops;
+    for (const m of [water, dress, koi, drops]) { scene.add(m); this.meshes.push(m); }
+    this.ripN = 0; this.nextJump = firstJump != null ? firstJump : 6 + R() * 8; this.jump = null; this.hideUntil = 0;
+    this.fa = R() * 6.28; this.fb = R() * 6.28;
+  }
+
+  setVisible(v) { for (const m of this.meshes) m.visible = v && (m !== this.koi || !!this.jump); }
+
+  ripple(x, y, t) { this.water.material.uniforms.uRip.value[this.ripN++ % 3].set(x, y, t); }
+  splash(x, y, n, up) { let k = 0; for (const d of this.drops) if (d.a <= 0 && k < n) { k++; Object.assign(d, { x, y, vx: (this.R() - 0.5) * 50, vy: up * (40 + this.R() * 50), a: 1 }); } }
+
+  update(t, dt, shift) {
+    const p = this.p, ox = shift(p.depth), cx = p.x + ox, cy = -p.y;
+    this.water.position.set(cx, cy, 0); this.meshes[1].position.set(cx, cy, 0);
+    if (!this.water.visible) return;
+    const U = this.water.material.uniforms;
+    // underwater koi: a slow loop around the pond
+    this.fa += dt * 0.22; this.fb += dt * 0.31;
+    const fx = Math.cos(this.fa) * p.rx * 0.55, fy = Math.sin(this.fb) * p.ry * 0.42;
+    const vx = -Math.sin(this.fa) * 0.22 * p.rx * 0.55, vy = Math.cos(this.fb) * 0.31 * p.ry * 0.42 * SQ;
+    const under = !this.jump && t > this.hideUntil;
+    const vis = U.uFish.value.w + ((under ? 1 : 0) - U.uFish.value.w) * Math.min(1, dt * 2);
+    U.uFish.value.set(cx + fx, cy + fy, Math.atan2(vy, vx), vis);
+    // the leap: shy, so not often, an arc out of the water and back
+    if (!this.jump && t > this.nextJump) {
+      const dir = vx >= 0 ? 1 : -1;
+      this.jump = { t0: t, x0: fx, y0: fy, dir, len: 56 + this.R() * 20, h: 40 + this.R() * 16, dur: 1.15 };
+      this.ripple(cx + fx, cy + fy, t); this.splash(cx + fx, cy + fy, 7, 1);
+    }
+    const j = this.jump;
+    if (j) {
+      const k = (t - j.t0) / j.dur;
+      if (k >= 1) {
+        const ex = cx + j.x0 + j.dir * j.len, ey = cy + j.y0;
+        this.ripple(ex, ey, t); this.splash(ex, ey, 9, 1);
+        this.jump = null; this.koi.visible = false; this.hideUntil = t + 4; this.nextJump = t + 12 + this.R() * 14;
+        // the koi carries on from where it landed
+        this.fa = Math.acos(Math.max(-1, Math.min(1, (j.x0 + j.dir * j.len) / (p.rx * 0.55))));
+      } else {
+        const x = cx + j.x0 + j.dir * j.len * k, y = cy + j.y0 + j.h * 4 * k * (1 - k);
+        this.koi.visible = true; this.koi.position.set(x, y, 0);
+        const slope = j.h * 4 * (1 - 2 * k) / (j.len), ang = Math.atan(slope);
+        this.koi.rotation.z = j.dir > 0 ? ang : -ang; this.koi.scale.set(j.dir, 1, 1);
+        this.koi.material.uniforms.uA.value = Math.min(1, k * 8, (1 - k) * 8);
+      }
+    }
+    // droplets
+    const pos = this.dropPts.geometry.attributes.position, al = this.dropPts.geometry.attributes.aA;
+    this.drops.forEach((d, i) => {
+      if (d.a > 0) { d.vy -= 160 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.a -= dt * 1.4; if (d.vy < 0 && d.y < cy - p.ry) d.a = 0; }
+      pos.setXYZ(i, d.x, d.y, 0); al.setX(i, Math.max(0, d.a));
+    });
+    pos.needsUpdate = true; al.needsUpdate = true;
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "philosopher",
+  "name": "Philosopher",
+  "asset": "sheep_philosopher",
+  "look": { "wool": "grey", "face": "dark", "accessory": "scarf" },
+  "personality": "Reflective, dry, occasionally funny. Questions the fence, the counting and the glass between the sheep and the player.",
+  "traits": ["reflective", "observant", "meta"],
+  "initialGoals": ["understand_the_counting"],
+  "initialConcerns": ["missing_sheep"],
+  "inkFile": "philosopher",
+  "inkBindings": {
+    "ignored": "counters.ignored",
+    "scolded": "counters.scolded",
+    "listened": "counters.listened",
+    "listening": "flags.player_listening",
+    "strike": "flags.strike",
+    "rel_philosopher": "characters.philosopher.relationship"
+  },
+  "conversations": [{ "knot": "philosopher#day_chat", "priority": 1 }],
+  "dreamAssociations": [],
+  "defaultLocation": "village_well",
+  "meta": { "status": "draft" }
+}

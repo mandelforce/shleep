@@ -1,0 +1,31 @@
+[
+  {
+    "id": "morning_after_prologue",
+    "type": "morning",
+    "description": "The first morning: the Philosopher remembers how the player treated them",
+    "triggers": ["phaseEnter"],
+    "dayMin": 1,
+    "dayMax": 1,
+    "conditions": [],
+    "priority": 100,
+    "essential": true,
+    "characters": ["philosopher", "dreamer"],
+    "content": { "kind": "ink", "knot": "philosopher#morning1" },
+    "effects": [{ "type": "setEnvironment", "key": "skin", "value": "game" }],
+    "effectsOnStart": [],
+    "once": true
+  },
+  {
+    "id": "day1_village_hint",
+    "type": "village_event",
+    "description": "A hint that the village opens in stage 2",
+    "triggers": ["phaseEnter"],
+    "dayMin": 1,
+    "phases": ["EXPLORE"],
+    "conditions": [],
+    "priority": 10,
+    "content": { "kind": "command", "command": { "type": "toast", "text": "The village opens in stage 2. Talk to a sheep, or go to sleep and count again." } },
+    "effects": [],
+    "once": true
+  }
+]

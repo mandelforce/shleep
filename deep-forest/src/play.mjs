@@ -1,0 +1,7 @@
+// node play.mjs plan.json : drives the page by its own clock; plan = [{go, steps:[[seconds,'shot name'|null|{tap:[x,y]}|{pick:n}]...]}]
+import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs'; import { readFileSync } from 'fs';
+const plan=JSON.parse(readFileSync(process.argv[2])),b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+await Promise.all(plan.map(async(P,i)=>{const p=await b.newPage({viewport:P.vp||{width:390,height:735},deviceScaleFactor:P.dpr||1.25});p.on('pageerror',e=>console.log(i,String(e.stack).slice(0,700)));p.on('console',m=>['error','warning'].includes(m.type())&&console.log(i,m.text().slice(0,900)));p.on('requestfailed',q=>console.log(i,'failed',q.url()));
+await p.addInitScript(()=>{window.STILL=1});await p.goto('http://localhost:8190/deepwalk/index.html');await p.evaluate(()=>deepwalk.loaded);if(P.go)await p.evaluate(g=>deepwalk.go(g),P.go);
+for(const [s,a] of P.steps){await p.evaluate(s=>{const w=deepwalk.world;w.dry=1;for(let t=0;t<s;t+=1/30)deepwalk.step(1/30);w.dry=0;deepwalk.step(.001);deepwalk.draw()},s);if(a&&a.tap)await p.evaluate(q=>deepwalk.press(...q),a.tap);else if(a&&a.pick!=null)await p.evaluate(n=>document.querySelectorAll('#picks button')[n].click(),a.pick);else if(a){await p.waitForTimeout(300);await p.evaluate(()=>deepwalk.draw());await p.screenshot({path:`/home/user/deep/out/p_${a}.jpg`,type:'jpeg',quality:90});}}
+console.log(i,await p.evaluate(()=>deepwalk.at));}));await b.close();

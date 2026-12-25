@@ -1,0 +1,5 @@
+node_modules/
+dist/
+dist-level/
+.DS_Store
+*.tsbuildinfo

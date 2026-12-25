@@ -1,0 +1,14 @@
+[
+  {
+    "id": "prologue_night",
+    "dayMin": 0, "dayMax": 0,
+    "target": 12,
+    "line": ["flock", "flock", "flock", "flock", "flock", "flock", "lost_sheep", "philosopher", "flock", "dreamer", "flock", "engineer", "flock", "flock", "flock", "flock"]
+  },
+  {
+    "id": "ordinary_night",
+    "dayMin": 1,
+    "target": 10,
+    "line": ["flock", "flock", "flock", "engineer", "flock", "flock", "dreamer", "flock", "philosopher", "flock", "flock", "flock"]
+  }
+]

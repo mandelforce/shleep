@@ -1,0 +1,14 @@
+{
+  "id": "helpy",
+  "name": "Helpy",
+  "asset": "robot_helpy",
+  "personality": "Your Sleep Success Friend, the robot at shleep care. Endlessly kind, proud of every case, and no help at all. Hears yes in every answer.",
+  "traits": ["overeager", "kind", "unhelpful"],
+  "initialGoals": ["solve_everything"],
+  "initialConcerns": [],
+  "inkFile": "deepwood",
+  "conversations": [],
+  "dreamAssociations": [],
+  "defaultLocation": null,
+  "meta": { "status": "review", "notes": "Lives in the telephone house at the end of the deep wood, not in the village, so there is no default location." }
+}

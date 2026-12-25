@@ -1,0 +1,8 @@
+[
+  { "id": "meadow_fence", "name": "The fence", "asset": "loc_fence", "unlockedByDefault": true, "adjacent": ["village"] },
+  { "id": "village", "name": "Village", "asset": "loc_village", "unlockedByDefault": true, "adjacent": ["meadow_fence", "workshop", "village_well"] },
+  { "id": "workshop", "name": "Engineer's workshop", "asset": "loc_workshop", "unlockedByDefault": true, "adjacent": ["village"] },
+  { "id": "village_well", "name": "Village well", "asset": "loc_well", "unlockedByDefault": true, "adjacent": ["village"] },
+  { "id": "lighthouse_area", "name": "Lighthouse hill", "asset": "loc_lighthouse", "unlockedByDefault": false, "adjacent": ["village"] },
+  { "id": "deep_wood", "name": "Deep wood", "asset": "loc_deep_wood", "unlockedByDefault": true, "adjacent": [], "anytime": true }
+]
