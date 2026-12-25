@@ -437,20 +437,18 @@ function front(c) {
   }
 }
 // level stretches: long slabs, one after the other, each a little higher than the last
-function flats(c, leg) {
-  for (const run of runs((q) => q.kind === 'F' && q.leg === leg)) {
-    const R = rnd(Math.round(run[0].s)),
-      cuts = [0];
-    while (cuts[cuts.length - 1] < run.length - 1) {
-      const i = cuts[cuts.length - 1],
-        n = 9 + Math.floor(R() * 8);
-      cuts.push(i + n * 1.5 > run.length - 1 ? run.length - 1 : i + n);
-    }
-    for (let k = cuts.length - 1; k > 0; k--) {
-      const a = run[cuts[k - 1]],
-        b = run[cuts[k]];
-      slab(c, (a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(b.x - a.x) + 20 * a.h, 12 * a.h, a.h * 0.86, R, 34 + 22 * R());
-    }
+function flat(c, run) {
+  const R = rnd(Math.round(run[0].s)),
+    cuts = [0];
+  while (cuts[cuts.length - 1] < run.length - 1) {
+    const i = cuts[cuts.length - 1],
+      n = 6 + Math.floor(R() * 4);
+    cuts.push(i + n * 1.5 > run.length - 1 ? run.length - 1 : i + n);
+  }
+  for (let k = cuts.length - 1; k > 0; k--) {
+    const a = run[cuts[k - 1]],
+      b = run[cuts[k]];
+    slab(c, (a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(b.x - a.x) + 34 * a.h, 12 * a.h, a.h * 0.86, R, 34 + 22 * R());
   }
 }
 // the ground of a bend, wide enough to turn round on
@@ -462,8 +460,12 @@ function ground(c) {
   // the legs from the top down: where two of them meet, the lower one lies in front
   for (let leg = LEGS - 1; leg >= 0; leg--) {
     // and within a leg the higher pieces come first
-    flats(c, leg);
-    for (const p of [...STAIRS].reverse()) if (p.leg === leg) stairs(c, p);
+    const parts = [
+      ...runs((q) => q.kind === 'F' && q.leg === leg).map((run) => [run[run.length >> 1].y, () => flat(c, run)]),
+      ...STAIRS.filter((p) => p.leg === leg).map((p) => [(p.at[0].y + p.at[p.at.length - 1].y) / 2, () => stairs(c, p)]),
+    ];
+    parts.sort((a, b) => a[0] - b[0]);
+    for (const [, paint] of parts) paint();
     for (const t of TURNS) if (t.leg === leg) bend(c, t);
   }
 }
