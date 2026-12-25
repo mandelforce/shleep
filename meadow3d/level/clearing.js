@@ -2,7 +2,8 @@
 // place has (0 in the wood .. 1 in the open), used by the ground, the leaves and the plants.
 import { rnd, lerp, smooth, mix, rgba, vg, hg, poly, N1, N2, curve, fern } from './wilds.js';
 import { footGrass, bushy } from './props.js';
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), TAU = 6.2832;
+import { clamp } from './util.js';
+const TAU = 6.2832;
 export const GLADE = { x0: 5180, x1: 6520, mid: 5850 };
 export const glade = (x) => smooth(5160, 5620, x) * (1 - smooth(6120, 6560, x));
 export const RING = { x: 5900, y: 806, rx: 176, ry: 32 };                        // the fairy ring

@@ -1,6 +1,8 @@
 // The Kraken's arms (tubes in 3D that look drawn), its head and the rings on the water: taken from the level's kraken.js,
 // with slit pupils, slanted lids and no smile.
 import * as THREE from 'three';
+import { clamp, lerp, smooth, premult } from '../util.js';
+export { premult };
 export const NOISE_GLSL = /* glsl */`
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -9,8 +11,8 @@ float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 4; i++){ s += a * v
 export const plainVert = /* glsl */`
 varying vec2 vUv; varying vec2 vW;
 void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }`;
-export const premult = (m) => Object.assign(m, { transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true });
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+
 // ---- arms: real tubes in 3D, painted in flat tones with a dark outline so that they look drawn. An arm is one mesh that never
 // breaks. It is painted twice: whole, before the boat, and once more after it, only where it is nearer than the boat (z > 0).
 // Space: x and y as in the level (y down, 0 = the boat's waterline), z toward the viewer; seen slightly from above (TILT).

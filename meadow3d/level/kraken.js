@@ -2,11 +2,12 @@
 // eyes, comes up to look around, winds its arms about the boat and rocks it like a toy, lets go and sinks again.
 // Tap it and it ducks; tap the water while it is down and it comes up to see who knocked.
 import * as THREE from 'three';
-import { NOISE_GLSL, plainVert } from '../scene3d.js';
+import { NOISE_GLSL, plainVert } from './shaders.js';
 import { rnd } from './wilds.js';
 import { STACKS, WRECK } from './props.js';
-const premult = (m) => Object.assign(m, { transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true });
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+import { clamp, lerp, smooth, premult } from './util.js';
+
+
 export const HOME = { x: -6330, y: 742 };                                    // the boat's waterline, middle of the hull
 const HEAD = { x: 236, y: -34, w: 270, h: 270 };                             // the head, from there: behind the boat, to its right
 

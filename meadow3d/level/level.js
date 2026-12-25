@@ -10,7 +10,7 @@ import { Meadowgrass, Birds, Waves, boatCanvas, boatRefl, BOAT } from './life.js
 import { Kraken } from './kraken.js';
 import { HUB } from './props.js';
 import { Extras } from '../fx.js';
-import { NOISE_GLSL, plainVert, glowFrag, flyVert, flyFrag } from '../scene3d.js';
+import { NOISE_GLSL, plainVert, glowFrag, flyVert, flyFrag } from './shaders.js';
 import { Keeper } from './keeper.js';
 import { Fall } from './fall.js';
 import { MILLER } from './keeper.js';
@@ -23,11 +23,12 @@ import { Air } from './air.js';
 import { HIGHEST } from './climbplan.js';
 import { curve, yAt, seaFrag, streamFrag, beamFrag, lampFrag, LIGHT, CX, DW, woodPath } from './wilds.js';
 import { PAR, CREST, POND, FENCE, SEAT, GATE, MILL, VILLAGE_AT, PATHS, FENCE_BOX, midLine } from './plan.js';
+import { clamp, lerp, smooth, premult } from './util.js';
 
 export const L0 = -7524, R1 = 10868, WW = R1 - L0, VH = 941, FLOOR = 1190, HORIZON = 600;
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
 const rnd = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-const premult = (m) => Object.assign(m, { transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true });
+
 const crestPts = curve(CREST, 10), crest = (x) => yAt(crestPts, x);
 // small differences between the sheep (approved): 1 = the big one, 3 = small and lively, 8 = shy
 const LOOKS = { 1: {}, 3: { pace: 1.35, look: { wide: 0.96, tall: 1.035, head: 0.97, eyes: [1.1, 1.1], ear: 0.3, earLen: 0.92, wool: [1, 0.975, 0.92], face: [1.1, 1.06, 1.02] } }, 8: { pace: 0.8, look: { wide: 1.03, tall: 0.97, head: 1.03, eyes: [1.05, 0.95], ear: 0.78, earLen: 1.1, wool: [0.985, 0.99, 1.03], face: [0.84, 0.84, 0.88] } } };

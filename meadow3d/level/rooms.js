@@ -4,7 +4,7 @@
 // What is where: homeplan.js. The paintings: homes.js.
 import * as THREE from 'three';
 import { LivingSheep } from '../sheeplife.js';
-import { flyVert, flyFrag } from '../scene3d.js';
+import { flyVert, flyFrag } from './shaders.js';
 import { clamp, lerp, smooth, vert, picFrag, glowFrag, flatFrag, mat, tex, flame, prep } from './hollow.js';
 import { capPic, lampPic, floppyPic } from './keeper.js';
 import { boatCanvas, BOAT } from './life.js';

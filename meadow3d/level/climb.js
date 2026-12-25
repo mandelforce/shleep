@@ -1,10 +1,11 @@
 // The high mountain comes to life: a sheep waits at the foot of the way and leads up to the tip, the bell up there swings, lanterns
 // flicker, someone lives in the hut, clouds drift past. Painted in highpaint.js; places in climbplan.js; fall.js runs the water.
 import * as THREE from 'three';
-import { glowFrag, NOISE_GLSL } from '../scene3d.js';
+import { glowFrag, NOISE_GLSL } from './shaders.js';
 import { Keeper } from './keeper.js';
 import { WALKED, BRIDGES, BRIDGE_BOX, POSTS, POST, HUT, BELL, RESTING, nearest, HUT_BOX, CHIMNEY } from './climbplan.js';
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+import { clamp, lerp, smooth } from './util.js';
+
 const LONG = 34;                                                                   // seconds from the foot to the tip
 // how far along the way each of its points is
 const ALONG = [0]; for (let i = 1; i < WALKED.length; i++) ALONG.push(ALONG[i - 1] + Math.hypot(WALKED[i][0] - WALKED[i - 1][0], WALKED[i][1] - WALKED[i - 1][1]));

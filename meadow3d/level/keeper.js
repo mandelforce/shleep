@@ -5,7 +5,8 @@ import { LivingSheep } from '../sheeplife.js';
 import { LIGHT } from './wilds.js';
 import { DOOR } from './props.js';
 import { MILL, PAR, midLine } from './plan.js';
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+import { clamp, smooth } from './util.js';
+
 const vert = /* glsl */`varying vec2 vUv; varying vec2 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }`;
 // somebody's outline, far too blurred by the old glass to tell whose (no ears: that would give it away); cut to the window (uBox: width, height, roundness of its top)
 const shadeFrag = /* glsl */`uniform vec3 uBox; uniform vec2 uAt; uniform float uR, uA; varying vec2 vUv;

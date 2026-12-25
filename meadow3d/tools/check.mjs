@@ -1,0 +1,61 @@
+// Looks at the level the way a player would and compares it with the pictures in tools/check/: did anything change that
+// should not have? It also keeps an eye on the weight of the scene (budget below).
+//   node tools/check.mjs            compare; exit code 1 if a view differs, an error shows up or a budget is broken
+//   node tools/check.mjs --update   take the pictures anew after a change that is meant to be seen
+//   node tools/check.mjs oak mill   only these views
+// It serves meadow3d/ itself. Needs Playwright; CHROME (path of a browser) can be set. Differences land in tools/check/out/.
+import { createRequire } from 'module';
+import { createServer } from 'http';
+import { readFile, writeFile, mkdir } from 'fs/promises';
+import { extname, join, normalize, sep } from 'path';
+import { fileURLToPath } from 'url';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const ROOT = fileURLToPath(new URL('..', import.meta.url)), REF = join(ROOT, 'tools/check'), OUT = join(REF, 'out');
+const WIDE = { width: 800, height: 450 }, PHONE = { width: 390, height: 844 };
+const VIEWS = {
+  fence: ['view=fence'], pond: ['view=pond'], oak: ['view=oak'], village: ['view=village'], wood: ['view=wood'], clearing: ['view=clearing'],
+  stream: ['view=stream'], bay: ['view=bay'], kraken: ['view=kraken'], top: ['view=top'], all: ['view=all'], phone: ['', PHONE], 'phone-wood': ['view=wood', PHONE],
+  mill: ['view=fence', WIDE, 'mill'], light: ['view=bay', WIDE, 'light'], cave: ['view=fall', WIDE, 'cave'], air: ['view=top', WIDE, 'air'],
+};
+// a view may differ by this much, compared at a third of its size so that the compression of the stored pictures doesn't
+// count: mean difference per colour channel (0..255), and share of pixels that are clearly different
+const MEAN = 1.8, SHARE = 0.002;
+const BUDGET = { calls: 140, triangles: 25000, tileMB: 115, startRequests: 110, startMB: 6.5 }, FREE = { all: ['calls', 'tileMB', 'startRequests', 'startMB'] };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.css': 'text/css' };
+
+const args = process.argv.slice(2), update = args.includes('--update'), names = args.filter((a) => !a.startsWith('--')), todo = names.length ? names : Object.keys(VIEWS);
+for (const n of todo) if (!VIEWS[n]) { console.error('no such view: ' + n); process.exit(2); }
+const server = createServer(async (q, a) => {
+  const f = normalize(join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname))); if (!f.startsWith(normalize(ROOT + sep).replace(/[\\/]+$/, sep))) { a.writeHead(403).end(); return; }
+  try { const d = await readFile(f); a.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream', 'content-length': d.length }).end(d); } catch { a.writeHead(404).end(); }
+}).listen(0, '127.0.0.1');
+await new Promise((ok) => server.once('listening', ok)); const base = `http://127.0.0.1:${server.address().port}/`;
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+await mkdir(OUT, { recursive: true }); let bad = 0;
+
+async function look(name) {
+  const [query, size = WIDE, room] = VIEWS[name], p = await b.newPage({ viewport: size }), errors = []; let requests = 0, bytes = 0;
+  try {
+    p.on('pageerror', (e) => errors.push(e.message)); p.on('response', (r) => { if (!r.url().startsWith(base)) return; requests++; bytes += +(r.headers()['content-length'] || 0); if (r.status() >= 400 && !/favicon/.test(r.url())) errors.push(r.status() + ' ' + r.url().slice(base.length)); });
+    await p.route((u) => u.hostname !== '127.0.0.1', (r) => r.abort());
+    await p.goto(`${base}level.html?ui=0&still=1&${query}`); await p.waitForFunction('window.perf && window.perf.build > 0', null, { timeout: 60000 }); const start = { requests, bytes };
+    await p.waitForFunction('window.ready === true', null, { timeout: 60000 });
+    if (room) await p.evaluate(async (r) => {
+      const R = M[r]; if (R.state === 0) R.load(r === 'cave' ? M.cavePx() : r === 'air' ? M.airPx() : M.roomPx()); for (let i = 0; i < 600 && R.state !== 2; i++) { M.feeder.feed(6e7); await new Promise((ok) => setTimeout(ok, 25)); }
+      R.enter(); for (let t = 0; t < 3; t += 0.1) M.frame(20 + t, 0.1); document.body.classList.add('incave');
+    }, room);
+    await p.waitForTimeout(500); const now = await p.evaluate(() => ({ calls: M.renderer.info.render.calls, triangles: M.renderer.info.render.triangles, tileMB: Math.round(M.mb) }));
+    if (!room) { Object.assign(now, { startRequests: start.requests, startMB: +(start.bytes / 1e6).toFixed(1) }); for (const k in BUDGET) if (now[k] > BUDGET[k] && !FREE[name]?.includes(k)) errors.push(`${k} ${now[k]} is over the budget of ${BUDGET[k]}`); }
+    const shot = await p.screenshot(), file = join(REF, name + '.webp'), old = update ? null : await readFile(file).catch(() => null);
+    const r = await p.evaluate(async ([a, z]) => {
+      const load = async (u) => { const i = new Image(); i.src = u; await i.decode(); const draw = (k) => { const c = document.createElement('canvas'); c.width = Math.round(i.width / k); c.height = Math.round(i.height / k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height); return { c, x }; }, s = draw(3); return { full: draw(1).c, ...s, d: s.x.getImageData(0, 0, s.c.width, s.c.height) }; };
+      const A = await load(a), webp = A.full.toDataURL('image/webp', 0.9); if (!z) return { webp }; const Z = await load(z); if (Z.c.width !== A.c.width || Z.c.height !== A.c.height) return { webp, mean: 255, share: 1 };
+      let sum = 0, far = 0; const s = A.d.data, t = Z.d.data; for (let i = 0; i < s.length; i += 4) { const d = [0, 1, 2].map((k) => Math.abs(s[i + k] - t[i + k])), m = Math.max(...d); sum += d[0] + d[1] + d[2]; if (m > 24) far++; s[i] = s[i + 1] = s[i + 2] = Math.min(255, m * 3); } A.x.putImageData(A.d, 0, 0); return { webp, mean: sum / s.length * 4 / 3, share: far / (s.length / 4), diff: A.c.toDataURL('image/png') };
+    }, ['data:image/png;base64,' + shot.toString('base64'), old && 'data:image/webp;base64,' + old.toString('base64')]);
+    if (update) await writeFile(file, Buffer.from(r.webp.split(',')[1], 'base64')); else if (!old) errors.push('no picture to compare with: run with --update');
+    else if (r.mean > MEAN || r.share > SHARE) { errors.push(`looks different (mean ${r.mean.toFixed(2)}, ${(r.share * 100).toFixed(2)} % of the pixels)`); await writeFile(join(OUT, name + '.png'), shot); await writeFile(join(OUT, name + '-diff.png'), Buffer.from(r.diff.split(',')[1], 'base64')); }
+    if (errors.length) bad++; console.log(errors.length ? '✗' : '✓', name.padEnd(11), r.mean == null ? '' : `mean ${r.mean.toFixed(2)} far ${(r.share * 100).toFixed(2)}%`, JSON.stringify(now), errors.join(' | '));
+  } catch (e) { bad++; console.log('✗', name.padEnd(11), e.message.split('\n')[0], errors.join(' | ')); } finally { await p.close(); }
+}
+await Promise.all([0, 1, 2].map(async () => { while (todo.length) await look(todo.shift()); }));
+await b.close(); server.close(); console.log(bad ? `${bad} view(s) need a look: ${OUT}` : update ? 'pictures taken' : 'all as it should be'); process.exit(bad ? 1 : 0);

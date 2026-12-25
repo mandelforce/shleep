@@ -1,10 +1,11 @@
 // The waterfall on the mountain at the right end of the level. A tap stops the water for a moment: the last of it runs down the
 // rock, the cave's mouth lies open, and the view goes in. When the player comes out again the water comes back.
 import * as THREE from 'three';
-import { NOISE_GLSL } from '../scene3d.js';
+import { NOISE_GLSL } from './shaders.js';
 import { FALL, MOUTH, HIGH } from './crag.js';
 import { FL } from './climbplan.js';
 import { FALL2 } from './cascade.js';
+import { smooth } from './util.js';
 const vert = /* glsl */`varying vec2 vUv; varying vec2 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }`;
 // uG: middle x, lip y, foot y (down); uH: half width at the lip and at the foot; uCut: water only between these two (0 lip .. 1 foot)
 export const fallFrag = /* glsl */`uniform float uTime, uHint; uniform vec3 uG; uniform vec2 uH, uCut; varying vec2 vUv; varying vec2 vW;
@@ -29,7 +30,7 @@ void main(){
   c = mix(c, vec3(.93, .985, 1.), max(f, sp * (1. - a))); a = max(a, f * .95); a = a + sp * (1. - a); gl_FragColor = vec4(c * a, a);
 }`;
 export const water = (S, w, h, G, H, hint) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: fallFrag, uniforms: { uTime: S.uTime, uHint: { value: hint }, uG: { value: new THREE.Vector3(...G) }, uH: { value: new THREE.Vector2(...H) }, uCut: { value: new THREE.Vector2(-0.2, 1.3) } }, transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); return m; };
-const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
 export const IN = 2.75;                                                          // seconds from the tap to the inside
 export class Fall {
   constructor(scene, S) { this.m = water(S, 330, FALL.pool - FALL.lip + 90, [FALL.x, FALL.lip, FALL.pool], [FALL.half, FALL.foot], 0.5); this.m.position.set(FALL.x, -(FALL.lip + FALL.pool) / 2, 0); this.m.renderOrder = 41.3; scene.add(this.m); { const f = FALL2; this.m2 = water(S, 130, f.pool - f.lip + 90, [f.x, f.lip, f.pool], [f.half, f.foot], 0); this.m2.position.set(f.x, -(f.lip + f.pool) / 2, 0); this.m2.renderOrder = 40.05; scene.add(this.m2); } this.k = -1; this.back = -1;

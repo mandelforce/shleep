@@ -3,7 +3,8 @@
 // tiles agree on it.
 import { mk, rnd, lerp, smooth, mix, rgba, vg, poly, N1, curl } from './wilds.js';
 import { PAR } from './plan.js';
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), TAU = 6.2832;
+import { clamp } from './util.js';
+const TAU = 6.2832;
 const EDGE = [-7960, 8800];
 
 // ---- clouds. One cloud is a pile of domes from back to front; every dome has a scalloped edge, a crisp moonlit rim, a

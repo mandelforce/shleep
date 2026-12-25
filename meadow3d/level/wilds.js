@@ -6,17 +6,19 @@
 import { lightYard } from './yard.js';
 import { glade, gladeFloor, gladeItems, spruces } from './clearing.js';
 import { shoreX, beach, cliffFoot, reefMask } from './shore.js';
-import { NOISE_GLSL } from '../scene3d.js';
+import { NOISE_GLSL } from './shaders.js';
 import { bushy, lighthouse, footGrass } from './props.js';
 import { bigTree, TREES } from './bigtree.js';
 import { paintCrag, cragItems } from './crag.js';
 import { FALLS, RUN_FALLS, HILL_LINE, hillWidth, hillStones, hillWater, hillMask, paintHill, FOOT, hillPath } from './cascade.js';
+import { clamp, lerp, smooth } from './util.js';
+export { clamp, lerp, smooth };
 export const DW = 1672, DH = 941, BOT = 1210;              // one screen; BOT = how far down the level is painted (seen when zoomed out)
 export const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
 
 export const rnd = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-export const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+
 export const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 export const mix = (a, b, t) => { const p = hex(a), q = hex(b); return '#' + p.map((v, i) => Math.round(lerp(v, q[i], t)).toString(16).padStart(2, '0')).join(''); };
 export const rgba = (h, a) => `rgba(${hex(h).join(',')},${a})`;

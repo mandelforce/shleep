@@ -3,10 +3,12 @@
 // comes near the waterfall; while the player is inside, the world outside is not drawn.
 import * as THREE from 'three';
 import { LivingSheep } from '../sheeplife.js';
-import { flyVert, flyFrag } from '../scene3d.js';
+import { flyVert, flyFrag } from './shaders.js';
 import { CW, CH, SPOT, GATE_IN } from './cave.js';
 import { water } from './fall.js';
-export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+import { clamp, lerp, smooth } from './util.js';
+export { clamp, lerp, smooth };
+
 export const vert = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 export const picFrag = /* glsl */`uniform sampler2D map; uniform float uA; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv) * uA; }`;
 export const glowFrag = /* glsl */`uniform float uA; uniform vec3 uC; varying vec2 vUv; void main(){ float a = pow(max(0., 1. - length(vUv - .5) * 2.), 2.) * uA; gl_FragColor = vec4(uC * a, a); }`;

@@ -17,9 +17,10 @@ import { renderElement } from '../treekit/engine.js';
 import { village as kitVillage, daisy as kitDaisy } from '../treekit/elements.js';
 import { millYard, millTrim } from './yard.js';
 import { PAR, CREST, FOLD, PATHS, FENCE, POND, fenceX, fenceH, fencePosts, pondEdge, MILL, VILLAGE_AT, midLine } from './plan.js';
+import { clamp } from './util.js';
 
 export const L0 = -5016, R1 = 9196;
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+
 const table = (pts) => { const T = new Float32Array(R1 - L0 + 1601); for (let i = 0; i < T.length; i++) T[i] = yAt(pts, L0 - 800 + i); return (x) => { const u = clamp(x - L0 + 800, 0, T.length - 2), i = Math.floor(u); return T[i] + (T[i + 1] - T[i]) * (u - i); }; };
 export const crest = table(curve(CREST, 14)), fold = table(curve(FOLD, 14));
 const foldW = (x) => smooth(-3420, -3120, x) * (1 - smooth(2900, 3350, x));

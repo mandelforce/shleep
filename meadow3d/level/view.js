@@ -6,7 +6,8 @@ import { mk, rnd, lerp, mix, vg, hg, poly, N1, N2, curve, yAt } from './wilds.js
 import { CREST, FOLD, POND, PATHS, FENCE, pondEdge, midLine, PAR } from './plan.js';
 import { windmill } from './props.js';
 import { PANO, EYE } from './homeplan.js';
-const TAU = 6.2832, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+import { clamp, smooth } from './util.js';
+const TAU = 6.2832;
 const table = (f, a, b, s) => { const T = new Float32Array(Math.ceil((b - a) / s) + 2); for (let i = 0; i < T.length; i++) T[i] = f(a + i * s); return (x) => { const u = clamp((x - a) / s, 0, T.length - 1.001), i = u | 0; return T[i] + (T[i + 1] - T[i]) * (u - i); }; };
 const X0 = -9000, X9 = 18000, bell = (u) => Math.exp(-u * u), G = 4, SEA = -999, CLIFF = 215, TOP = 400;
 export const E = 580, F = 883, EAST = 2360;                                   // the eye's height; picture units per radian; where east is

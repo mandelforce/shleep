@@ -1,8 +1,10 @@
 // Shared pieces: the drawing sheet (603 x 1137, y down), pictures, materials.
 import * as THREE from 'three';
+import { clamp, lerp, smooth } from '../util.js';
+export { clamp, lerp, smooth };
 export { THREE };
 export const W = 603, H = 1137, HOR = 744, F = 700, EYE = 100;              // sheet size, horizon on it, focal length, height of the eye
-export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
 export const rnd = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export const blend = (m, add) => Object.assign(m, { transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true, side: THREE.DoubleSide, blending: add ? THREE.CustomBlending : THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: add ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor });
 

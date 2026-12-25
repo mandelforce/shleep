@@ -2,7 +2,8 @@
 // grazes and looks up. A tap startles it: it leaps back toward the pines, looks round, and after a while comes back.
 // Its own units: 100 = height at the shoulder, feet at y 0, y up in the scene (down while painting), looking left.
 import * as THREE from 'three';
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+import { clamp, lerp, smooth } from './util.js';
+
 const PX = 3.6, INK = '#4a2b3e', HOME = [6010, 702], AWAY = [5806, 650];
 const vert = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 const picFrag = /* glsl */`uniform sampler2D map; uniform float uDim; varying vec2 vUv; void main(){ vec4 c = texture2D(map, vUv); gl_FragColor = vec4(c.rgb * uDim, c.a); }`;

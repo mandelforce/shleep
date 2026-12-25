@@ -2,7 +2,7 @@
 // the fence in front of the great moon and go on to the Luftschloss. Tap its gate: bedtime, one window after the other goes dark.
 import * as THREE from 'three';
 import { LivingSheep } from '../sheeplife.js';
-import { starVert, starFrag } from '../scene3d.js';
+import { starVert, starFrag } from './shaders.js';
 import { clamp, lerp, smooth, picFrag, glowFrag, flatFrag, mat, prep } from './hollow.js';
 import { Room } from './rooms.js';
 import { bellPic } from './climb.js';

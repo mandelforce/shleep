@@ -3,14 +3,14 @@
 // out in an arc, with a splash and rings spreading across the surface.
 import { dusk } from './night.js';
 import * as THREE from 'three';
-import { rng } from '../lib/engine.js';
-import { NOISE_GLSL } from '../scene3d.js';
+import { NOISE_GLSL } from './shaders.js';
 import { pondEdge } from './plan.js';
+import { rng, premult } from './util.js';
 
 const plainVert = /* glsl */`
 varying vec2 vUv; varying vec2 vW;
 void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }`;
-const premult = (m) => Object.assign(m, { transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true });
+
 const SQ = 3.2;   // the pond is seen at a low angle: across-the-pond distances are this much shorter on screen
 
 const waterFrag = /* glsl */`

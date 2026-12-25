@@ -3,7 +3,8 @@
 import { mk, rnd, lerp, smooth, mix, rgba, vg, poly, N1, N2, curve, onLayer, fern, boulder } from './wilds.js';
 import { footGrass } from './props.js';
 import { FALL2 } from './cascade.js';
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), TAU = 6.2832;
+import { clamp } from './util.js';
+const TAU = 6.2832;
 export const FALL = { x: 8860, lip: 96, pool: 716, half: 58, foot: 72 };         // the waterfall: middle, top and bottom, half widths
 export const MOUTH = { x: 8860, y: 716, w: 118, h: 218 };                        // the cave's mouth behind it
 export const BASIN = { x: 8850, y: 744, rx: 214, ry: 45 };

@@ -1,7 +1,8 @@
 // The hill behind the mossy stream: the water comes down it from pool to pool, over many small falls, and goes on through the
 // wood as the stream in front (wilds.js). Everything is in world units; the wood floor meets the hill's foot near y 612.
 import { rnd, lerp, smooth, mix, rgba, vg, poly, N1, N2, curve, onLayer, fern, boulder } from './wilds.js';
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+import { clamp } from './util.js';
+
 export const FOOT = 622;                                                         // above this line the water belongs to the hill
 // the falls on the hill, top to bottom: x of the lip, its y, drop, half width of the water there
 export const STEPS = [[7616, 318, 20, 10], [7576, 358, 20, 14], [7622, 400, 28, 17], [7666, 450, 20, 20], [7612, 494, 32, 25], [7552, 552, 20, 29], [7584, 598, 22, 37]];

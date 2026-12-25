@@ -8,8 +8,9 @@ import { warm, cool } from './night.js';
 import { paintLand } from './view.js';
 import { paintPeak } from './peak.js';
 import { RW, RH, MILLROOM, VIEW, WING, TX0, TX1, TY1, LAMP_H, FLIGHTS, TOWER, PANO, LAMP_W, PILLAR, BAYS } from './homeplan.js';
+import { clamp } from './util.js';
 export * from './homeplan.js';
-const TAU = 6.2832, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const TAU = 6.2832;
 const INK = '#1a1836';
 // ---- the tools both houses share
 const soft = (c, x, y, rx, ry, col, a) => { c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, rgba(col, a)); g.addColorStop(0.35, rgba(col, a * 0.6)); g.addColorStop(0.7, rgba(col, a * 0.16)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.fillRect(-rx, -rx, rx * 2, rx * 2); c.restore(); };

@@ -1,8 +1,7 @@
 // Extra touches for the three.js meadow, each switchable: the pond (pond.js), an owl on the tree,
 // drifting seeds and petals, and a shooting star now and then.
 import * as THREE from 'three';
-import { rng } from './lib/engine.js';
-import { Pond } from './pond.js';
+import { rng } from './level/util.js';
 
 const plainVert = /* glsl */`
 varying vec2 vUv; varying vec2 vW;
@@ -112,7 +111,7 @@ export class Extras {
     this.S = S; this.W = W; this.seed = seed; this.x0 = opts.x0 || 0; const R = this.R = rng(seed * 41 + 9);
     this.objs = { pond: [], life: [] };
     // pond
-    if (opts.pond) this.pond = new Pond(scene, S, opts.pond, unit, seed, opts.firstKoi);
+    if (opts.pond) this.pond = new opts.Pond(scene, S, opts.pond, unit, seed, opts.firstKoi);
     // owl on top of the tree
     const tr = opts.tree;
     if (tr) {

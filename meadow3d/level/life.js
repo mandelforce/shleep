@@ -1,12 +1,13 @@
 // Small things that move: the front rows of grass, birds crossing the sky, smoke from the village chimneys, a boat in the bay.
 import * as THREE from 'three';
-import { NOISE_GLSL, plainVert } from '../scene3d.js';
+import { NOISE_GLSL, plainVert } from './shaders.js';
 import { curve, yAt, rnd, mix, hex } from './wilds.js';
 import { night, dusk, warm } from './night.js';
 import { FOLD, PAR, POND, PATHS, fenceX } from './plan.js';
+import { smooth, premult } from './util.js';
 
-const premult = (m) => Object.assign(m, { transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true });
-const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+
 
 // Long grass and a few flowers along the near fold of the meadow, bending as gusts run through. One mesh, one draw.
 const grassVert = /* glsl */`
