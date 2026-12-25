@@ -1,18 +1,36 @@
 // The high mountain comes to life: a sheep waits at the foot of the way and leads up to the tip, the bell up there swings, lanterns
 // flicker, someone lives in the hut, clouds drift past. Painted in highpaint.js; places in climbplan.js; fall.js runs the water.
 import * as THREE from 'three';
-import { glowFrag, NOISE_GLSL } from '../scene3d.js';
+import { glowFrag, NOISE_GLSL } from './shaders.js';
 import { Keeper } from './keeper.js';
 import { WALKED, BRIDGES, BRIDGE_BOX, POSTS, POST, HUT, BELL, RESTING, nearest, HUT_BOX, CHIMNEY } from './climbplan.js';
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const LONG = 34;                                                                   // seconds from the foot to the tip
+import { clamp, lerp, smooth } from './util.js';
+
+const LONG = 34; // seconds from the foot to the tip
 // how far along the way each of its points is
-const ALONG = [0]; for (let i = 1; i < WALKED.length; i++) ALONG.push(ALONG[i - 1] + Math.hypot(WALKED[i][0] - WALKED[i - 1][0], WALKED[i][1] - WALKED[i - 1][1]));
-const FAR = ALONG[ALONG.length - 1] - 78;                                         // it stops just before the bell
-const pointAt = (s) => { let i = 1; while (i < ALONG.length - 1 && ALONG[i] < s) i++; const a = WALKED[i - 1], b = WALKED[i], t = clamp((s - ALONG[i - 1]) / (ALONG[i] - ALONG[i - 1])); let x = lerp(a[0], b[0], t), y = lerp(a[1], b[1], t); for (const [x0, y0, x1, y1] of BRIDGES) if (x > x0 && x < x1 && y > Math.min(y0, y1) - 70 && y < Math.max(y0, y1) + 70) { const u = (x - x0) / (x1 - x0), d = lerp(y0, y1, u) + 26 * Math.sin(Math.PI * u) - 6; y = lerp(y, d, smooth(0, 0.12, u) * smooth(1, 0.88, u)); } return [x, y, b[0] >= a[0] ? 1 : -1]; };
+const ALONG = [0];
+for (let i = 1; i < WALKED.length; i++)
+  ALONG.push(ALONG[i - 1] + Math.hypot(WALKED[i][0] - WALKED[i - 1][0], WALKED[i][1] - WALKED[i - 1][1]));
+const FAR = ALONG[ALONG.length - 1] - 78; // it stops just before the bell
+const pointAt = (s) => {
+  let i = 1;
+  while (i < ALONG.length - 1 && ALONG[i] < s) i++;
+  const a = WALKED[i - 1],
+    b = WALKED[i],
+    t = clamp((s - ALONG[i - 1]) / (ALONG[i] - ALONG[i - 1]));
+  let x = lerp(a[0], b[0], t),
+    y = lerp(a[1], b[1], t);
+  for (const [x0, y0, x1, y1] of BRIDGES)
+    if (x > x0 && x < x1 && y > Math.min(y0, y1) - 70 && y < Math.max(y0, y1) + 70) {
+      const u = (x - x0) / (x1 - x0),
+        d = lerp(y0, y1, u) + 26 * Math.sin(Math.PI * u) - 6;
+      y = lerp(y, d, smooth(0, 0.12, u) * smooth(1, 0.88, u));
+    }
+  return [x, y, b[0] >= a[0] ? 1 : -1];
+};
 // smoke out of the hut's chimney: round puffs leave it one after the other, melt into each other, grow, lean with the wind and thin out
-const PLUME = [250, 360, 0.2];                                                     // width, height, where in the width the chimney stands
-const plumeFrag = /* glsl */`uniform float uTime, uWind; varying vec2 vUv;
+const PLUME = [250, 360, 0.2]; // width, height, where in the width the chimney stands
+const plumeFrag = /* glsl */ `uniform float uTime, uWind; varying vec2 vUv;
 ${NOISE_GLSL}
 float fold(vec2 p){ return vnoise(p) * .68 + vnoise(p * 2.3 + 3.7) * .32; }
 void main(){
@@ -31,57 +49,348 @@ void main(){
   a *= mix(1., .55, smoothstep(.1, .8, age)) * smoothstep(0., .012, vUv.y) * smoothstep(1., .93, vUv.y) * smoothstep(0., .05, vUv.x) * smoothstep(1., .92, vUv.x);
   gl_FragColor = vec4(col * a, a);
 }`;
-const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.premultiplyAlpha = true; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
+const canvas = (w, h, f) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  f(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c);
+  t.premultiplyAlpha = true;
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+  return t;
+};
 // the bell, hung at the middle of its upper edge (also the one in the clouds)
-export const bellPic = () => canvas(160, 170, (q) => { const g = q.createLinearGradient(30, 0, 130, 0); g.addColorStop(0, '#fff0b8'); g.addColorStop(0.4, '#f0b64a'); g.addColorStop(1, '#a9663a'); q.lineJoin = 'round'; q.strokeStyle = '#5b3a44'; q.lineWidth = 7; q.beginPath(); q.arc(80, 18, 11, 0, 7); q.stroke(); q.fillStyle = '#c98a3e'; q.beginPath(); q.arc(80, 146, 15, 0, 7); q.fill(); q.stroke(); q.fillStyle = g; q.beginPath(); q.moveTo(80, 28); q.bezierCurveTo(118, 28, 116, 62, 122, 92); q.bezierCurveTo(125, 112, 144, 118, 148, 136); q.quadraticCurveTo(80, 152, 12, 136); q.bezierCurveTo(16, 118, 35, 112, 38, 92); q.bezierCurveTo(44, 62, 42, 28, 80, 28); q.closePath(); q.fill(); q.stroke(); q.strokeStyle = 'rgba(255,250,220,.85)'; q.lineWidth = 8; q.lineCap = 'round'; q.beginPath(); q.moveTo(58, 50); q.quadraticCurveTo(50, 74, 48, 100); q.stroke(); });
+export const bellPic = () =>
+  canvas(160, 170, (q) => {
+    const g = q.createLinearGradient(30, 0, 130, 0);
+    g.addColorStop(0, '#fff0b8');
+    g.addColorStop(0.4, '#f0b64a');
+    g.addColorStop(1, '#a9663a');
+    q.lineJoin = 'round';
+    q.strokeStyle = '#5b3a44';
+    q.lineWidth = 7;
+    q.beginPath();
+    q.arc(80, 18, 11, 0, 7);
+    q.stroke();
+    q.fillStyle = '#c98a3e';
+    q.beginPath();
+    q.arc(80, 146, 15, 0, 7);
+    q.fill();
+    q.stroke();
+    q.fillStyle = g;
+    q.beginPath();
+    q.moveTo(80, 28);
+    q.bezierCurveTo(118, 28, 116, 62, 122, 92);
+    q.bezierCurveTo(125, 112, 144, 118, 148, 136);
+    q.quadraticCurveTo(80, 152, 12, 136);
+    q.bezierCurveTo(16, 118, 35, 112, 38, 92);
+    q.bezierCurveTo(44, 62, 42, 28, 80, 28);
+    q.closePath();
+    q.fill();
+    q.stroke();
+    q.strokeStyle = 'rgba(255,250,220,.85)';
+    q.lineWidth = 8;
+    q.lineCap = 'round';
+    q.beginPath();
+    q.moveTo(58, 50);
+    q.quadraticCurveTo(50, 74, 48, 100);
+    q.stroke();
+  });
 // a night cap for whoever lives in the hut
-const nightCap = () => canvas(256, 190, (q) => { q.lineJoin = 'round'; q.strokeStyle = '#1c2c66'; q.lineWidth = 7; const g = q.createLinearGradient(40, 0, 220, 60); g.addColorStop(0, '#8db9f4'); g.addColorStop(1, '#3a66b8'); q.fillStyle = g; q.beginPath(); q.moveTo(50, 146); q.bezierCurveTo(56, 70, 120, 6, 226, 60); q.bezierCurveTo(196, 66, 204, 110, 206, 146); q.closePath(); q.fill(); q.stroke(); q.strokeStyle = 'rgba(236,245,255,.75)'; q.lineWidth = 9; for (const [a, b, d, e] of [[70, 116, 206, 112], [94, 78, 202, 82]]) { q.beginPath(); q.moveTo(a, b); q.quadraticCurveTo((a + d) / 2, b + 22, d, e); q.stroke(); } q.fillStyle = '#f6f9ff'; q.strokeStyle = '#1c2c66'; q.lineWidth = 7; q.beginPath(); q.roundRect(38, 136, 180, 36, 18); q.fill(); q.stroke(); q.beginPath(); q.arc(230, 66, 21, 0, 7); q.fill(); q.stroke(); });
+const nightCap = () =>
+  canvas(256, 190, (q) => {
+    q.lineJoin = 'round';
+    q.strokeStyle = '#1c2c66';
+    q.lineWidth = 7;
+    const g = q.createLinearGradient(40, 0, 220, 60);
+    g.addColorStop(0, '#8db9f4');
+    g.addColorStop(1, '#3a66b8');
+    q.fillStyle = g;
+    q.beginPath();
+    q.moveTo(50, 146);
+    q.bezierCurveTo(56, 70, 120, 6, 226, 60);
+    q.bezierCurveTo(196, 66, 204, 110, 206, 146);
+    q.closePath();
+    q.fill();
+    q.stroke();
+    q.strokeStyle = 'rgba(236,245,255,.75)';
+    q.lineWidth = 9;
+    for (const [a, b, d, e] of [
+      [70, 116, 206, 112],
+      [94, 78, 202, 82],
+    ]) {
+      q.beginPath();
+      q.moveTo(a, b);
+      q.quadraticCurveTo((a + d) / 2, b + 22, d, e);
+      q.stroke();
+    }
+    q.fillStyle = '#f6f9ff';
+    q.strokeStyle = '#1c2c66';
+    q.lineWidth = 7;
+    q.beginPath();
+    q.roundRect(38, 136, 180, 36, 18);
+    q.fill();
+    q.stroke();
+    q.beginPath();
+    q.arc(230, 66, 21, 0, 7);
+    q.fill();
+    q.stroke();
+  });
 
 export class Climb {
   constructor(L) {
-    this.L = L; const { X, S } = L, s = HUT.s, V3 = (...a) => ({ value: new THREE.Vector3(...a) });
+    this.L = L;
+    const { X, S } = L,
+      s = HUT.s,
+      V3 = (...a) => ({ value: new THREE.Vector3(...a) });
     // the hanging bridges, in front of the water
-    { const [x, y, w, h] = BRIDGE_BOX; this.bridges = L.mesh(w, h, 'uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv); }', { map: { value: X.bridges } }, 40.06); this.bridges.position.set(x + w / 2, -(y + h / 2), 0); }
+    {
+      const [x, y, w, h] = BRIDGE_BOX;
+      this.bridges = L.mesh(
+        w,
+        h,
+        'uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv); }',
+        { map: { value: X.bridges } },
+        40.06,
+      );
+      this.bridges.position.set(x + w / 2, -(y + h / 2), 0);
+    }
     // lantern light
-    POSTS.forEach(([x, y], i) => { for (const [w, h, X0, Y0, a] of [[150, 150, x + 10 * POST / 2.6, y - 14 * POST, 0.42], [230, 60, x + 4, y + 2, 0.2]]) { const g = L.mesh(w, h, glowFrag, { uA: { value: a }, uC: V3(1, 0.7, 0.26) }, 40.2, { add: true }); g.position.set(X0, -Y0, 0); L.glows.push({ g, a, ph: i * 2.1 }); } });
+    POSTS.forEach(([x, y], i) => {
+      for (const [w, h, X0, Y0, a] of [
+        [150, 150, x + (10 * POST) / 2.6, y - 14 * POST, 0.42],
+        [230, 60, x + 4, y + 2, 0.2],
+      ]) {
+        const g = L.mesh(w, h, glowFrag, { uA: { value: a }, uC: V3(1, 0.7, 0.26) }, 40.2, { add: true });
+        g.position.set(X0, -Y0, 0);
+        L.glows.push({ g, a, ph: i * 2.1 });
+      }
+    });
     // the bell swings from its beam
-    { const b = BELL, w = 66 * b.s; this.bell = L.mesh(w, w * 170 / 160, 'uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv); }', { map: { value: bellPic() } }, 40.3); this.bell.geometry.translate(0, -w * 0.44, 0); this.bell.position.set(b.x, -(b.y - 86 * b.s), 0); this.shine = L.mesh(300, 300, glowFrag, { uA: { value: 0 }, uC: V3(1, 0.82, 0.45) }, 40.31, { add: true }); this.shine.position.set(b.x, -(b.y - 50 * b.s), 0); this.ding = -1; }
+    {
+      const b = BELL,
+        w = 66 * b.s;
+      this.bell = L.mesh(
+        w,
+        (w * 170) / 160,
+        'uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv); }',
+        { map: { value: bellPic() } },
+        40.3,
+      );
+      this.bell.geometry.translate(0, -w * 0.44, 0);
+      this.bell.position.set(b.x, -(b.y - 86 * b.s), 0);
+      this.shine = L.mesh(300, 300, glowFrag, { uA: { value: 0 }, uC: V3(1, 0.82, 0.45) }, 40.31, { add: true });
+      this.shine.position.set(b.x, -(b.y - 50 * b.s), 0);
+      this.ding = -1;
+    }
     // clouds the mountain looks out of: behind it, and some in front of the way
-    this.puffs = [[10300, -1540, 2.3, 28, 0], [7850, -930, 2, 28, 1], [10650, -700, 1.8, 28, 2], [8020, -2080, 1.5, 28, 3], [9960, -1440, 1.5, 41.2, 1], [8500, -1690, 1.25, 41.2, 2], [9640, -2070, 0.9, 41.2, 3]].map(([x, y, k, o, i]) => ({ m: L.cloudMesh(i, o), x, y, k, ph: x }));
+    this.puffs = [
+      [10300, -1540, 2.3, 28, 0],
+      [7850, -930, 2, 28, 1],
+      [10650, -700, 1.8, 28, 2],
+      [8020, -2080, 1.5, 28, 3],
+      [9960, -1440, 1.5, 41.2, 1],
+      [8500, -1690, 1.25, 41.2, 2],
+      [9640, -2070, 0.9, 41.2, 3],
+    ].map(([x, y, k, o, i]) => ({ m: L.cloudMesh(i, o), x, y, k, ph: x }));
     // who leads the way, and who rests beside it
-    const px = Math.min(2, L.H * L.dpr / 941 * 1.1), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.calm = calm;
-    this.l = L.sheep({ x: WALKED[0][0], y: WALKED[0][1] + 6, size: 118, seed: 41, face: 1, look: 3, up: 1, leap: 0.3, px, calm: true, nap: false });
-    for (const [i, [yy, size, face]] of RESTING.entries()) { const [x, y] = nearest(yy); L.living.push(L.sheep({ x, y: y + 6, size, seed: 61 + i, face, look: [1, 8, 3, 1, 8][i], up: 1, leap: 0.2, px, calm })); }
+    const px = Math.min(2, ((L.H * L.dpr) / 941) * 1.1),
+      calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.calm = calm;
+    this.l = L.sheep({
+      x: WALKED[0][0],
+      y: WALKED[0][1] + 6,
+      size: 118,
+      seed: 41,
+      face: 1,
+      look: 3,
+      up: 1,
+      leap: 0.3,
+      px,
+      calm: true,
+      nap: false,
+    });
+    for (const [i, [yy, size, face]] of RESTING.entries()) {
+      const [x, y] = nearest(yy);
+      L.living.push(L.sheep({ x, y: y + 6, size, seed: 61 + i, face, look: [1, 8, 3, 1, 8][i], up: 1, leap: 0.2, px, calm }));
+    }
     // the hut: someone is awake
-    { const map = 'uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv); }', [x, y, w, h] = HUT_BOX; this.hut = L.mesh(w, h, map, { map: { value: X.hut } }, 40.35); this.hut.position.set(x + w / 2, -(y + h / 2), 0);
+    {
+      const map = 'uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv); }',
+        [x, y, w, h] = HUT_BOX;
+      this.hut = L.mesh(w, h, map, { map: { value: X.hut } }, 40.35);
+      this.hut.position.set(x + w / 2, -(y + h / 2), 0);
       // smoke from the chimney, and the fire inside that flickers in the windows
-      const [W, Hh, u0] = PLUME, sx = HUT.x + CHIMNEY.x * s, sy = HUT.y + (CHIMNEY.y - 6) * s; this.slow = calm ? 0.4 : 1; this.smoke = L.mesh(W, Hh, plumeFrag, { uTime: { value: 0 }, uWind: S.uWind }, 40.34); this.smoke.position.set(sx + W * (0.5 - u0), -sy + Hh / 2, 0);
-      this.fires = [[28, -34, 84, 0.17], [-2, -91, 56, 0.15], [-48, -35, 56, 0.26], [-17, 6, 110, 0.1]].map(([a, b, r, u]) => { const m = L.mesh(r * s, r * s * (b > 0 ? 0.4 : 1), glowFrag, { uA: { value: u }, uC: V3(1, 0.66, 0.24) }, 40.36, { add: true }); m.position.set(HUT.x + a * s, -(HUT.y + b * s), 0); m.userData.u = u; return m; }); }
-    this.host = new Keeper(L.scene, S, 6, L.hostAt, { D: { x: HUT.x - 17 * s, y: HUT.y, w: 27 * s, h: 47 * s }, panes: [[HUT.x + 28 * s, HUT.y - 20.6 * s, 26 * s, 26 * s, 1]], size: 27, seed: 71, cap: nightCap, capAt: [98, 73, 82], hit: (a, b) => Math.abs(a - HUT.x) < 96 * s && b < HUT.y + 24 && b > HUT.y - 150 * s });
-    this.s = 0; this.walking = false; this.follow = false; this.quick = 1;
+      const [W, Hh, u0] = PLUME,
+        sx = HUT.x + CHIMNEY.x * s,
+        sy = HUT.y + (CHIMNEY.y - 6) * s;
+      this.slow = calm ? 0.4 : 1;
+      this.smoke = L.mesh(W, Hh, plumeFrag, { uTime: { value: 0 }, uWind: S.uWind }, 40.34);
+      this.smoke.position.set(sx + W * (0.5 - u0), -sy + Hh / 2, 0);
+      this.fires = [
+        [28, -34, 84, 0.17],
+        [-2, -91, 56, 0.15],
+        [-48, -35, 56, 0.26],
+        [-17, 6, 110, 0.1],
+      ].map(([a, b, r, u]) => {
+        const m = L.mesh(r * s, r * s * (b > 0 ? 0.4 : 1), glowFrag, { uA: { value: u }, uC: V3(1, 0.66, 0.24) }, 40.36, { add: true });
+        m.position.set(HUT.x + a * s, -(HUT.y + b * s), 0);
+        m.userData.u = u;
+        return m;
+      });
+    }
+    this.host = new Keeper(L.scene, S, 6, L.hostAt, {
+      D: { x: HUT.x - 17 * s, y: HUT.y, w: 27 * s, h: 47 * s },
+      panes: [[HUT.x + 28 * s, HUT.y - 20.6 * s, 26 * s, 26 * s, 1]],
+      size: 27,
+      seed: 71,
+      cap: nightCap,
+      capAt: [98, 73, 82],
+      hit: (a, b) => Math.abs(a - HUT.x) < 96 * s && b < HUT.y + 24 && b > HUT.y - 150 * s,
+    });
+    this.s = 0;
+    this.walking = false;
+    this.follow = false;
+    this.quick = 1;
   }
-  get where() { return this.walking ? 'way' : this.s >= FAR - 1 ? 'top' : this.s < 1 ? 'foot' : 'rest'; }
+  get where() {
+    return this.walking ? 'way' : this.s >= FAR - 1 ? 'top' : this.s < 1 ? 'foot' : 'rest';
+  }
   // up the way; from = a place on it that was tapped, when the sheep is out of sight
-  go(from) { if (this.walking) { this.quick = 2.4; this.follow = true; return; } const L = this.L, v = L.view, [x, y] = this.at; const see = x > v.x0 - 80 && x < v.x0 + v.w + 80 && y > v.y0 && y < v.y0 + v.h + 80; if (from != null && !see) this.s = Math.max(0, from - 260); else if (this.s >= FAR - 1) this.s = 0; this.walking = true; this.quick = 1; this.follow = true; this.l.q.nap = -1; L.air.load(L.airPx()); }
-  get at() { return pointAt(this.s); }
+  go(from) {
+    if (this.walking) {
+      this.quick = 2.4;
+      this.follow = true;
+      return;
+    }
+    const L = this.L,
+      v = L.view,
+      [x, y] = this.at;
+    const see = x > v.x0 - 80 && x < v.x0 + v.w + 80 && y > v.y0 && y < v.y0 + v.h + 80;
+    if (from != null && !see) this.s = Math.max(0, from - 260);
+    else if (this.s >= FAR - 1) this.s = 0;
+    this.walking = true;
+    this.quick = 1;
+    this.follow = true;
+    this.l.q.nap = -1;
+    L.air.load(L.airPx());
+  }
+  get at() {
+    return pointAt(this.s);
+  }
   tap(x, y) {
-    const b = BELL; if (Math.abs(x - b.x) < 62 && y > b.y - 110 && y < b.y + 24) { this.ring(); return true; }
-    if (this.host.hit(x, y)) { if (this.host.k < 0 && this.L.onLook && this.L.onLook('hut')) return true; return this.host.tap(x, y); }
-    const [sx, sy] = this.at; if (Math.hypot((x - sx) / 60, (y - sy + 54) / 66) < 1) { if (this.walking || this.where === 'top') this.l.q.hop(); this.go(); return true; }
-    let best = 1e9, at = 0; WALKED.forEach((p, i) => { const d = Math.hypot(p[0] - x, (p[1] - y) * 1.1); if (d < best) { best = d; at = ALONG[i]; } }); if (best > 52) return false; this.go(at); return true;
+    const b = BELL;
+    if (Math.abs(x - b.x) < 62 && y > b.y - 110 && y < b.y + 24) {
+      this.ring();
+      return true;
+    }
+    if (this.host.hit(x, y)) {
+      if (this.host.k < 0 && this.L.onLook && this.L.onLook('hut')) return true;
+      return this.host.tap(x, y);
+    }
+    const [sx, sy] = this.at;
+    if (Math.hypot((x - sx) / 60, (y - sy + 54) / 66) < 1) {
+      if (this.walking || this.where === 'top') this.l.q.hop();
+      this.go();
+      return true;
+    }
+    let best = 1e9,
+      at = 0;
+    WALKED.forEach((p, i) => {
+      const d = Math.hypot(p[0] - x, (p[1] - y) * 1.1);
+      if (d < best) {
+        best = d;
+        at = ALONG[i];
+      }
+    });
+    if (best > 52) return false;
+    this.go(at);
+    return true;
   }
   // the bell rings: whoever is up there goes on into the clouds
-  ring() { this.ding = 0; if (!this.L.going) this.L.goUp(); }
+  ring() {
+    this.ding = 0;
+    if (!this.L.going) this.L.goUp();
+  }
   // where the view should be while it follows the sheep
-  cam() { const L = this.L, [x, y] = this.at, vh = clamp(L.vh, 560, 960), w = vh * L.asp, end = smooth(FAR - 700, FAR, this.s); return { cx: lerp(9180, x, clamp(1000 / w) * (1 - 0.3 * end)), vh, cy: L.bottom(vh) - vh / 2 - (y - 70 - 60 * end), k: 2.2 }; }
+  cam() {
+    const L = this.L,
+      [x, y] = this.at,
+      vh = clamp(L.vh, 560, 960),
+      w = vh * L.asp,
+      end = smooth(FAR - 700, FAR, this.s);
+    return { cx: lerp(9180, x, clamp(1000 / w) * (1 - 0.3 * end)), vh, cy: L.bottom(vh) - vh / 2 - (y - 70 - 60 * end), k: 2.2 };
+  }
   update(t, dt, moon) {
-    const L = this.L, v = L.view, see = (x, y, r) => x + r > v.x0 && x - r < v.x0 + v.w && y + r > v.y0 && y - r < v.y0 + v.h, { q, m, s } = this.l;
-    if (this.walking) { this.s = Math.min(FAR, this.s + dt * (this.calm ? 3 : 1) * FAR / LONG * this.quick * smooth(-60, 160, Math.min(this.s, FAR - this.s) + 40)); if (this.s >= FAR - 0.5) { this.s = FAR; this.walking = false; this.follow = false; this.quick = 1; q.hop(); this.ding = 0; this.onTop && this.onTop(); } }
-    else if (this.s > 0 && !see(...this.at, 200) && v.y0 > -200) this.s = 0;       // back at the foot when nobody looks
-    { const [x, y, dir] = this.at, on = see(x, y, 160), sc = lerp(1, 0.8, clamp((300 - y) / 2700)); m.visible = on; if (on) { const step = t * 12 * Math.min(1.5, this.quick); q.nextLook = 1e9; q.face = this.walking ? dir : this.where === 'top' ? -1 : 1; q.update(t, dt); if (this.walking) { q.p.stride = 1; q.p.step = step; } q.draw(L.renderer, [moon[0] - x, y - 50 - moon[1]]); q.p.stride = 0; const lift = this.walking ? Math.abs(Math.sin(step / 2)) * 5 : 0; m.scale.setScalar(sc); m.position.set(x, -(y + 6 - lift - (q.h / 2 - q.foot) * sc) + q.up * sc, 0); m.rotation.z = q.tilt; } }
-    if (this.ding >= 0) { this.ding += dt; if (this.ding > 6) this.ding = -1; } const d = this.ding, a = d >= 0 ? Math.exp(-d * 0.75) : 0; this.bell.rotation.z = Math.sin(d * 5.2) * 0.62 * a + Math.sin(t * 0.8) * 0.025; this.shine.material.uniforms.uA.value = a * 0.95; this.shine.visible = a > 0.01; this.shine.scale.setScalar(1 + 0.12 * Math.sin(d * 10.4) * a);
-    for (const p of this.puffs) { const x = p.x + 46 * Math.sin(t * 0.021 + p.ph), y = p.y + 7 * Math.sin(t * 0.05 + p.ph); p.m.visible = see(x, y, 700); p.m.position.set(x, -y, 0); p.m.scale.setScalar(p.k); }
-    { const on = see(HUT.x, HUT.y - 200, 330), fl = 0.86 + 0.1 * Math.sin(t * 6.1) * Math.sin(t * 2.3) + 0.06 * Math.sin(t * 13.7); this.hut.visible = this.smoke.visible = on; for (const m of this.fires) { m.visible = on; m.material.uniforms.uA.value = m.userData.u * fl; } this.smoke.material.uniforms.uTime.value = t * this.slow; }
+    const L = this.L,
+      v = L.view,
+      see = (x, y, r) => x + r > v.x0 && x - r < v.x0 + v.w && y + r > v.y0 && y - r < v.y0 + v.h,
+      { q, m, s } = this.l;
+    if (this.walking) {
+      this.s = Math.min(
+        FAR,
+        this.s + ((dt * (this.calm ? 3 : 1) * FAR) / LONG) * this.quick * smooth(-60, 160, Math.min(this.s, FAR - this.s) + 40),
+      );
+      if (this.s >= FAR - 0.5) {
+        this.s = FAR;
+        this.walking = false;
+        this.follow = false;
+        this.quick = 1;
+        q.hop();
+        this.ding = 0;
+        this.onTop && this.onTop();
+      }
+    } else if (this.s > 0 && !see(...this.at, 200) && v.y0 > -200) this.s = 0; // back at the foot when nobody looks
+    {
+      const [x, y, dir] = this.at,
+        on = see(x, y, 160),
+        sc = lerp(1, 0.8, clamp((300 - y) / 2700));
+      m.visible = on;
+      if (on) {
+        const step = t * 12 * Math.min(1.5, this.quick);
+        q.nextLook = 1e9;
+        q.face = this.walking ? dir : this.where === 'top' ? -1 : 1;
+        q.update(t, dt);
+        if (this.walking) {
+          q.p.stride = 1;
+          q.p.step = step;
+        }
+        q.draw(L.renderer, [moon[0] - x, y - 50 - moon[1]]);
+        q.p.stride = 0;
+        const lift = this.walking ? Math.abs(Math.sin(step / 2)) * 5 : 0;
+        m.scale.setScalar(sc);
+        m.position.set(x, -(y + 6 - lift - (q.h / 2 - q.foot) * sc) + q.up * sc, 0);
+        m.rotation.z = q.tilt;
+      }
+    }
+    if (this.ding >= 0) {
+      this.ding += dt;
+      if (this.ding > 6) this.ding = -1;
+    }
+    const d = this.ding,
+      a = d >= 0 ? Math.exp(-d * 0.75) : 0;
+    this.bell.rotation.z = Math.sin(d * 5.2) * 0.62 * a + Math.sin(t * 0.8) * 0.025;
+    this.shine.material.uniforms.uA.value = a * 0.95;
+    this.shine.visible = a > 0.01;
+    this.shine.scale.setScalar(1 + 0.12 * Math.sin(d * 10.4) * a);
+    for (const p of this.puffs) {
+      const x = p.x + 46 * Math.sin(t * 0.021 + p.ph),
+        y = p.y + 7 * Math.sin(t * 0.05 + p.ph);
+      p.m.visible = see(x, y, 700);
+      p.m.position.set(x, -y, 0);
+      p.m.scale.setScalar(p.k);
+    }
+    {
+      const on = see(HUT.x, HUT.y - 200, 330),
+        fl = 0.86 + 0.1 * Math.sin(t * 6.1) * Math.sin(t * 2.3) + 0.06 * Math.sin(t * 13.7);
+      this.hut.visible = this.smoke.visible = on;
+      for (const m of this.fires) {
+        m.visible = on;
+        m.material.uniforms.uA.value = m.userData.u * fl;
+      }
+      this.smoke.material.uniforms.uTime.value = t * this.slow;
+    }
     this.host.update(t, dt, L.renderer, see(HUT.x, HUT.y - 40, 160), [moon[0] - HUT.x, HUT.y - 20 - moon[1]]);
   }
 }

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- The sheep workbench: the 3D model on the left, the flat sheep the game draws on the right, in the same pose and light.
+     Serve meadow3d/ and open tools/sheep.html. tools/bake-sheep.mjs opens this page too and saves what bake() returns. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sheep workbench</title>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js" } }</script>
+<style>body{margin:0;background:#1c7f78;color:#fff;font:15px/1.4 system-ui,sans-serif}canvas{display:block;width:min(100vw,1200px);height:auto;margin:auto}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 18px;max-width:1100px;margin:auto;padding:14px}label{display:flex;gap:8px;align-items:center}label span{width:5em}input[type=range]{flex:1}p{text-align:center;margin:6px}</style></head><body>
+<canvas id="c" width="1200" height="520"></canvas><p>3D model (our tool) · flat sheep (in the game) <span id="msg"></span></p>
+<form id="f">
+<label><span>Head</span><input type="range" name="yaw" min="-1" max="1" step="1" value="0"></label><label><span>Lids</span><input type="range" name="shut" min="0" max="1" step=".5" value="0"></label>
+<label><span>Moon</span><input type="range" name="moon" min="0" max="3.14" step=".01" value="2.2"></label><label><span>Walk</span><input type="range" name="stride" min="0" max="1" step=".01" value="0"></label>
+<label><span>In the air</span><input type="range" name="air" min="0" max="1" step=".01" value="0"></label><label><span>Squash</span><input type="range" name="squash" min="-.2" max=".12" step=".01" value="0"></label>
+<label><span>Turn away</span><input type="range" name="back" min="0" max="1" step=".01" value="0"></label><label><span>Which</span><select name="look"><option value="0">the big one</option><option value="1">small and lively</option><option value="2">shy</option><option value="3">the hermit</option></select></label></form>
+<script type="module">
+import * as THREE from 'three'; import { Sheep3D } from '../sheep3d.js'; import { Sheep2D, loadSheep } from '../sheep2d.js';
+const LOOKS = [{}, { wide: 0.96, tall: 1.035, head: 0.97, eyes: [1.1, 1.1], ear: 0.3, earLen: 0.92, wool: [1, 0.975, 0.92], face: [1.1, 1.06, 1.02] }, { wide: 1.03, tall: 0.97, head: 1.03, eyes: [1.05, 0.95], ear: 0.78, earLen: 1.1, wool: [0.985, 0.99, 1.03], face: [0.84, 0.84, 0.88] }, { wide: 1.02, tall: 0.98, head: 1.06, eyes: [0.98, 0.98], ear: 0.95, earLen: 1.16, wool: [1.02, 1.08, 1.2], face: [0.98, 1, 1.06] }];
+const R = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); R.outputColorSpace = THREE.LinearSRGBColorSpace; R.setClearColor(0x1c7f78, 1); R.autoClear = false;
+const K = 1.6, SS = 3, PAD = 12, TK = 0.75, TN = 13, TMAX = Math.PI * 0.93, TILT = 0.07;       // pixels per unit, oversampling, free edge; the turning sheep: pixels per unit, how many, how far
+const stage = (m) => { const s = new THREE.Scene(); s.rotation.x = TILT; s.add(m.root); m.root.traverse((q) => { if (q.isMesh) q.renderOrder = q.material.depthWrite ? 0 : 1; }); return s; };
+const REST = { yaw: 0, tip: 0, roll: 0, squash: 0, step: 0, stride: 0, air: 0, headYaw: 0, headTip: 0, look: [0, 0], shut: 0, ears: 0, t: 0 };
+
+// ---- cutting the 3D sheep into parts
+const HEAD = 'uniform float uId; varying vec3 vN, vP; varying vec2 vUv; ';
+function kindOf(m) { const f = m.fragmentShader; return f.includes('uPupil') ? 'eye' : f.includes('uWool') ? 'paint' : f.includes('discard') ? 'curl' : 'line'; }
+window.bake = () => {
+  const m = new Sheep3D({ ear: 0 }), scene = stage(m), all = []; m.root.traverse((q) => { if (q.isMesh) { q.userData.kind = kindOf(q.material); q.userData.frag = q.material.fragmentShader; all.push(q); } });
+  const legs = m.legs.map((l) => l.hip), hoof = new Set(legs.map((h) => h.children[1].children[0])), under = (g) => { const s = new Set(); g.traverse((q) => q.isMesh && s.add(q)); return s; };
+  const S = { body: under(m.lift), head: under(m.headG), ears: m.ears.map((e) => under(e.g)), eyes: m.eyes.map((e) => under(e.g)), legs: legs.map(under) };
+  for (const q of S.head) S.body.delete(q); S.skull = new Set(S.head); for (const s of [...S.ears, ...S.eyes]) for (const q of s) S.skull.delete(q);
+  // draw the meshes in `show` (those in `hide` only cover what is behind them) and hand back the pixels, bottom row first
+  const shot = (show, hide, box, k, pass) => {
+    const [x0, y0, x1, y1] = box, w = Math.round((x1 - x0) * k), h = Math.round((y1 - y0) * k), rt = new THREE.WebGLRenderTarget(w, h), cam = new THREE.OrthographicCamera(x0, x1, y1, y0, -2000, 2000);
+    for (const q of all) { const d = q.userData, M = q.material; q.visible = show.has(q) || hide.has(q); if (!q.visible) continue; M.colorWrite = show.has(q);
+      if (pass === 'colour') { M.fragmentShader = d.frag; M.blending = THREE.NormalBlending; }
+      else if (pass === 'face') { M.blending = THREE.NoBlending; M.fragmentShader = d.kind === 'eye' ? d.frag : d.kind === 'curl' ? HEAD + 'void main(){ discard; }' : HEAD + (d.kind === 'line' ? S.eyes.some((s) => s.has(q)) ? 'uniform vec3 cA; void main(){ gl_FragColor = vec4(cA, 1.); }' : 'void main(){ gl_FragColor = vec4(0.); }' : 'void main(){ gl_FragColor = vec4(normalize(vN) * .5 + .5, 1.); }'); }
+      else { const curl = d.kind === 'curl'; M.blending = curl ? THREE.CustomBlending : THREE.NoBlending; if (curl) { M.blendSrc = M.blendDst = THREE.OneFactor; }
+        M.fragmentShader = curl ? HEAD + 'void main(){ float e = 1. - abs(vUv.y * 2. - 1.), w = fwidth(vUv.y) * 2., z = normalize(vN).z; gl_FragColor = vec4(0., 0., smoothstep(0., clamp(w, .35, .8), e) * smoothstep(0., .06, vUv.x) * smoothstep(.12, .5, z), 0.); }' : d.kind === 'eye' ? d.frag.replace(/gl_FragColor = vec4\(c, 1\.\); \}$/, 'gl_FragColor = vec4(1., max(lid, full), 0., 1.); }') : HEAD + `void main(){ gl_FragColor = vec4(1., ${d.kind === 'line' ? '1.' : '0.'}, ${hoof.has(q) ? '1.' : '0.'}, 1.); }`; }
+      M.needsUpdate = true; }
+    const px = new Uint8Array(w * h * 4); R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(scene, cam); R.readRenderTargetPixels(rt, 0, 0, w, h, px); R.setRenderTarget(null); R.setClearColor(0x1c7f78, 1); rt.dispose(); return { px, w, h };
+  };
+  const spot = (o) => { m.root.updateWorldMatrix(true, true); scene.updateMatrixWorld(true); const v = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); return [+v.x.toFixed(2), +v.y.toFixed(2)]; };
+  // one part: find its box, draw it large, bring it down, and let its colours run on past its edge
+  const cut = (show, hide, dx = 0) => {
+    const big = [-330, -60, 330, 460], f = shot(show, hide, big, 1, 'mask'); let a = 1e9, b = 1e9, c = -1, d = -1; for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (f.px[(y * f.w + x) * 4]) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); }
+    const W = Math.ceil((c - a + 3) * K), H = Math.ceil((d - b + 3) * K), x0 = big[0] + a - 1, y0 = big[1] + b - 1, box = [x0, y0, x0 + W / K, y0 + H / K], N = shot(show, hide, box, K * SS, 'face').px, M = shot(show, hide, box, K * SS, 'mask').px, w = W + PAD * 2, h = H + PAD * 2, left = new Float32Array(w * h * 3), has = new Uint8Array(w * h), right = new Uint8ClampedArray(w * h * 3);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = [0, 0, 0], r = [0, 0, 0]; let n = 0; for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) { const q = ((y * SS + j) * W * SS + x * SS + i) * 4; for (let k = 0; k < 3; k++) r[k] += M[q + k]; if (N[q + 3] > 127) { n++; for (let k = 0; k < 3; k++) s[k] += N[q + k]; } } const o = (y + PAD) * w + x + PAD; for (let k = 0; k < 3; k++) { right[o * 3 + k] = Math.round(r[k] / SS / SS); if (n) left[o * 3 + k] = s[k] / n; } has[o] = n ? 1 : 0; }
+    for (let pass = 0; pass < PAD + 10; pass++) { const was = has.slice(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * w + x; if (was[o]) continue; let n = 0; const s = [0, 0, 0]; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + i, Y = y + j, q = Y * w + X; if (X < 0 || Y < 0 || X >= w || Y >= h || !was[q]) continue; n++; for (let k = 0; k < 3; k++) s[k] += left[q * 3 + k]; } if (n) { has[o] = 1; for (let k = 0; k < 3; k++) left[o * 3 + k] = s[k] / n; } } }
+    return { w, h, left, right, box: [box[0] - PAD / K - dx, box[1] - PAD / K, box[2] + PAD / K - dx, box[3] + PAD / K] };
+  };
+  const none = new Set(), P = {}; m.light(-0.45, 0.6, 0.67); m.poseFlat(REST);
+  const out = { head: spot(m.headG), ears: m.ears.map((e) => spot(e.g)), eyes: m.eyes.map((e) => spot(e.g)), hips: legs.map(spot), hip3: legs.map((h) => [h.position.x, h.position.z]) };
+  P.body = cut(S.body, none); P.skull = cut(S.skull, none); S.ears.forEach((s, i) => { P['ear' + i] = cut(s, none); }); P.leg = cut(S.legs[0], none);
+  // the second eye lies on top of the first and ends where they meet
+  [-0.9, 0, 0.9].forEach((yaw, side) => [0, 0.5, 1].forEach((shut, lid) => { m.poseFlat({ ...REST, yaw, shut }); S.eyes.forEach((s, i) => { P[`eye${i}-${side}-${lid}`] = cut(s, i ? new Set([...S.skull, ...S.eyes[0]]) : S.skull, m.headG.position.x); }); }));
+  // pack the parts in rows into one half, the masks go into the other
+  const half = 1024, list = Object.entries(P).sort((a, b) => b[1].h - a[1].h); let x = 0, y = 0, row = 0; for (const [, p] of list) { if (x + p.w > half) { x = 0; y += row; row = 0; } p.x = x; p.y = y; x += p.w; row = Math.max(row, p.h); } const H = y + row, W = half * 2, img = new ImageData(W, H); for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
+  for (const [, p] of list) for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) { const s = (j * p.w + i) * 3, Y = H - 1 - p.y - j, d = (Y * W + p.x + i) * 4; for (let k = 0; k < 3; k++) { img.data[d + k] = Math.round(p.left[s + k]); img.data[d + half * 4 + k] = p.right[s + k]; } }
+  const save = (im, q) => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').putImageData(im, 0, 0); return c.toDataURL('image/webp', q); };
+  out.parts = {}; for (const [n, p] of list) out.parts[n] = { box: p.box.map((v) => +v.toFixed(2)), uv: [p.x / W, p.y / H, (p.x + p.w) / W, (p.y + p.h) / H].map((v) => +v.toFixed(6)) };
+  // the turning sheep: finished pictures without legs
+  const box = [-287, 0, 287, 400], fw = Math.round(574 * TK), fh = Math.round(400 * TK), cols = 4, rows = Math.ceil(TN / cols), sheet = new ImageData(cols * fw, rows * fh), upper = new Set([...S.body, ...S.head]); out.turn = { n: TN, max: TMAX, frames: [] };
+  m.v.ear = 0.55; for (const n of m.neckU) n.w = 40;
+  for (let f = 0; f < TN; f++) { m.pose({ ...REST, yaw: f / (TN - 1) * TMAX }); const s = shot(upper, none, box, TK * SS, 'colour'), X = (f % cols) * fw, Y0 = Math.floor(f / cols) * fh, sw = s.w;
+    for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) { const c = [0, 0, 0]; let n = 0; for (let b = 0; b < SS; b++) for (let a = 0; a < SS; a++) { const q = ((j * SS + b) * sw + i * SS + a) * 4; if (s.px[q + 3] > 127) { n++; for (let k = 0; k < 3; k++) c[k] += s.px[q + k]; } } const d = ((sheet.height - 1 - Y0 - j) * sheet.width + X + i) * 4; for (let k = 0; k < 3; k++) sheet.data[d + k] = n ? c[k] / n : 0; sheet.data[d + 3] = n / SS / SS * 255; }
+    out.turn.frames.push({ box, uv: [X / sheet.width, Y0 / sheet.height, (X + fw) / sheet.width, (Y0 + fh) / sheet.height].map((v) => +v.toFixed(6)) }); }
+  return { json: out, parts: save(img, 1), turn: save(sheet, 0.92), size: [[W, H], [sheet.width, sheet.height]] };
+};
+
+// ---- the two side by side
+let pair = null, look = -1; const cam = new THREE.OrthographicCamera(-300, 300, 440, -80, -2000, 2000);
+window.show = (o) => {
+  const l = +o.look || 0; if (l !== look) { look = l; pair = [new Sheep3D(LOOKS[l]), window.flat ? new Sheep2D(LOOKS[l]) : null].map((m) => m && { m, s: stage(m) }); }
+  const p = { ...REST, yaw: +o.yaw * 0.9 || 0, shut: +o.shut || 0, stride: +o.stride || 0, air: +o.air || 0, squash: +o.squash || 0, step: o.step ?? 1, t: o.t ?? 0.3 }, a = +(o.moon ?? 2.2); R.clear();
+  pair.forEach((q, i) => { if (!q) return; const m = q.m; m.light(Math.cos(a) * 0.74, Math.sin(a) * 0.74, 0.67); if (+o.back > 0.02) { if (m.neckU) for (const n of m.neckU) n.w = 40; m.pose({ ...p, yaw: o.back * TMAX }); } else m.poseFlat(p); R.setViewport(i * 600, 0, 600, 520); R.render(q.s, cam); });
+};
+try { await loadSheep(); window.flat = true; } catch (e) { document.getElementById('msg').textContent = '(not baked yet)'; }
+window.ready = true; const f = document.getElementById('f'); if (!new URLSearchParams(location.search).has('still')) { const loop = (t) => { const o = Object.fromEntries(new FormData(f)); window.show({ ...o, step: t / 90, t: t / 1000 }); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+</script></body></html>

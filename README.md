@@ -39,12 +39,24 @@ npm test && npm run build:level
 cp dist-level/story.js ../meadow3d/level/deep/story.js
 ```
 
-**Pictures of the level.** The painters in `meadow3d/level/` are cut into tiles. Serve `meadow3d/` on port 8173, then run this in `meadow3d/`:
+**Pictures of the level.** The painters in `meadow3d/level/` are cut into tiles. Run this in `meadow3d/` (needs Playwright; `CHROME=/path/to/chrome` uses a browser of your own):
 
 ```sh
 node tools/bake-level.mjs            # everything
 node tools/bake-level.mjs main:15-18 # some tiles of one layer
 ```
+
+**The sheep.** The game draws a flat sheep, cut out of the 3D model `meadow3d/sheep3d.js`, which is only a tool. After changing the model, serve `meadow3d/` on port 8173 and run this in `meadow3d/`:
+
+```sh
+node tools/bake-sheep.mjs
+```
+
+`http://localhost:8173/tools/sheep.html` shows both side by side in any pose and light. Colours are worked out in `sheep2d.js`, so a change of colour or shading has to be made in both files.
+
+**Checking the level.** In `meadow3d/`, `node tools/check.mjs` opens 17 views, compares them with the pictures in `tools/check/` and holds the scene to a budget (draws, triangles, picture memory, download). After a change that is meant to be seen, look at `tools/check/out/`, then run it with `--update`. `npm run lint` (after `npm install`) finds names that don't exist. GitHub runs the lint, the build and the story tests on every push, but not the picture check.
+
+**A smaller version for publishing.** In `meadow3d/`, `npm install && npm run build` writes `dist/`: the level in one code file instead of about seventy. While working, `level.html` runs without it. `ROOT=dist node tools/check.mjs` checks the built one.
 
 **Pictures of the dark walk.** After changing `meadow3d/level/deep/art/`, run `python3 pack.py` in `meadow3d/level/deep/`.
 

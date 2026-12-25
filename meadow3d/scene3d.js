@@ -11,6 +11,7 @@ import { elementSprite, rng, mix } from './lib/engine.js';
 import { moonKit, MOON_PHASES } from './lib/kits.js';
 import { layout, SCENE_H, HORIZON } from './layout.js';
 import { Extras } from './fx.js';
+import { Pond } from './pond.js';
 
 export { MOON_PHASES };
 THREE.ColorManagement.enabled = false;   // the kits are painted in sRGB: keep every colour exactly as drawn
@@ -262,7 +263,7 @@ export class Meadow3D {
     const frontOrder = order++;
     this.flyPts.renderOrder = order++; this.flyPts.frustumCulled = false; scene.add(this.flyPts);
     this.focusMesh = focusMesh;
-    this.extras = new Extras(scene, S, W, unit, this.seed, { pond: pond && { ...pond, order: pondOrder }, tree: treeInfo, frontOrder, skyOrder, firstShoot: this.firstShoot, firstKoi: this.firstKoi });
+    this.extras = new Extras(scene, S, W, unit, this.seed, { Pond, pond: pond && { ...pond, order: pondOrder }, tree: treeInfo, frontOrder, skyOrder, firstShoot: this.firstShoot, firstKoi: this.firstKoi });
 
     // post: bloom only on what glows (moon, lantern bulbs, fireflies, the big stars): those objects are also on
     // layer 1, rendered alone into their own target and blurred, then added over the meadow. The meadow's bright

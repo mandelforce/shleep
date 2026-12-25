@@ -3,3 +3,4 @@ dist/
 dist-level/
 .DS_Store
 *.tsbuildinfo
+meadow3d/tools/check/out/

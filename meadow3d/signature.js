@@ -50,7 +50,7 @@ function dressFoot(c, box, k, seed) {
 // the size and offset of an element's sprite at scale 1 (as elementSprite makes it), without painting it
 const spriteBox = (doc) => { const b = docBounds(doc, 0); return { ox: -Math.floor(b.x0) + 2, oy: -Math.floor(b.y0) + 2, canvas: { width: Math.ceil(b.x1 - b.x0) + 5, height: Math.ceil(b.y1 - b.y0) + 5 } }; };
 import { roundTree, flatTopTree, tallMeadowGrass, meadowTuft, leafPlant, sheep as kitSheep, moon as kitMoon, village as kitVillage, daisy as kitDaisy } from './treekit/elements.js';
-import { LivingSheep } from './sheeplife.js';
+import { LivingSheep, loadSheep } from './sheeplife.js';
 // APPROVED VERSIONS (see project memory meadow3d.md): sheep, moon, village and daisies come from the drawing kit
 // (treekit/ = snapshot of drawkit/), NOT from the old night-meadow scene code in signature/scene.js, which predates
 // Christian's later fixes (e.g. sheep legs must be short stubs behind the wool, never reaching the head).
@@ -383,6 +383,7 @@ export class Signature3D {
   }
 
   async build(onProgress) {
+    await loadSheep();
     const r = this.renderer, cv = this.canvas, dpr = Math.min(2, window.devicePixelRatio || 1), M = window.Meadow, BG = M.BG;
     const cssW = cv.clientWidth, cssH = cv.clientHeight; r.setPixelRatio(dpr); r.setSize(cssW, cssH, false);
     // cover the screen with the painting (a little extra for parallax), centred on the action
