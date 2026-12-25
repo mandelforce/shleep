@@ -202,7 +202,7 @@ export const STAIRS = (() => {
         a = L[0],
         b = L[L.length - 1],
         h = wide((a.y + b.y) / 2),
-        n = Math.max(1, Math.round((a.y - b.y) / (17 * h))),
+        n = Math.max(1, Math.round((a.y - b.y) / (24 * h))),
         at = [];
       for (let k = 0, m = 1; k <= n; k++) {
         const y = a.y + ((b.y - a.y) * k) / n;
@@ -261,7 +261,7 @@ export const POSTS = [
     outside(-1881),
     outside(-2094),
     outside(-2206),
-    [8848, -2366, 1],
+    [8886, -2354, 1],
   ],
   LAMP = { s: 0.92, light: -62 }; // how large the lamps are, and where their light is above the foot (caplamp.js)
 // the hut, the picture it is painted in, and its chimney's mouth in the hut's own units
