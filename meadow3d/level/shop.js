@@ -8,6 +8,7 @@ import { cloud } from './sky.js';
 import { capLamp, iron, sprout } from './caplamp.js';
 import { CLOTHS, sleepyHat, hatMark, twirl } from './hats.js';
 import { footGrass } from './props.js';
+import { stove, masonry } from './stove.js';
 
 const TAU = Math.PI * 2,
   INK = '#1a1836',
@@ -319,6 +320,15 @@ const shirt = (c, x, y, s, name, r = 0) =>
           5,
         ),
       );
+      for (const [a, b, d, e] of [
+        [-19, 28, -14, 44],
+        [19, 28, 15, 42],
+        [-9, 66, -11, 55],
+        [12, 66, 13, 57],
+        [-30, 20, -24, 27],
+        [30, 20, 24, 27],
+      ])
+        pen(c, 'rgba(60,40,90,.28)', 1.6, [a, b], [d, e]);
       mark(c, 0, 49, 0.72, mid, band);
     },
     r,
@@ -649,13 +659,24 @@ export function paintShop(c) {
       [1, '#3d3560'],
     ]);
     c.fillRect(0, 0, RW, RH);
-    for (let i = 0; i < 110; i++) {
-      c.fillStyle = R() < 0.5 ? 'rgba(255,240,224,.06)' : 'rgba(40,34,84,.06)';
-      oval(c, R() * RW, R() * FL, 40 + R() * 130, 14 + R() * 26, (R() - 0.5) * 0.4);
-      c.fill();
+    // the plasterer's strokes, small and close together
+    for (let i = 0; i < 1500; i++) {
+      const x = R() * RW,
+        y = 60 + R() * 540,
+        l = 8 + R() * 26,
+        a = (R() - 0.5) * 0.9;
+      pen(c, R() < 0.5 ? 'rgba(255,238,222,.055)' : 'rgba(44,34,84,.06)', 2 + R() * 6, [x, y], [x + l * Math.cos(a), y + l * Math.sin(a)]);
     }
-    // field stones at the foot of the wall, a panel of boards for the hats
-    stones(c, -20, RW + 20, 590, FL + 14, 38, rnd(3), ['#b9bcd6', '#7f86b4', '#343a6c'], (x) => Math.abs(x / RW - 0.5) * 1.3);
+    // field stones at the foot of the wall with a ledge of wood on them, a panel of boards for the hats
+    masonry(c, 0, RW, 596, FL + 8, 28, 62, rnd(3), ['#8c93bd', '#787fae', '#9aa0c4', '#6b72a2'], '#3a3860', 0.42);
+    c.fillStyle = vg(c, [
+      [596, 'rgba(20,16,50,.45)'],
+      [616, 'rgba(20,16,50,0)'],
+      [670, 'rgba(20,16,50,0)'],
+      [FL, 'rgba(20,16,50,.5)'],
+    ]);
+    c.fillRect(0, 596, RW, FL - 596);
+    beam(c, [-20, 594], [RW + 20, 594], 13, R);
     planks(c, 312, 616, 128, 560, 38, R, '#a5776a', '#5b4058');
     beam(c, [304, 128], [624, 128], 16, R);
     beam(c, [304, 560], [624, 560], 16, R);
@@ -888,6 +909,7 @@ export function paintShop(c) {
     bottle(c, 1068, 494, 0.96, 'rose');
     bottle(c, 1115, 494, 0.96, 'night');
 
+    stove(c, S.x, S.y); // the one that the chimney belongs to
     // ---- magnets on an iron sheet
     {
       const { x, y, w, h } = B;
@@ -940,19 +962,62 @@ export function paintShop(c) {
     }
     // a chest below it: snow globes to take home, books, a table lamp
     {
+      c.save();
+      c.translate(-18, 0);
       const x0 = 1204,
         x1 = 1456,
         y = 560;
-      shadow(c, 1330, 716, 140, 14, 0.5);
-      box(c, x0 + 8, y, x1 - x0 - 16, 154, 6, ['#a5745e', '#573a50']);
+      shadow(c, 1330, 722, 146, 15, 0.65);
+      for (const x of [x0 + 24, x1 - 24]) box(c, x - 11, 700, 22, 24, 5, ['#8a5b50', '#3c2740'], 2);
+      planks(c, x0 + 8, x1 - 8, y, 708, 62, R, '#8f6256', '#472e44');
+      // drawers: a dark gap round each, the front of one board, a ring of iron
       for (let i = 0; i < 2; i++)
         for (let j = 0; j < 2; j++) {
           const a = x0 + 20 + i * 109,
-            b = y + 16 + j * 66;
-          box(c, a, b, 101, 56, 5, ['#bd8a6c', '#6d4a58'], 2);
-          pen(c, '#12183c', 3, ...twirl(a + 50, b + 26, 7, 0, 1.2));
+            b = y + 14 + j * 66;
+          box(c, a - 2, b - 2, 107, 60, 4, '#1d1432', 0);
+          c.save();
+          c.beginPath();
+          c.roundRect(a + 1, b + 1, 101, 54, 3);
+          c.clip();
+          beam(c, [a - 6, b + 28], [a + 110, b + 28], 66, R, { hi: '#d09a76', body: '#a06c56', lo: '#5a3c4a' });
+          c.restore();
+          c.strokeStyle = 'rgba(38,24,54,.55)';
+          c.lineWidth = 2;
+          c.strokeRect(a + 9, b + 9, 85, 38);
+          c.strokeStyle = 'rgba(255,214,170,.35)';
+          c.lineWidth = 1.2;
+          c.strokeRect(a + 10.6, b + 10.8, 85, 38);
+          c.fillStyle = '#12183c';
+          oval(c, a + 51, b + 23, 5);
+          c.fill();
+          c.fillStyle = '#8f9cd6';
+          oval(c, a + 50.4, b + 22.2, 2.6);
+          c.fill();
+          c.strokeStyle = '#12183c';
+          c.lineWidth = 4.4;
+          oval(c, a + 51, b + 32, 8.4, 8);
+          c.stroke();
+          c.strokeStyle = '#8f9cd6';
+          c.lineWidth = 1.5;
+          c.stroke();
         }
-      beam(c, [x0, y - 4], [x1, y - 4], 18, R);
+      // its top, seen a little from above
+      form(
+        c,
+        [
+          [x0 + 12, y - 20],
+          [x1 - 12, y - 20],
+          [x1 + 2, y],
+          [x0 - 2, y],
+        ],
+        vg(c, [
+          [y - 20, '#8a5f58'],
+          [y, '#cf9973'],
+        ]),
+        2,
+      );
+      beam(c, [x0 - 4, y + 5], [x1 + 4, y + 5], 13, R, { hi: '#e6b48a', body: '#a87355', lo: '#5a3a4a' });
       capLamp(c, 1246, 548, 1.2, -1, { light: 'rose' });
       for (const [x, s, h] of [
         [1312, 0.62, 'hat'],
@@ -964,82 +1029,9 @@ export function paintShop(c) {
         ['#4f9f63', 40],
         ['#e8713a', 36],
       ].forEach(([col, h], i) => box(c, 1398 + i * 14, 549 - h, 13, h, 2, [mix(col, '#ffffff', 0.3), mix(col, INK, 0.35)], 1.8));
+      c.restore();
     }
 
-    // ---- the stove that the chimney belongs to
-    {
-      const { x, y } = S;
-      box(c, x - 17, 40, 34, 420, 4, ['#6d7bb4', '#232c5c']);
-      for (const b of [130, 330]) box(c, x - 21, b, 42, 13, 4, ['#8f9cd6', '#2c3668'], 2);
-      stones(c, x - 100, x + 104, 716, 752, 34, rnd(8), ['#aab2d4', '#7079aa', '#383e70'], () => 0.3);
-      shadow(c, x, y + 8, 110, 12, 0.5);
-      for (const q of [-1, 1]) pen(c, '#12183c', 11, [x + q * 56, 690], [x + q * 64, y]);
-      form(
-        c,
-        curve(
-          [
-            [x - 72, 470],
-            [x - 78, 580],
-            [x - 68, 694],
-            [x + 68, 694],
-            [x + 78, 580],
-            [x + 72, 470],
-            [x + 40, 452],
-            [x - 40, 452],
-            [x - 72, 470],
-          ],
-          7,
-        ),
-        ['#5b69a4', '#1f2752'],
-        3,
-      );
-      box(c, x - 84, 462, 168, 14, 7, ['#8f9cd6', '#2c3668']);
-      soft(c, x, 612, 96, 82, '#ff9a4a', 0.6);
-      const g = c.createRadialGradient(x, 640, 4, x, 616, 58);
-      g.addColorStop(0, '#fff2b0');
-      g.addColorStop(0.4, '#ffb04a');
-      g.addColorStop(1, '#8e2f2a');
-      c.fillStyle = g;
-      c.beginPath();
-      c.moveTo(x - 46, 652);
-      c.lineTo(x - 46, 596);
-      c.arc(x, 596, 46, Math.PI, 0);
-      c.lineTo(x + 46, 652);
-      c.closePath();
-      c.fill();
-      c.strokeStyle = '#12183c';
-      c.lineWidth = 9;
-      c.stroke();
-      c.strokeStyle = '#8f9cd6';
-      c.lineWidth = 2;
-      c.stroke();
-      for (const a of [-20, 6, 24]) box(c, x + a - 24, 636, 42, 13, 6, ['#a5684c', '#4c2c3a'], 2);
-      mark(c, x, 512, 0.62, '#aab8ec');
-      // a kettle on it, wood beside it
-      form(
-        c,
-        curve(
-          [
-            [x - 34, 462],
-            [x - 38, 436],
-            [x - 20, 418],
-            [x + 14, 418],
-            [x + 30, 436],
-            [x + 27, 462],
-          ],
-          5,
-        ),
-        ['#ffb27a', '#a14a3a'],
-      );
-      pen(c, INK, 9, [x - 34, 446], [x - 54, 426]);
-      pen(c, '#d97a54', 5, [x - 34, 446], [x - 54, 426]);
-      c.strokeStyle = INK;
-      c.lineWidth = 5;
-      c.beginPath();
-      c.arc(x - 4, 418, 24, Math.PI, 0);
-      c.stroke();
-      soft(c, x, 770, 190, 50, '#ffa04a', 0.4);
-    }
     // shirts on a line, high up between two beams
     pen(
       c,
@@ -1118,20 +1110,51 @@ export function paintShop(c) {
       put(c, 776 - i * 4, 594 - i * 3, 1, () => card(c, 0, 0, 34, 26, ['light', 'moon', 'kraken', 'hat'][i], SKIES[i % 4]), -0.06);
     box(c, 750, 598, 48, 15, 3, ['#c99272', '#6d4a58'], 2);
 
-    // ---- a round rug before it, with a twirl
+    // ---- a rug braided from strips of old hats, a twirl in its middle
     c.save();
     c.translate(900, 878);
     c.scale(1, 0.2);
+    c.fillStyle = 'rgba(16,12,40,.5)';
+    oval(c, 5, 34, 262);
+    c.fill();
     [
-      [250, '#532f5e'],
-      [240, '#e2a36c'],
-      [218, '#a5445a'],
-      [170, '#e8c79a'],
-      [156, '#4a62a4'],
-    ].forEach(([r, col]) => {
-      c.fillStyle = col;
-      oval(c, 0, 0, r);
+      '#6b3a63',
+      '#e2a36c',
+      '#a5445a',
+      '#c25f5a',
+      '#a5445a',
+      '#e8c79a',
+      '#4a62a4',
+      '#5b78bc',
+      '#4a62a4',
+      '#3f5594',
+      '#4a62a4',
+      '#5b78bc',
+      '#4a62a4',
+      '#3f5594',
+      '#4a62a4',
+      '#5b78bc',
+    ].forEach((col, i) => {
+      const r = 250 - i * 16;
+      c.fillStyle = mix(col, INK, 0.45);
+      oval(c, 0, 0, r + 1);
       c.fill();
+      c.strokeStyle = col;
+      c.lineWidth = 12;
+      oval(c, 0, 0, r - 7);
+      c.stroke();
+      // the plaits
+      const n = Math.round(r * 0.36);
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * TAU + i,
+          d = 9 / r;
+        c.strokeStyle = k % 2 ? mix(col, '#ffffff', 0.28) : mix(col, INK, 0.38);
+        c.lineWidth = 3.4;
+        c.beginPath();
+        c.moveTo(Math.cos(a) * (r - 1.6), Math.sin(a) * (r - 1.6));
+        c.lineTo(Math.cos(a + d) * (r - 12.6), Math.sin(a + d) * (r - 12.6));
+        c.stroke();
+      }
     });
     c.strokeStyle = '#ffe3b4';
     c.lineWidth = 15;
@@ -1201,20 +1224,28 @@ function globe(c, x, y, r, what) {
   c.beginPath();
   c.arc(x, y, r * 0.8, Math.PI * 1.08, Math.PI * 1.42);
   c.stroke();
+  // a turned stand of wood with a ring of brass
+  const L = Math.max(1.2, r * 0.055),
+    t = y + r;
+  box(c, x - r * 0.86, t - r * 0.2, r * 1.72, r * 0.2, r * 0.09, ['#ffe0a0', '#a5683c'], L);
   form(
     c,
     curve(
       [
-        [x - r * 0.74, y + r * 0.76],
-        [x - r * 0.96, y + r * 1.3],
-        [x + r * 0.96, y + r * 1.3],
-        [x + r * 0.74, y + r * 0.76],
+        [x - r * 0.7, t],
+        [x - r * 0.62, t + r * 0.1],
+        [x - r * 0.9, t + r * 0.2],
+        [x + r * 0.9, t + r * 0.2],
+        [x + r * 0.62, t + r * 0.1],
+        [x + r * 0.7, t],
       ],
-      4,
+      5,
     ),
-    ['#d39a6e', '#6b4454'],
-    Math.max(1.4, r * 0.06),
+    ['#b57a58', '#4d3040'],
+    L,
   );
+  box(c, x - r * 0.98, t + r * 0.17, r * 1.96, r * 0.17, r * 0.07, ['#c98f68', '#5a3a46'], L);
+  pen(c, 'rgba(255,232,200,.7)', L * 0.8, [x - r * 0.88, t + r * 0.215], [x + r * 0.3, t + r * 0.215]);
 }
 // the old till with its bell
 function till(c, x, y, R) {
@@ -1266,7 +1297,11 @@ export function paintShopFront(c) {
     beam(c, [-40, 10], [RW + 40, 2], 58, R, Q);
     beam(c, [-26, -20], [-10, RH + 20], 80, R, Q);
     beam(c, [RW + 24, -20], [RW + 10, RH + 20], 80, R, Q);
-    // umbrellas in a barrel on the right
+    // umbrellas in a barrel, low enough to leave the stove in sight
+    c.save();
+    c.translate(1372, 916);
+    c.scale(0.84, 0.84);
+    c.translate(-1586, -900);
     [
       [-34, -0.22, '#5a3560'],
       [4, 0.03, '#2f4880'],
@@ -1289,7 +1324,8 @@ export function paintShopFront(c) {
             [mix(col, '#8f86b8', 0.35), mix(col, INK, 0.5)],
             2.6,
           );
-          pen(c, '#1d1838', 9, ...twirl(8, -206, 13, Math.PI, 0.55, 1));
+          pen(c, '#1d1838', 7, [0, -184], [0, -207], ...twirl(11, -207, 11, Math.PI, 0.56, 1).slice(1, 14));
+          pen(c, '#a3694a', 3, [0, -200], [0, -207]);
           mark(c, 0, -44, 0.42, '#b9a4c8');
         },
         r,
@@ -1325,6 +1361,7 @@ export function paintShopFront(c) {
           6,
         ),
       );
+    c.restore();
     // blankets in a basket on the left
     [
       ['plum', 84],

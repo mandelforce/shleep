@@ -5,7 +5,7 @@ import { LivingSheep } from '../sheeplife.js';
 import { Room } from './rooms.js';
 import { clamp, lerp, smooth, vert, mat, tex, prep } from './hollow.js';
 import { CLOTHS, HATBOX, sleepyHat } from './hats.js';
-import { RW, RH, SHOP, LAMPCELL, CARDCELL } from './homeplan.js';
+import { RW, RH, FIRE, SPOUT, SHOP, LAMPCELL, CARDCELL } from './homeplan.js';
 const TAU = Math.PI * 2,
   hash = (i, a) => {
     const v = Math.sin(i * 127.1 + a * 311.7) * 43758.5453;
@@ -20,6 +20,9 @@ const behindFrag = /* glsl */ `uniform sampler2D map; uniform float uY; varying 
     .replace('vUv = uv;', 'vUv = uv; vY = (modelMatrix * vec4(position, 1.)).y;');
 // snow in the glass: it lies still, swirls when somebody shakes it (uK), and sinks again
 const snowFrag = /* glsl */ `uniform float uTime, uK; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } void main(){ vec2 p = (vUv - .5) * 2.; float r = length(p), a = 0.; for (int L = 0; L < 3; L++) { float l = float(L), w = uK * (1.6 - r) * sin(uTime * (1.4 + l * .5) + l * 2.) * .7, c = cos(w), s = sin(w); vec2 q = mat2(c, -s, s, c) * p; q = q * (3.2 + l * 1.1) + vec2(sin(uTime * .5 + l) * .3, uTime * (.28 + .1 * l)); vec2 n = floor(q), f = fract(q) - .5; float k = h(n + l * 9.); a += smoothstep(.17, .06, length(f - (vec2(k, h(n.yx + l)) - .5) * .6)) * step(.62 - uK * .45, k); } a = min(a, 1.) * smoothstep(.96, .86, r) * (.55 + .45 * uK); gl_FragColor = vec4(vec3(.95, .98, 1.) * a, a); }`;
+// the fire behind the stove's glass: tongues that climb, split and vanish; hottest just above the logs
+const fireFrag = /* glsl */ `uniform float uTime; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); } void main(){ vec2 p = vec2((vUv.x - .5) * 2., vUv.y); float w = n(vec2(p.x * 2.2, p.y * 2.4 - uTime * 1.5)) - .5, x = p.x + w * .5 * p.y, t = n(vec2(x * 3.4 + 3., p.y * 1.8 - uTime * 1.9)) * .65 + n(vec2(x * 7., p.y * 3.6 - uTime * 3.1)) * .35, top = (.52 + .3 * sin(uTime * .9 + x * 2.)) * (1. - x * x * .85) + .22, v = t + (top - p.y) * 1.25 - .42, a = smoothstep(.12, .42, v) * smoothstep(0., .12, p.y) * smoothstep(1., .86, abs(p.x)) * smoothstep(1., .85, p.y); vec3 c = mix(vec3(.86, .22, .08), vec3(1., .58, .16), smoothstep(.15, .5, v)); c = mix(c, vec3(1., .9, .55), smoothstep(.5, .9, v)); gl_FragColor = vec4(c * a, a * .9); }`;
+const steamFrag = /* glsl */ `uniform float uTime; varying vec2 vUv; void main(){ float y = vUv.y, x = (vUv.x - .3 - y * .25) * 2. + sin(y * 6. - uTime * 1.3) * .22 * y, w = .06 + .3 * y, a = smoothstep(w, 0., abs(x)) * smoothstep(0., .1, y) * smoothstep(1., .25, y) * (.7 + .3 * sin(y * 11. - uTime * 2.2)) * .4; gl_FragColor = vec4(vec3(.92, .94, 1.) * a, a); }`;
 const HATK = 1.8, // a hat on its peg, in hat units
   LIT = [
     [1, 0.66, 0.26],
@@ -178,7 +181,9 @@ export class Shop extends Room {
     yield next();
     // the fire in the stove
     const S = SHOP.stove;
-    this.fire = [glow(S.x, S.y - 118, 210, 180, [1, 0.6, 0.24], 0.5, 5), glow(S.x - 30, S.y + 10, 620, 260, [1, 0.5, 0.2], 0.2, 5.1)];
+    this.fire = [glow(S.x, S.y - 140, 230, 190, [1, 0.56, 0.22], 0.34, 5), glow(S.x - 30, S.y + 10, 620, 260, [1, 0.5, 0.2], 0.2, 5.1)];
+    put(FIRE.w - 8, FIRE.h - 8, live(fireFrag), S.x + FIRE.dx, S.y + FIRE.dy - 4, 4.9);
+    put(70, 120, live(steamFrag), S.x + SPOUT.dx + 14, S.y + SPOUT.dy - 58, 5.2);
     this.moonlight = glow(SHOP.win.x + 46, SHOP.win.y - 44, 260, 260, [0.7, 0.82, 1], 0.1, 1);
     this.zt = pic(zPic());
     this.zs = [0, 1, 2].map((i) => {
@@ -313,7 +318,7 @@ export class Shop extends Room {
       m.position.x = SHOP.rack.x + (Math.sin(a) * SHOP.rack.w) / 2;
       m.material.uniforms.uL.value = 0.62 + 0.38 * c - 0.14 * Math.sin(a);
     });
-    this.fire[0].userData.a = 0.5 + 0.1 * Math.sin(t * 9) * Math.sin(t * 3.7);
+    this.fire[0].userData.a = 0.34 + 0.1 * Math.sin(t * 9) * Math.sin(t * 3.7);
     this.shopkeeper(t, dt);
     if (this.till >= 0 && (this.till += dt / 2.4) > 1) this.till = -1;
     this.zs.forEach((m, i) => {

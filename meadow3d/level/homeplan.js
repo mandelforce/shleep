@@ -118,13 +118,16 @@ export const SHOP = {
     [186, 180, 0],
     [676, 186, 3],
     [1122, 186, 1],
-    [1500, 170, 2],
+    [1478, 170, 2],
   ],
   globe: [1112, 548, 37],
   till: [716, 592],
-  board: { x: 1330, y: 306, w: 250, h: 196 },
+  board: { x: 1306, y: 306, w: 250, h: 196 },
   rack: { x: 1216, y: 850, h: 300, w: 84 },
-  stove: { x: 1566, y: 742 },
+  stove: { x: 1548, y: 742 },
 };
 export const LAMPCELL = { w: 150, h: 190, n: 4 }; // one lamp in the picture x:shop2; its chain is fixed at the middle of the upper edge
 export const CARDCELL = { w: 112, h: 230, n: 4 }; // one side of the postcard rack in x:shop3
+// the glass of its stove, the middle as seen from the stove's place on the hearth; and the kettle's spout
+export const FIRE = { dx: 0, dy: -146, w: 96, h: 78 };
+export const SPOUT = { dx: 85, dy: -298 };

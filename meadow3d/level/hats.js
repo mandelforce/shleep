@@ -20,7 +20,64 @@ export const twirl = (x, y, r, a0, turns, dir = 1) =>
     return [x + Math.cos(a) * q, y + Math.sin(a) * q];
   });
 const trace = (c, P) => P.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p)));
-const TIP = [...curve([[-9.5, -77], KNOT, [2, -90.5]], 6), ...twirl(8.5, -83.5, 8.6, -2.05, 1.35, 1)];
+// the whole cap in one line: up the left side, over into the twirl, back along its inner side and down the right side
+const BRIM = Array.from({ length: 13 }, (_, i) => [Math.cos((Math.PI * i) / 12) * 15.8, -45 + Math.sin((Math.PI * i) / 12) * 4.4]);
+const CURL = Array.from({ length: 81 }, (_, i) => {
+    const t = i / 80,
+      a = -2.05 + t * 1.36 * TAU,
+      r = 8.6 * (1 - 0.72 * Math.pow(t, 0.85)),
+      w = 4.1 - 3.1 * Math.pow(t, 0.8);
+    return [8.5 + Math.cos(a) * r, -83.5 + Math.sin(a) * r, Math.cos(a) * w, Math.sin(a) * w];
+  }),
+  LEFT = curve(
+    [
+      [-15.5, -45],
+      [-18, -56],
+      [-16.4, -68],
+      [-11.2, -80],
+      [-5, -88.6],
+      ...[2, 8].map((k) => [CURL[k][0] + CURL[k][2], CURL[k][1] + CURL[k][3]]),
+    ],
+    9,
+  ),
+  RIGHT = curve(
+    [CURL[0].slice(0, 2).map((v, k) => v - CURL[0][k + 2]), [3.2, -81.5], [3, -73.5], [5.4, -64.5], [9.6, -55.5], [16, -46]],
+    9,
+  ),
+  CAP = [
+    ...LEFT,
+    ...CURL.slice(8).map(([x, y, a, b]) => [x + a, y + b]),
+    ...CURL.map(([x, y, a, b]) => [x - a, y - b]).reverse(),
+    ...RIGHT,
+    ...BRIM,
+  ];
+// the two seams run up into the neck of the twirl
+const SEAMS = [
+  curve(
+    [
+      [-7, -41.5],
+      [-10.6, -54],
+      [-10.6, -67],
+      [-6.6, -78],
+      [0.4, -88.6],
+    ],
+    9,
+  ),
+  curve(
+    [
+      [10, -42],
+      [3.6, -55],
+      [-0.6, -67],
+      [-0.4, -78],
+      [3, -87.6],
+    ],
+    9,
+  ),
+];
+const CUFF = Array.from({ length: 31 }, (_, i) => {
+  const a = Math.PI * (1 - i / 30);
+  return [Math.cos(a) * 15.6, -45 + Math.sin(a) * 4.4];
+});
 // a line that grows thinner toward its end
 const taper = (c, P, w0, w1, col) => {
   c.strokeStyle = col;
@@ -50,72 +107,83 @@ export function sleepyHat(c, name = 'ember', { cuff = true } = {}) {
   c.save();
   c.translate(0, 45);
   c.lineJoin = c.lineCap = 'round';
-  const outer = [...RIBS[0], ...[...RIBS[3]].reverse()];
-  taper(c, TIP, 9.4, 3.6, thread);
-  c.strokeStyle = thread;
-  c.lineWidth = 2.4;
-  c.beginPath();
-  trace(c, outer);
-  c.closePath();
-  c.stroke();
-  [0, 2, 1].forEach((i) => {
-    const g = c.createLinearGradient(-14 + i * 5, -72, 4 + i * 9, -46);
-    g.addColorStop(0, i === 2 ? mid : hi);
-    g.addColorStop(0.55, i === 2 ? low : mid);
-    g.addColorStop(1, i === 0 ? mid : low);
-    c.fillStyle = g;
-    c.beginPath();
-    trace(c, [...RIBS[i], ...[...RIBS[i + 1]].reverse()]);
-    c.closePath();
-    c.fill();
-  });
-  taper(c, TIP, 7.4, 2.2, mid);
-  taper(
-    c,
-    TIP.map(([x, y]) => [x - 0.7, y - 0.9]),
-    2.6,
-    0.7,
-    hi,
-  );
-  // the seams, sewn with big stitches
-  c.strokeStyle = thread;
-  for (const P of [RIBS[1], RIBS[2]]) {
-    c.lineWidth = 0.55;
+  const line = (P, w, col) => {
+    c.strokeStyle = col;
+    c.lineWidth = w;
     c.beginPath();
     trace(c, P);
     c.stroke();
-    c.lineWidth = 0.8;
-    for (let k = 2; k < P.length - 5; k += 3) {
-      c.beginPath();
-      c.moveTo(P[k][0] - 1.7, P[k][1] + 0.5);
-      c.lineTo(P[k][0] + 1.7, P[k][1] - 0.6);
-      c.stroke();
+  };
+  const cap = () => {
+    c.beginPath();
+    trace(c, CAP);
+    c.closePath();
+  };
+  cap();
+  c.strokeStyle = thread;
+  c.lineWidth = 2.4;
+  c.stroke();
+  let g = c.createLinearGradient(-17, -78, 8, -50);
+  g.addColorStop(0, hi);
+  g.addColorStop(0.75, mid);
+  c.fillStyle = g;
+  cap();
+  c.fill();
+  c.save();
+  c.clip();
+  // the side away from the light: its shade thins out toward the twirl
+  g = c.createLinearGradient(0, -86, 0, -56);
+  g.addColorStop(0, low + '00');
+  g.addColorStop(1, low);
+  c.fillStyle = g;
+  c.beginPath();
+  trace(c, [...SEAMS[1], ...RIGHT]);
+  c.closePath();
+  c.fill();
+  // light along the outer side, from the cap on into the twirl
+  taper(
+    c,
+    [...LEFT.slice(1).map(([x, y]) => [x + 2.6, y + 1.8]), ...CURL.slice(4).map(([x, y, a, b]) => [x + a * 0.35, y + b * 0.35])],
+    2.7,
+    0.6,
+    hi,
+  );
+  c.restore();
+  // where the twirl lies on itself
+  taper(
+    c,
+    CURL.slice(54).map(([x, y, a, b]) => [x + a, y + b]),
+    0.4,
+    1.1,
+    thread,
+  );
+  // the seams, sewn with big stitches
+  for (const P of SEAMS) {
+    taper(c, P, 0.8, 0.15, thread);
+    for (let k = 3; k < P.length - 8; k += 4) {
+      const f = 1 - (0.5 * k) / P.length;
+      line(
+        [
+          [P[k][0] - 1.8 * f, P[k][1] + 0.6 * f],
+          [P[k][0] + 1.8 * f, P[k][1] - 0.6 * f],
+        ],
+        0.8,
+        thread,
+      );
     }
   }
-  // the cuff, a wave sewn on it
+  // the cuff, soft and round, a wave sewn on it
   if (cuff) {
-    const arc = (d, w = 17.4) =>
-      Array.from({ length: 21 }, (_, i) => {
-        const a = Math.PI * (1 - i / 20);
-        return [Math.cos(a) * w, -47 + d + Math.sin(a) * 4.4];
-      });
-    c.fillStyle = band;
-    c.strokeStyle = thread;
-    c.lineWidth = 1.2;
-    c.beginPath();
-    trace(c, [...arc(-1.5), ...arc(6, 16.6).reverse()]);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    c.strokeStyle = mid;
-    c.lineWidth = 0.9;
-    c.beginPath();
-    for (let i = 0; i <= 60; i++) {
-      const t = i / 60,
-        a = Math.PI * (1 - t);
-      c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 15.6, -44.7 + 1.5 * Math.sin(t * TAU * 7) + Math.sin(a) * 4.4);
-    }
-    c.stroke();
+    line(CUFF, 9.6, thread);
+    line(CUFF, 7.3, band);
+    line(
+      Array.from({ length: 61 }, (_, i) => {
+        const a = Math.PI * (1 - i / 60);
+        return [Math.cos(a) * 15.2, -45 + 1.5 * Math.sin((i / 60) * TAU * 7) + Math.sin(a) * 4.4];
+      }),
+      0.9,
+      mid,
+    );
   }
   c.restore();
 }
@@ -124,17 +192,16 @@ export function hatMark(c, col, seam) {
   c.save();
   c.translate(0, 45);
   c.lineJoin = c.lineCap = 'round';
-  taper(c, TIP, 6.4, 1.8, col);
   c.fillStyle = col;
   c.beginPath();
-  trace(c, [...RIBS[0], ...[...RIBS[3]].reverse()]);
+  trace(c, CAP);
   c.closePath();
   c.fill();
   c.strokeStyle = col;
   // the cuff, a little apart from the cap
-  c.lineWidth = 6.6;
+  c.lineWidth = 5.6;
   c.beginPath();
-  c.ellipse(0, -41.4, 15.4, 4.4, 0, 0.12, Math.PI - 0.12);
+  c.ellipse(0, -39.9, 15.4, 4.4, 0, 0.12, Math.PI - 0.12);
   c.stroke();
   // cap and cuff are parted by a thin line, two patches are sewn on
   if (seam) {
