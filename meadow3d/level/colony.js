@@ -4,6 +4,7 @@
 import { rnd, lerp, clamp, smooth, mix, poly, N1, softly } from './wilds.js';
 import { warm } from './night.js';
 import { footGrass, leafMass } from './props.js';
+import { stone } from './cleft.js';
 
 const TAU = Math.PI * 2,
   GRASS = ['#5cb23a', '#2f8a44', '#3f9a40', '#9fd83c'];
@@ -205,6 +206,130 @@ export function colony(
       footGrass(c, a, b, 6, 8, 2, R, GRASS);
       c.restore();
     }
+}
+// little flowers of five petals in loose groups of one colour
+function blossoms(c, D, w, R) {
+  const col = [
+      ['#f4f8ff', '#ffe08a'],
+      ['#c9b8ff', '#fff2c0'],
+      ['#ffd3e4', '#ffe9a8'],
+    ][Math.floor(R() * 3)],
+    r = clamp(0.9 + w * 0.011, 1.2, 2.7),
+    n = clamp(w * 0.13, 3, 24);
+  for (let i = 0; i < n; i++) {
+    const [a, b, q] = D[Math.floor(R() * R() * D.length)],
+      x = a + (R() - 0.5) * q * 1.6,
+      y = b - R() * q * 0.8,
+      s = r * (0.7 + 0.5 * R()),
+      t = R() * TAU;
+    dots(
+      c,
+      Array.from({ length: 5 }, (_, k) => [x + Math.cos(t + k * 1.257) * s, y + Math.sin(t + k * 1.257) * s * 0.8, s * 0.62]),
+      col[0],
+    );
+    dots(c, [[x, y, s * 0.42]], col[1]);
+  }
+}
+// a stone that has lain in the grass for long: worn, cracked, dark toward the foot, moss on its back
+function old(c, x, y, w, h, R, tone) {
+  softly(c, [x - w * 0.7, y - h * 1.2, x + w * 0.7, y + h * 0.3], 0.35, (q) => {
+    warm(() => {
+      stone(q, x, y, w, h, R);
+      q.globalCompositeOperation = 'source-atop';
+      const g = q.createLinearGradient(0, y - h, 0, y + h * 0.1);
+      g.addColorStop(0, 'rgba(38,66,128,.12)');
+      g.addColorStop(0.55, 'rgba(24,60,104,.42)');
+      g.addColorStop(1, 'rgba(6,48,66,.86)');
+      q.fillStyle = g;
+      q.fillRect(x - w, y - h * 1.4, w * 2, h * 2);
+      // layers and cracks
+      q.lineCap = 'round';
+      for (let i = 0; i < 4 + w * 0.05; i++) {
+        const a = x + (R() - 0.5) * w * 0.9,
+          b = y - h * R() * 0.8,
+          l = w * (0.08 + 0.2 * R());
+        q.strokeStyle = R() < 0.6 ? 'rgba(16,34,88,.4)' : 'rgba(206,222,252,.3)';
+        q.lineWidth = 0.6 + w * 0.006 * (0.5 + R());
+        q.beginPath();
+        q.moveTo(a, b);
+        q.lineTo(a + l * 0.5, b + l * (0.1 + 0.2 * R()));
+        q.lineTo(a + l, b + l * (0.2 * R() - 0.05));
+        q.stroke();
+      }
+      for (let i = 0; i < 14 + w * 0.7; i++) {
+        q.fillStyle = R() < 0.5 ? 'rgba(20,42,100,.3)' : 'rgba(196,214,248,.28)';
+        q.beginPath();
+        q.arc(x + (R() - 0.5) * w, y - h * R(), 0.4 + R() * (0.5 + w * 0.006), 0, TAU);
+        q.fill();
+      }
+    });
+  });
+  if (w < 16) return;
+  const D = [],
+    side = R() < 0.5 ? -0.12 : 0.12;
+  for (let i = 0; i < 9; i++) {
+    const u = i / 8 - 0.5;
+    D.push([
+      x + (side + u * 0.62) * w,
+      y - h * (0.97 - 1.1 * (u + side * 0.6) ** 2) + R() * h * 0.05,
+      w * (0.075 - 0.09 * Math.abs(u)) * (0.8 + 0.5 * R()),
+    ]);
+    if (R() < 0.45) D.push([D[D.length - 1][0] + R() * 3, D[D.length - 1][1] + w * 0.07, w * 0.035]);
+  }
+  leaves(c, D, R, clamp(w * 0.045, 2, 4), tone, 0);
+}
+// what stands on the ground at the mountain's foot, in the place of one thing [x, foot y, width, height]: a leafy shrub, a few broken
+// stones with plants between them, or a low cushion in flower. Every one is grown from its own place
+export function knoll(c, [x, y, w, h]) {
+  const R = rnd(Math.round(x * 13 + y * 7)),
+    kind = R(),
+    small = w < 34,
+    // round heads side by side along the foot, higher toward (x + at * w)
+    heads = (at, wide, high, n) => {
+      const D = [];
+      for (let i = 0; i < n; i++) {
+        const u = n > 1 ? i / (n - 1) - 0.5 : 0,
+          r = high * (0.3 + 0.1 * R()) * (1 - 0.7 * Math.abs(u)),
+          top = high * (1 - 1.5 * Math.abs(u)) * (0.75 + 0.3 * R());
+        for (let b = r * 0.45; b < Math.max(r * 0.5, top - r * 0.6); b += r * 0.75)
+          D.push([x + (at + u * wide) * w * (1 - 0.3 * (b / high)) + (R() - 0.5) * r * 0.6, y - b, r * (1 - 0.3 * (b / high))]);
+      }
+      return D.sort((a, b) => a[1] - b[1]);
+    },
+    size = clamp(2 + w * 0.032, 2.4, 6.5),
+    tone = 0.12 + 0.2 * R(),
+    grass = (n) => footGrass(c, x, y + 4, w * 0.95, clamp(h * 0.3, 5, 24), n, R, GRASS);
+  // the shade it stands in
+  softly(c, [x - w * 0.8, y - h * 0.3, x + w * 0.8, y + h * 0.4], 2 + h * 0.06, (q) => {
+    q.fillStyle = 'rgba(2,20,44,.5)';
+    q.beginPath();
+    q.ellipse(x + w * 0.05, y + h * 0.04, w * 0.52, h * 0.14 + 1, 0, 0, TAU);
+    q.fill();
+  });
+  if (kind < 0.42) {
+    // a shrub, its highest place off the middle, a lesser one leaning on it
+    const q = R() < 0.5 ? -1 : 1;
+    leaves(c, heads(q * 0.1, 0.72, h * 1.25, small ? 3 : 6), R, size, tone, 0);
+    if (R() < 0.4) blossoms(c, heads(q * 0.1, 0.6, h * 1.1, 6), w, R);
+    if (!small) leaves(c, heads(-q * 0.3, 0.5, h * 0.7, 4), R, size * 0.9, tone * 0.6, 0);
+    grass(Math.round(5 + w * 0.1));
+  } else if (kind < 0.76) {
+    const q = R() < 0.5 ? -1 : 1,
+      n = small ? 1 : 2 + Math.floor(R() * 2);
+    if (!small) leaves(c, heads(q * 0.26, 0.5, h * 0.95, 4), R, size, tone, 0);
+    for (let i = 0; i < n; i++) {
+      const a = [0.46, 0.3, 0.2][i] * w * (0.9 + 0.2 * R());
+      old(c, x + [-0.12, 0.22, -0.4][i] * q * w, y + i * h * 0.05, a, a * (0.56 + 0.2 * R()), R, tone);
+    }
+    // moss in the joints and along the foot
+    leaves(c, heads(-q * 0.2, 0.75, h * 0.24, small ? 3 : 7), R, size * 0.75, tone * 0.5, 0);
+    if (!small) blossoms(c, heads(-q * 0.2, 0.75, h * 0.24, 7), w, R);
+    grass(Math.round(4 + w * 0.09));
+  } else {
+    leaves(c, heads(0, 0.95, h * 0.55, small ? 3 : 8), R, size * 0.85, tone * 0.5, 0);
+    blossoms(c, heads(0, 0.85, h * 0.5, small ? 3 : 8), w, R);
+    grass(Math.round(6 + w * 0.14));
+  }
 }
 // growth along a line of points, as thick as thick(i) says
 export function fringe(c, L, thick, seed, { size = 6, hang = 0.4, tone = 0.12, high = 10 } = {}) {

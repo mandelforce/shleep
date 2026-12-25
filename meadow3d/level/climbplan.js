@@ -15,30 +15,30 @@ export const LEGS = [
     ['F', 9700, 650],
     ['F', 9800, 606],
     ['F', 9860, 598],
-    ['S', 10008, 488],
-    ['F', 10134, 480],
-    ['S', 10240, 398],
-    ['F', 10330, 394],
+    ['S', 10000, 500],
+    ['F', 10160, 490],
+    ['S', 10296, 402],
+    ['F', 10380, 392],
   ],
   [
-    ['S', 10206, 300],
-    ['T', 9970, 290],
-    ['S', 9808, 168],
-    ['F', 9690, 162],
-    ['T', 9500, 152],
-    ['S', 9350, 40],
-    ['F', 9236, 34],
-    ['S', 9086, -80],
+    ['S', 10240, 288],
+    ['T', 10070, 279],
+    ['S', 9915, 170],
+    ['F', 9700, 158],
+    ['T', 9530, 151],
+    ['S', 9365, 42],
+    ['F', 9245, 32],
+    ['S', 9084, -78],
     ['F', 9056, -82],
     ['B', 8824, -92],
     ['F', 8780, -94],
-    ['S', 8620, -216],
-    ['F', 8440, -226],
+    ['S', 8620, -204],
+    ['F', 8440, -222],
   ],
   [
-    ['S', 8576, -330],
-    ['F', 8690, -336],
-    ['S', 8842, -452],
+    ['S', 8574, -326],
+    ['F', 8724, -336],
+    ['S', 8870, -453],
     ['F', 8890, -455],
     ['B', 9110, -465],
     ['F', 9172, -468],
@@ -125,7 +125,7 @@ export const ROUTE = (() => {
       const a = raw[Math.max(0, i - 1)],
         b = raw[j - 1],
         [ax, ay, bx, by] = [a.x, a.y, b.x, b.y];
-      for (let k = i; k < j; k++) raw[k].y += (ay + ((by - ay) * (raw[k].x - ax)) / (bx - ax) - raw[k].y) * 0.24;
+      for (let k = i; k < j; k++) raw[k].y += (ay + ((by - ay) * (raw[k].x - ax)) / (bx - ax) - raw[k].y) * (raw[k].y > -600 ? 0.1 : 0.24);
     }
     i = Math.max(j, i + 1);
   }
@@ -190,9 +190,10 @@ export const ROUTE = (() => {
 // the bends where one leg passes into the next
 export const TURNS = ROUTE.filter((p) => p.turn);
 export const WALKED = ROUTE.filter((p, i) => i % 3 === 0 || i === ROUTE.length - 1).map((p) => [p.x, p.y]),
-  // a level place on the way near this height
-  nearest = (y) => {
-    const p = ROUTE.filter((q) => q.kind === 'F').reduce((m, q) => (Math.abs(q.y - y) < Math.abs(m.y - y) ? q : m));
+  // the place on the way nearest to this one where a sheep can lie: on a walk or on planks
+  nearest = (x, y) => {
+    const far = (q) => Math.hypot(q.x - x, q.y - y),
+      p = ROUTE.filter((q) => q.kind === 'F' || q.kind === 'T').reduce((m, q) => (far(q) < far(m) ? q : m));
     return [p.x, p.y];
   };
 export const wide = (y) => 1 - 0.3 * Math.max(0, Math.min(1, (300 - y) / 2700)); // the way grows narrower the higher it gets
@@ -261,11 +262,11 @@ const outside = (y) => {
   };
 export const POSTS = [
     [9530, 646],
-    outside(394),
-    behind(9750, 162),
-    behind(9290, 34),
-    outside(-226),
-    behind(8640, -336),
+    outside(392),
+    behind(9730, 158),
+    behind(9290, 36),
+    outside(-222),
+    behind(8716, -336),
     behind(9510, -846),
     outside(-1170),
     outside(-1424),
@@ -283,11 +284,11 @@ export const HUT_BOX = [9690, -1000, 330, 290],
 export const HUT = { x: 9852, y: -782, s: 1.24 },
   BELL = { x: 8690, y: -2422, s: 0.85 },
   TERRACE = { x: 8708, y: -2417, rx: 100, ry: 13 }; // the level ground the stairs end on
-// sheep that rest beside the way [height on the way, size, looks to]
+// sheep that rest on the way, each a little off the nearest lamp [x, y, size, looks to]
 export const RESTING = [
-  [484, 120, 1],
-  [37, 112, -1],
-  [-333, 104, 1],
-  [-1421, 98, -1],
-  [-2010, 94, 1],
+  [10082, 494, 120, 1],
+  [9846, 166, 112, -1],
+  [8606, -330, 104, 1],
+  [9050, -1275, 98, -1],
+  [9003, -1992, 94, 1],
 ];

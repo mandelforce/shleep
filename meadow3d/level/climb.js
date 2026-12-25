@@ -244,8 +244,8 @@ export class Climb {
       calm: true,
       nap: false,
     });
-    for (const [i, [yy, size, face]] of RESTING.entries()) {
-      const [x, y] = nearest(yy);
+    for (const [i, [x0, y0, size, face]] of RESTING.entries()) {
+      const [x, y] = nearest(x0, y0);
       L.living.push(L.sheep({ x, y: y + 6, size, seed: 61 + i, face, look: [1, 8, 3, 1, 8][i], up: 1, leap: 0.2, px, calm }));
     }
     // the hut: someone is awake

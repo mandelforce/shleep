@@ -1,10 +1,10 @@
 // The whole mountain, a night cap whose tip droops toward the moon, more than three screens high, with the way up (baking only: layer
 // "peak"). It stands behind the wood and the hill of the main layer and carries the ground on to the right end of the level.
-import { mk, rnd, lerp, clamp, smooth, mix, vg, hg, poly, N1, curve, fern, boulder, soften } from './wilds.js';
+import { mk, rnd, lerp, clamp, smooth, mix, vg, hg, poly, N1, curve, fern, soften } from './wilds.js';
 import { vine, cragItems } from './crag.js';
 import { rockBody } from './peak.js';
 import { ledge, struts, offRock } from './ledge.js';
-import { colony, crevice, fringe, outcrop } from './colony.js';
+import { colony, crevice, fringe, knoll, outcrop } from './colony.js';
 import { capLamp } from './caplamp.js';
 import { warm } from './night.js';
 import { clumps } from './wilds.js';
@@ -428,7 +428,7 @@ export function paintHighMountain(c, [X0, X1]) {
       // the mouth of the way stays open
       if (Math.abs(x - 9812) < 118) continue;
       if (Q() < 0.62) bushy(c, x, y, 26 + Q() * 34, 0.35, sd, Q() < 0.3 ? 1 : 0);
-      else boulder(c, [x, y + 6, 46 + Q() * 60, 30 + Q() * 26]);
+      else knoll(c, [x, y + 6, 46 + Q() * 60, 30 + Q() * 26]);
     }
     // haze over the foot of the rock; it comes in gently from the left
     for (let x = 8980; x < 11680; x += x < 9280 ? 10 : 2400) {
@@ -450,7 +450,7 @@ export function paintHighMountain(c, [X0, X1]) {
       f = S() < 0.68,
       d = nearTrail(x, y);
     if (d < 60 + w * 0.6 || (y < 800 && x < 9420)) continue;
-    it.push([y, () => (f ? boulder(c, [x, y, w, w * 0.55]) : fern(c, x, y, w * 0.8, rnd(i), 0.2))]);
+    it.push([y, () => (f ? knoll(c, [x, y, w, w * 0.55]) : fern(c, x, y, w * 0.8, rnd(i), 0.2))]);
   }
   for (let i = 0; i < 420; i++) {
     const x = 9190 + S() * 2300,
@@ -485,8 +485,8 @@ export function paintHighMountain(c, [X0, X1]) {
     capLamp(c, x, y, LAMP.s, i % 2 ? 1 : -1); // the top one nods to the right, away from the bell
   }
   // soft shade under the sheep that rest here
-  for (const [y0, w] of RESTING) {
-    const [x, y] = nearest(y0);
+  for (const [x0, y0, w] of RESTING) {
+    const [x, y] = nearest(x0, y0);
     c.save();
     c.translate(x, y + 5);
     c.scale(w * 0.44, w * 0.075);

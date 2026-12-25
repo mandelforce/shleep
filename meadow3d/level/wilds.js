@@ -10,6 +10,7 @@ import { NOISE_GLSL } from './shaders.js';
 import { bushy, lighthouse, footGrass } from './props.js';
 import { bigTree, TREES } from './bigtree.js';
 import { paintCrag, cragItems } from './crag.js';
+import { knoll } from './colony.js';
 import { FALLS, RUN_FALLS, HILL_LINE, hillWidth, hillStones, hillWater, hillMask, paintHill, FOOT, hillPath } from './cascade.js';
 import { clamp, lerp, smooth } from './util.js';
 export { clamp, lerp, smooth };
@@ -1754,7 +1755,8 @@ export function paintWood(c, part, view, G) {
   const items = [];
   for (const t of TREES)
     if (seen(t.x, 620)) items.push([t.foot, () => bigTree(c, { ...t, haze: clamp((745 - t.foot) / 105, 0, 0.78), fog: '#2b7a96' }, mask)]);
-  for (const b of BOULDERS) if (b[1] > FOOT && seen(b[0], b[2])) items.push([b[1], () => boulder(c, b, mask)]);
+  for (const b of BOULDERS)
+    if (b[1] > FOOT && seen(b[0], b[2])) items.push([b[1], () => (b[0] > 7800 && !mask ? knoll(c, b) : boulder(c, b, mask))]);
   if (v1 > 4900 && v0 < 6900) items.push(...gladeItems(c, seen, floor, px));
   if (v1 > 8200) items.push(...cragItems(c, seen));
   if (!mask) {

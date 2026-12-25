@@ -1,8 +1,9 @@
 // The end of the level on the right: a mountain of rock and grass standing in the forest. A waterfall comes down its face, and
 // behind the water there is a cave (cave.js is its inside, fall.js the living water). World units.
-import { mk, rnd, lerp, smooth, mix, rgba, vg, poly, N1, N2, curve, onLayer, fern, boulder } from './wilds.js';
+import { mk, rnd, lerp, smooth, mix, rgba, vg, poly, N1, N2, curve, onLayer, fern } from './wilds.js';
 import { footGrass } from './props.js';
 import { cleft, rim } from './cleft.js';
+import { knoll } from './colony.js';
 import { FALL2 } from './cascade.js';
 import { clamp } from './util.js';
 const TAU = 6.2832;
@@ -301,7 +302,7 @@ export function paintCrag(c, view, px) {
         [FALL2.x - 44, FALL2.lip + 14, 34, 24],
         [FALL2.x + 45, FALL2.lip + 15, 38, 26],
       ])
-        boulder(k, b);
+        knoll(k, b);
     },
     (k) => {
       k.fillStyle = vg(k, [
@@ -418,7 +419,7 @@ export function cragItems(c, seen0, right = false) {
   const seen = (x, w) => x + w * 0.55 > 9190 === right && seen0(x, w);
   const L = [],
     add = (b) => {
-      if (seen(b[0], b[2])) L.push([b[1], () => boulder(c, b)]);
+      if (seen(b[0], b[2])) L.push([b[1], () => knoll(c, b)]);
     },
     R = rnd(9191);
   for (const b of [
