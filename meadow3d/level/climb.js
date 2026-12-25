@@ -30,10 +30,10 @@ const pointAt = (s) => {
     }
   return [x, y, a.dir];
 };
-// where it lands on each flight of stairs: on every step [x, y, s]
+// where it lands on each flight of stairs: on every second step or so [x, y, s]
 const HOPS = STAIRS.map(({ at, dir }) => {
   const n = at.length - 1,
-    m = n;
+    m = Math.max(1, Math.round(n / 2));
   return Array.from({ length: m + 1 }, (_, j) => {
     const k = Math.round((j * n) / m),
       p = at[k];
@@ -51,7 +51,7 @@ const hopAt = (s) => {
     f = (s - a[2]) / (b[2] - a[2]),
     u = clamp((f - 0.2) / 0.66), // it gathers itself, flies, lands
     air = 4 * u * (1 - u);
-  return { x: lerp(a[0], b[0], u), y: lerp(a[1], b[1], u), lift: air * 15, f, u };
+  return { x: lerp(a[0], b[0], u), y: lerp(a[1], b[1], u), lift: air * 17, f, u };
 };
 // smoke out of the hut's chimney: round puffs leave it one after the other, melt into each other, grow, lean with the wind and thin out
 const PLUME = [250, 360, 0.2]; // width, height, where in the width the chimney stands

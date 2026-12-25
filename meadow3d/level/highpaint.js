@@ -171,7 +171,7 @@ function growth(c) {
     // a vine now and then, where it doesn't hang over the next turn of the way
     const over = P0.some(([a, b]) => Math.abs(a - x) < 26 && b > y + 24 && b < y + 150);
     if (R() < 0.13 && !over) vine(c, x, y + 21 * H(y), 40 + R() * 50, R);
-    if (R() < 0.1) drift(c, x, y + 17 * H(y), 34, 4, 9, 1.9, R);
+    if (R() < 0.1) drift(c, x, y + 23 * H(y), 34, 4, 9, 1.9, R);
   }
 }
 // turf hanging over its edge, from the left end to u (-1 .. 1)

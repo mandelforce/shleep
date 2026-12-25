@@ -389,8 +389,8 @@ function stairs(c, { at, dir, h }) {
   poly(c, [...mid.map(({ x, y }) => [x + 10 * dir * h, y - 16 * h]), ...mid.map(({ x, y }) => [x, y + 14 * h]).reverse()]);
   c.fill();
   for (let i = at.length - 1; i > 0; i--) {
-    const w = (92 + 22 * R()) * h + Math.abs(at[i].x - at[i - 1].x) * 0.3;
-    slab(c, (at[i].x + at[i - 1].x) / 2 + (R() - 0.35) * 9 * dir * h, at[i].y, w, at[i - 1].y - at[i].y, h, R, 34 + 30 * R());
+    const w = (68 + 16 * R()) * h + Math.abs(at[i].x - at[i - 1].x) * 0.3;
+    slab(c, (at[i].x + at[i - 1].x) / 2 + (R() - 0.35) * 9 * dir * h, at[i].y, w, at[i - 1].y - at[i].y, h * 0.82, R, 38 + 32 * R());
   }
 }
 // the rock in front of the way: chiselled planes that rise a little over its edge and pass into the mountain further down
@@ -449,14 +449,14 @@ function flats(c, leg) {
     for (let k = cuts.length - 1; k > 0; k--) {
       const a = run[cuts[k - 1]],
         b = run[cuts[k]];
-      slab(c, (a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(b.x - a.x) + 20 * a.h, 14 * a.h, a.h, R, 30 + 22 * R());
+      slab(c, (a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(b.x - a.x) + 20 * a.h, 12 * a.h, a.h * 0.86, R, 34 + 22 * R());
     }
   }
 }
 // the ground of a bend, wide enough to turn round on
 const bend = (c, t) => {
   const h = wide(t.y);
-  slab(c, t.x + t.dir * 16 * h, t.y, 96 * h, 16 * h, h, rnd(Math.round(t.y * -7)), 44);
+  slab(c, t.x + t.dir * 16 * h, t.y, 84 * h, 13 * h, h * 0.86, rnd(Math.round(t.y * -7)), 44);
 };
 function ground(c) {
   // the legs from the top down: where two of them meet, the lower one lies in front
@@ -675,20 +675,10 @@ function turf(c) {
   runs((q) => q.kind === 'F' && !q.bend).forEach((run, k) =>
     fringe(
       c,
-      run.map((q) => kerb(q)),
+      run.map((q) => [kerb(q)[0], kerb(q)[1] + 8 * q.h]),
       (i) => smooth(0.5, 0.86, N1(run[i].s / 70 + 300)),
       k + 20,
-      { size: 5.4, hang: 0.7, high: 7 },
-    ),
-  );
-  // moss in the corner between the wall and the way
-  runs((q) => q.kind === 'F' && !q.bend).forEach((run, k) =>
-    fringe(
-      c,
-      run.map((q) => inner(q, 13)),
-      (i) => 0.6 * smooth(0.5, 0.84, N1(run[i].s / 70 + 520)),
-      k + 40,
-      { size: 3.6, hang: 0, high: 9 },
+      { size: 5.4, hang: 0.7, high: 3 },
     ),
   );
 }

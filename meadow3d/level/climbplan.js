@@ -50,17 +50,17 @@ export const LEGS = [
   [
     ['S', 9540, -856],
     ['F', 9440, -862],
-    ['S', 9270, -994],
-    ['F', 9240, -996],
+    ['S', 9284, -986],
+    ['F', 9222, -991],
     ['S', 9140, -1076],
     ['T', 8950, -1086],
     ['S', 8850, -1166],
     ['F', 8790, -1170],
   ],
   [
-    ['S', 8930, -1282],
-    ['T', 9110, -1292],
-    ['S', 9270, -1418],
+    ['S', 8955, -1270],
+    ['T', 9120, -1278],
+    ['S', 9270, -1414],
     ['F', 9392, -1424],
   ],
   [
@@ -69,27 +69,27 @@ export const LEGS = [
     ['S', 9040, -1632],
     ['T', 8920, -1639],
     ['S', 8868, -1682],
-    ['F', 8836, -1684],
+    ['F', 8812, -1684],
   ],
   [
-    ['S', 8970, -1804],
-    ['T', 9090, -1811],
-    ['S', 9166, -1879],
-    ['F', 9200, -1881],
+    ['S', 8990, -1790],
+    ['T', 9110, -1797],
+    ['S', 9190, -1876],
+    ['F', 9240, -1881],
   ],
   [
-    ['S', 9062, -2008],
-    ['F', 8976, -2013],
-    ['S', 8890, -2092],
-    ['F', 8858, -2094],
+    ['S', 9095, -1976],
+    ['F', 8995, -1982],
+    ['S', 8852, -2090],
+    ['F', 8823, -2094],
   ],
   [
-    ['S', 8974, -2204],
-    ['F', 9000, -2206],
+    ['S', 8990, -2222],
+    ['F', 9016, -2225],
   ],
   [
-    ['S', 8905, -2298],
-    ['F', 8876, -2300],
+    ['S', 8918, -2302],
+    ['F', 8868, -2307],
     ['S', 8766, -2409],
     ['F', 8756, -2415], // on the terrace, beside the bell
   ],
@@ -116,6 +116,19 @@ export const ROUTE = (() => {
     for (let i = raw.length ? 1 : 0; i <= n; i++)
       raw.push({ kind, x: x0 + ((x1 - x0) * i) / n, y: y0 + ((y1 - y0) * i) / n, corner: end && i === n });
   }
+  // the walks take over some of the height, so that the flights between them are lower and less steep
+  for (let i = 0; i < raw.length;) {
+    const on = (p) => 'FS'.includes(p.kind) && p.y <= 600;
+    let j = i;
+    while (j < raw.length && on(raw[j]) && !(j > i && raw[j - 1].corner)) j++;
+    if (j - i > 2) {
+      const a = raw[Math.max(0, i - 1)],
+        b = raw[j - 1],
+        [ax, ay, bx, by] = [a.x, a.y, b.x, b.y];
+      for (let k = i; k < j; k++) raw[k].y += (ay + ((by - ay) * (raw[k].x - ax)) / (bx - ax) - raw[k].y) * 0.24;
+    }
+    i = Math.max(j, i + 1);
+  }
   const n = raw.length,
     reach = raw.map((_, i) => Math.min(i, n - 1 - i) * 0.5);
   for (const [at, least, grow] of [
@@ -131,7 +144,7 @@ export const ROUTE = (() => {
       }
     }
   const out = raw.map(({ kind }, i) => {
-    const r = Math.min(8.5, reach[i]);
+    const r = Math.min(6.5, reach[i]);
     let x = 0,
       y = 0,
       w = 0;
@@ -162,7 +175,7 @@ export const ROUTE = (() => {
     const a = out[Math.max(0, i - 3)],
       b = out[Math.min(n - 1, i + 3)];
     p.steep = (a.y - b.y) / Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
-    if (p.kind === 'F' || p.kind === 'S') p.kind = p.steep > 0.33 && p.y < 612 ? 'S' : 'F';
+    if (p.kind === 'F' || p.kind === 'S') p.kind = p.steep > 0.36 && p.y < 612 ? 'S' : 'F';
   });
   for (const q of out.filter((p) => p.turn)) for (const p of out) if (Math.abs(p.s - q.s) < 22 && p.kind === 'S') p.kind = 'F';
   for (let i = 0; i < n;) {
@@ -202,7 +215,7 @@ export const STAIRS = (() => {
         a = L[0],
         b = L[L.length - 1],
         h = wide((a.y + b.y) / 2),
-        n = Math.max(1, Math.round((a.y - b.y) / (24 * h))),
+        n = Math.max(1, Math.round((a.y - b.y) / (18.5 * h))),
         at = [];
       for (let k = 0, m = 1; k <= n; k++) {
         const y = a.y + ((b.y - a.y) * k) / n;
