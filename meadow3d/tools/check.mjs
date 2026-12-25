@@ -87,7 +87,9 @@ async function look(name) {
   let requests = 0,
     bytes = 0;
   try {
-    p.on('pageerror', (e) => errors.push(e.message));
+    // a broken page never gets ready: stop at its first error instead of waiting for it
+    const broken = new Promise((_, no) => p.on('pageerror', (e) => (errors.push(e.message), no(new Error('the page broke')))));
+    broken.catch(() => {});
     p.on('response', (r) => {
       if (!r.url().startsWith(base)) return;
       requests++;
@@ -99,9 +101,9 @@ async function look(name) {
       (r) => r.abort(),
     );
     await p.goto(`${base}level.html?ui=0&still=1&${query}`);
-    await p.waitForFunction('window.perf && window.perf.build > 0', null, { timeout: 60000 });
+    await Promise.race([broken, p.waitForFunction('window.perf && window.perf.build > 0', null, { timeout: 60000 })]);
     const start = { requests, bytes };
-    await p.waitForFunction('window.ready === true', null, { timeout: 60000 });
+    await Promise.race([broken, p.waitForFunction('window.ready === true', null, { timeout: 60000 })]);
     if (room)
       await p.evaluate(async (r) => {
         const R = M[r];

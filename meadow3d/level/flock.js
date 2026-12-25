@@ -1,0 +1,177 @@
+// The sheep: those that live here, those that come by to be counted, and the one that leads into the deep wood.
+// A part of Level (level.js), which takes over these methods; `this` is the level.
+import { LivingSheep } from '../sheeplife.js';
+import { WALK } from './bounds.js';
+import { SEAT, GATE } from './plan.js';
+import { clamp, lerp, smooth } from './util.js';
+import { woodPath } from './wilds.js';
+
+// small differences between the sheep (approved): 1 = the big one, 3 = small and lively, 8 = shy
+const LOOKS = {
+  1: {},
+  3: {
+    pace: 1.35,
+    look: {
+      wide: 0.96,
+      tall: 1.035,
+      head: 0.97,
+      eyes: [1.1, 1.1],
+      ear: 0.3,
+      earLen: 0.92,
+      wool: [1, 0.975, 0.92],
+      face: [1.1, 1.06, 1.02],
+    },
+  },
+  8: {
+    pace: 0.8,
+    look: {
+      wide: 1.03,
+      tall: 0.97,
+      head: 1.03,
+      eyes: [1.05, 0.95],
+      ear: 0.78,
+      earLen: 1.1,
+      wool: [0.985, 0.99, 1.03],
+      face: [0.84, 0.84, 0.88],
+    },
+  },
+};
+export class Flock {
+  sheep(s) {
+    const q = new LivingSheep({
+        size: s.size,
+        px: s.px,
+        seed: s.seed,
+        face: s.face,
+        leap: s.leap,
+        ...(LOOKS[s.look] || {}),
+        calm: s.calm,
+        nap: s.nap,
+      }),
+      order = 50 + (s.up ? 6.7 : s.y / 100) + 0.02,
+      m = this.spr(q.rt.texture, s.x, s.y - q.h / 2 + q.foot, q.w, q.h, order, { fine: 0 }).m,
+      sh = s.up ? null : this.shadow(s.x, s.y - 1, s.size * 0.44, s.size * 0.07, 0.55);
+    return { q, m, s, sh };
+  }
+  moveHerd(t, dt, inView, cast, mx, my) {
+    for (const l of this.living) {
+      if (l === this.guide && (this.back >= 0 || (this.going && this.going.deep))) {
+        l.m.visible = true;
+        const p = this.guideWalk(l, t, dt, (y) => [mx - l.s.x, y - 60 - my]);
+        cast({ ...l.sh, y: p.y, rx: l.sh.rx / p.z, ry: l.sh.ry / p.z }, p.x, l.m.material.uniforms.uA.value);
+        continue;
+      }
+      const { q, m, s, sh } = l,
+        was = m.visible;
+      m.visible = inView(s.x, s.size);
+      if (!m.visible) continue;
+      q.update(t, dt);
+      if (!was || !dt || q.hopT >= 0 || (s.seed & 1) === +this.odd) q.draw(this.renderer, [mx - s.x, s.y - s.size * 0.45 - my]);
+      m.position.y = -(s.y - q.h / 2 + q.foot) + q.up;
+      m.rotation.z = q.tilt;
+      if (sh) sh.a = 0.55 * (1 - 0.5 * clamp(q.up / (s.size * 0.3)));
+    }
+  }
+  moveJumpers(t, dt, inView, cast, mx, my) {
+    // one sheep after another comes along and is counted: over the fence while the gate is shut, along the path once it stands
+    // open. One that finds the gate shut in its face simply hops over it.
+    const lap = 10.2,
+      live = this.jumpers;
+    let inGate = false;
+    for (const j of live) {
+      const { q, m, s, sh } = j;
+      sh.jump = true;
+      const p = (((t - j.t0) % lap) + lap) % lap;
+      if (t >= j.t0 && (!j.on || p < j.p)) {
+        j.walk = this.gate.isOpen;
+        j.on = true;
+        j.counted = j.hopping = false;
+        j.over = null;
+      }
+      j.p = p;
+      const run = j.walk ? 8.4 : 3.6,
+        on = !!j.on && p < run;
+      m.visible = sh.m.visible = on;
+      if (!on) {
+        j.counted = false;
+        continue;
+      }
+      const span = j.walk ? 860 : 760,
+        mid = j.walk ? GATE.x : SEAT.x,
+        x = lerp(mid - span, mid + span, p / run),
+        k = (x - mid + (j.walk ? 170 : 290)) / (j.walk ? 340 : 720);
+      if (j.walk && k > 0 && j.over == null) j.over = !this.gate.isOpen && this.gate.a.value < 0.9;
+      const air = k > 0 && k < 1 && (!j.walk || j.over),
+        top = j.walk ? 150 : 205,
+        step = p * (j.walk ? 9 : 13),
+        lift = air ? Math.sin(Math.PI * k) * top : Math.abs(Math.sin(step)) * (j.walk ? 5 : 6),
+        y = j.walk ? this.pathY(x) + 9 : SEAT.y + 6 + 18 * smooth(-60, 400, x - SEAT.x),
+        sc = j.walk ? 1.24 : 1;
+      if (j.walk && !j.over && Math.abs(x - mid) < 150) inGate = true;
+      q.p.stride = air ? 0 : 1;
+      q.p.step = step;
+      if (air && !j.hopping) {
+        q.hop();
+        j.hopping = true;
+      }
+      if (!air) j.hopping = false;
+      if (k >= 0.5 && !j.counted) {
+        j.counted = true;
+        this.count++;
+      }
+      const fade = Math.min(1, p / 0.4, (run - p) / 0.4);
+      m.scale.setScalar(sc);
+      m.position.set(x, -(y - lift - (q.h / 2 - q.foot) * sc), 0);
+      m.renderOrder = j.walk ? 58.15 : 50 + (x < SEAT.x + 60 ? SEAT.y : 712) / 100 + 0.02;
+      m.rotation.z = air ? 0.3 * Math.cos(Math.PI * k) : j.walk ? 0.02 * Math.sin(step) : 0;
+      m.material.uniforms.uA.value = fade;
+      cast({ ...sh, y: y - 1, rx: sh.rx * sc, ry: sh.ry * sc }, x, fade * (1 - 0.55 * clamp(lift / 205)));
+      if (inView(x, 200)) {
+        q.update(t, dt);
+        q.draw(this.renderer, [mx - x, y - lift - s.size * 0.45 - my]);
+      }
+    }
+    return inGate;
+  }
+  // the sheep on the path: u = 0 at home .. 1 at the end, where the wood swallows it. Even steps look smaller and smaller
+  guideWalk(l, t, dt, moon) {
+    const g = this.going && this.going.deep ? this.going : null,
+      { q, m, s, sh } = l,
+      u = g ? clamp(g.t / WALK.time) : 1 - smooth(-0.2, 2.6, this.back),
+      z = 1 + 13 * Math.pow(u, 1.5),
+      y = 606 + (s.y - 606) / z,
+      x = lerp(s.x, woodPath(Math.max(612, y)), smooth(0, 0.22, u)),
+      stop = g && g.wait,
+      step = t * 11,
+      k = stop ? 0 : Math.min(1, u * 14);
+    q.hopT = -1;
+    q.update(t, dt);
+    q.turn = (q.turn || 0) + ((g ? 1 : 0) - (q.turn || 0)) * Math.min(1, dt * 7);
+    q.back = q.turn > 0.02;
+    if (q.back) q.p.yaw = q.turn * Math.PI * 0.93;
+    q.p.stride = k;
+    q.p.step = step;
+    q.draw(this.renderer, moon(y));
+    q.p.stride = 0;
+    const lift = (Math.abs(Math.sin(step / 2)) * 7 * k) / z;
+    m.scale.setScalar(1 / z);
+    m.position.set(x, -(y - lift - (q.h / 2 - q.foot) / z), 0);
+    m.rotation.z = 0;
+    m.renderOrder = 50 + y / 100 + 0.02;
+    m.material.uniforms.uA.value = smooth(1, 0.8, u);
+    sh.m.visible = true;
+    sh.jump = true;
+    return { x, y, z };
+  }
+  guideHome() {
+    const { m, s, sh, q } = this.guide;
+    this.back = -1;
+    q.back = false;
+    q.turn = 0;
+    m.scale.setScalar(1);
+    m.position.x = s.x;
+    m.renderOrder = 50 + s.y / 100 + 0.02;
+    m.material.uniforms.uA.value = 1;
+    sh.jump = false;
+  }
+}

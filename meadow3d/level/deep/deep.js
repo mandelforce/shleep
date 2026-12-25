@@ -3,12 +3,12 @@
 // (SCENES) and how its words are shown (play). A scene is a generator: "yield 2" waits two seconds, "yield () => x" waits until
 // x is true. The clock only moves through step(dt), so tests can drive it by hand. To the level it is a room like the cave
 // (class Deep at the end): it draws on the level's canvas and brings its own words, buttons and sound.
+import { MIST } from './mist.js';
 import { THREE, W, H, HOR, F, clamp, lerp, smooth, art, load, unload, track } from './kit.js';
 import { World, STEP, HINT, LAKE, HOUSE, pathX } from './world.js';
 import { Booth, HQ } from './stage.js';
 import * as snd from './sound.js';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const MIST = '#3a8296'; // the mist between the bluebell wood and the deep wood
 const PAGE = `<div id="veil"></div><div id="cap" role="status"></div><section id="panel" hidden aria-live="polite"><h2>Helpy, your Sleep Success Friend</h2><p id="say"></p><div id="picks"></div></section>
 <button id="sound" type="button" aria-pressed="false" aria-label="Mute the sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>`;
 const root = document.createElement('div');
