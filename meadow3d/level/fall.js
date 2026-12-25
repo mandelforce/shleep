@@ -6,9 +6,9 @@ import { FALL, MOUTH, HIGH } from './crag.js';
 import { FL } from './climbplan.js';
 import { FALL2 } from './cascade.js';
 import { smooth } from './util.js';
-const vert = /* glsl */`varying vec2 vUv; varying vec2 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const vert = /* glsl */ `varying vec2 vUv; varying vec2 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }`;
 // uG: middle x, lip y, foot y (down); uH: half width at the lip and at the foot; uCut: water only between these two (0 lip .. 1 foot)
-export const fallFrag = /* glsl */`uniform float uTime, uHint; uniform vec3 uG; uniform vec2 uH, uCut; varying vec2 vUv; varying vec2 vW;
+export const fallFrag = /* glsl */ `uniform float uTime, uHint; uniform vec3 uG; uniform vec2 uH, uCut; varying vec2 vUv; varying vec2 vW;
 ${NOISE_GLSL}
 void main(){
   float y = -vW.y, v = (y - uG.y) / (uG.z - uG.y), t = uTime, x = vW.x - uG.x;
@@ -29,16 +29,95 @@ void main(){
   float full = smoothstep(.75, 1.02, uCut.y) * smoothstep(1.05, .8, uCut.x), n = fbm(vec2(x * .03, y * .05 + t * .55)), f = smoothstep(1.35, .55, length(vec2(x / (uH.y * 1.32), (y - uG.z - 4.) / 19.)) + (n - .5) * .9) * full, sp = smoothstep(1., 0., length(vec2(x / (uH.y * 1.7), (y - uG.z + 30.) / 74.))) * smoothstep(.3, .75, fbm(vec2(x * .016 + t * .06, y * .02 + t * .22))) * .55 * full;
   c = mix(c, vec3(.93, .985, 1.), max(f, sp * (1. - a))); a = max(a, f * .95); a = a + sp * (1. - a); gl_FragColor = vec4(c * a, a);
 }`;
-export const water = (S, w, h, G, H, hint) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: fallFrag, uniforms: { uTime: S.uTime, uHint: { value: hint }, uG: { value: new THREE.Vector3(...G) }, uH: { value: new THREE.Vector2(...H) }, uCut: { value: new THREE.Vector2(-0.2, 1.3) } }, transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); return m; };
+export const water = (S, w, h, G, H, hint) => {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.ShaderMaterial({
+      vertexShader: vert,
+      fragmentShader: fallFrag,
+      uniforms: {
+        uTime: S.uTime,
+        uHint: { value: hint },
+        uG: { value: new THREE.Vector3(...G) },
+        uH: { value: new THREE.Vector2(...H) },
+        uCut: { value: new THREE.Vector2(-0.2, 1.3) },
+      },
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      premultipliedAlpha: true,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+    }),
+  );
+  return m;
+};
 
-export const IN = 2.75;                                                          // seconds from the tap to the inside
+export const IN = 2.75; // seconds from the tap to the inside
 export class Fall {
-  constructor(scene, S) { this.m = water(S, 330, FALL.pool - FALL.lip + 90, [FALL.x, FALL.lip, FALL.pool], [FALL.half, FALL.foot], 0.5); this.m.position.set(FALL.x, -(FALL.lip + FALL.pool) / 2, 0); this.m.renderOrder = 41.3; scene.add(this.m); { const f = FALL2; this.m2 = water(S, 130, f.pool - f.lip + 90, [f.x, f.lip, f.pool], [f.half, f.foot], 0); this.m2.position.set(f.x, -(f.lip + f.pool) / 2, 0); this.m2.renderOrder = 40.05; scene.add(this.m2); } this.k = -1; this.back = -1;
+  constructor(scene, S) {
+    this.m = water(S, 330, FALL.pool - FALL.lip + 90, [FALL.x, FALL.lip, FALL.pool], [FALL.half, FALL.foot], 0.5);
+    this.m.position.set(FALL.x, -(FALL.lip + FALL.pool) / 2, 0);
+    this.m.renderOrder = 41.3;
+    scene.add(this.m);
+    {
+      const f = FALL2;
+      this.m2 = water(S, 130, f.pool - f.lip + 90, [f.x, f.lip, f.pool], [f.half, f.foot], 0);
+      this.m2.position.set(f.x, -(f.lip + f.pool) / 2, 0);
+      this.m2.renderOrder = 40.05;
+      scene.add(this.m2);
+    }
+    this.k = -1;
+    this.back = -1;
     // the falls higher up
-    this.high = [...HIGH, ...FL].map((f) => { const m = water(S, f.foot * 6, f.pool - f.lip + 90, [f.x, f.lip, f.pool], [f.half, f.foot], 0); m.position.set(f.x, -(f.lip + f.pool) / 2, 0); m.renderOrder = 40.05; scene.add(m); m.userData = f; return m; }); }
-  hit(x, y) { return (Math.abs(x - FALL.x) < 96 && y > FALL.lip - 20 && y < FALL.pool + 40); }
-  tap(x, y) { if (!this.hit(x, y)) return false; if (this.k < 0 && this.ready && this.ready()) { this.k = 0; this.back = -1; this.onOpen && this.onOpen(); } return true; }
-  come() { this.k = -1; this.back = 0; }                                         // the player is outside again: let the water come back
-  update(dt, see, see2, sees = () => true) { for (const m of this.high) m.visible = sees(m.userData); this.m.visible = see; this.m2.visible = see2; const c = this.m.material.uniforms.uCut.value; if (this.k >= 0) { this.k += dt; c.set(-0.2 + 1.5 * smooth(0, 1, this.k / 1.5) * Math.min(1, this.k), 1.3); if (this.k >= IN && !this.gone) { this.gone = true; this.onIn && this.onIn(); } } else { this.gone = false; if (this.back >= 0) { this.back += dt; c.set(-0.2, -0.1 + 1.4 * Math.pow(Math.max(0, Math.min(1, (this.back - 0.9) / 1.1)), 1.6)); if (this.back > 2.1) this.back = -1; } else c.set(-0.2, 1.3); } }
-  get dark() { return this.k < 0 ? 0 : smooth(IN - 0.75, IN - 0.05, this.k); }
+    this.high = [...HIGH, ...FL].map((f) => {
+      const m = water(S, f.foot * 6, f.pool - f.lip + 90, [f.x, f.lip, f.pool], [f.half, f.foot], 0);
+      m.position.set(f.x, -(f.lip + f.pool) / 2, 0);
+      m.renderOrder = 40.05;
+      scene.add(m);
+      m.userData = f;
+      return m;
+    });
+  }
+  hit(x, y) {
+    return Math.abs(x - FALL.x) < 96 && y > FALL.lip - 20 && y < FALL.pool + 40;
+  }
+  tap(x, y) {
+    if (!this.hit(x, y)) return false;
+    if (this.k < 0 && this.ready && this.ready()) {
+      this.k = 0;
+      this.back = -1;
+      this.onOpen && this.onOpen();
+    }
+    return true;
+  }
+  come() {
+    this.k = -1;
+    this.back = 0;
+  } // the player is outside again: let the water come back
+  update(dt, see, see2, sees = () => true) {
+    for (const m of this.high) m.visible = sees(m.userData);
+    this.m.visible = see;
+    this.m2.visible = see2;
+    const c = this.m.material.uniforms.uCut.value;
+    if (this.k >= 0) {
+      this.k += dt;
+      c.set(-0.2 + 1.5 * smooth(0, 1, this.k / 1.5) * Math.min(1, this.k), 1.3);
+      if (this.k >= IN && !this.gone) {
+        this.gone = true;
+        this.onIn && this.onIn();
+      }
+    } else {
+      this.gone = false;
+      if (this.back >= 0) {
+        this.back += dt;
+        c.set(-0.2, -0.1 + 1.4 * Math.pow(Math.max(0, Math.min(1, (this.back - 0.9) / 1.1)), 1.6));
+        if (this.back > 2.1) this.back = -1;
+      } else c.set(-0.2, 1.3);
+    }
+  }
+  get dark() {
+    return this.k < 0 ? 0 : smooth(IN - 0.75, IN - 0.05, this.k);
+  }
 }
