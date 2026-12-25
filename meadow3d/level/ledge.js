@@ -2,39 +2,21 @@
 // steps where it is steep. Where the rock falls away it runs on planks, on posts and braces that are let into the rock.
 import { rnd, lerp, clamp, smooth, poly, N1, soften, softly } from './wilds.js';
 import { warm } from './night.js';
-import { PIECES, LEGS, wide, POSTS, TERRACE } from './climbplan.js';
+import { ROUTE, STAIRS, TURNS, wide, POSTS, TERRACE } from './climbplan.js';
 import { footGrass } from './props.js';
 import { fringe } from './colony.js';
 
 const TAU = Math.PI * 2,
-  STEP = 6;
+  STEP = 6,
+  LEGS = ROUTE[ROUTE.length - 1].leg + 1;
 // the way in even steps: place, the side toward the rock (up, and a little on in the direction of the climb), its scale, its piece
-const Q = [];
-{
-  let s = 0;
-  for (const p of PIECES) {
-    const l = Math.hypot(p.x1 - p.x0, p.y1 - p.y0),
-      n = Math.max(2, Math.round(l / STEP)),
-      dir = Math.sign(p.x1 - p.x0);
-    for (let i = 0; i <= n; i++) {
-      const y = lerp(p.y0, p.y1, i / n);
-      if (y < 640)
-        Q.push({
-          x: lerp(p.x0, p.x1, i / n),
-          y,
-          dir,
-          nx: 0.36 * dir,
-          ny: -0.82,
-          h: wide(y),
-          s: s + (l * i) / n,
-          kind: p.kind,
-          leg: p.leg,
-          piece: p,
-        });
-    }
-    s += l;
-  }
-}
+const Q = ROUTE.filter((p) => p.y < 640).map((p) => ({
+  ...p,
+  nx: 0.36 * p.dir,
+  ny: -0.82,
+  h: wide(p.y),
+  bend: Math.min(...TURNS.map((t) => Math.abs(t.s - p.s))) < 40 * wide(p.y), // on the ground of a bend
+}));
 const is = (kinds) => (q) => kinds.includes(q.kind);
 // how much room there is over each place until the leg above
 for (const q of Q) {
@@ -93,32 +75,18 @@ const DARK = ['#21418a', '#294d9b', '#1c397c', '#3159a8', '#254690'],
   LIGHT = ['#7ba3e4', '#5f8ad6', '#4e79c8', '#6d97dd', '#4269b8'];
 const alpha = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
 
+const onStone = (q) => 'FS'.includes(q.kind) && !q.bend;
+// the rock left standing in front of the way: its upper edge, uneven. On stairs it hides the ends of the steps, more here, less there
+const kerb = (q) => {
+  const n = N1(q.s / 31 + 70),
+    m = N1(q.s / 9 + 15),
+    up = q.kind === 'S' ? 2 + 7 * n + 2.5 * m : -1.5 + 3.5 * n + 2 * m;
+  return [q.x - q.nx * 13 * q.h, q.y + (10.7 - up) * q.h];
+};
 // ---- the rock that was cut
 function cut(c) {
   const R = rnd(5150),
     all = runs(() => true);
-  // in front: the edge, and below it the face of the rock, which passes into the mountain
-  for (const run of runs(is('F')))
-    planes(run, R, (L) => {
-      const col = LIGHT[Math.floor(R() * LIGHT.length)],
-        m = L[L.length >> 1],
-        [, y] = outer(m),
-        d = drop(m),
-        lean = (R() - 0.5) * 16,
-        g = c.createLinearGradient(0, y, 0, y + d);
-      g.addColorStop(0, alpha(col, 0.8));
-      g.addColorStop(0.4, alpha(col, 0.6));
-      g.addColorStop(1, alpha(col, 0));
-      c.fillStyle = g;
-      poly(c, [
-        ...L.map((q) => outer(q, 8)),
-        ...L.map((q) => {
-          const [a, b] = outer(q);
-          return [a + lean, b + d * 1.05];
-        }).reverse(),
-      ]);
-      c.fill();
-    });
   // behind: the wall
   for (const run of all) {
     planes(run, R, (L) => {
@@ -166,13 +134,14 @@ function edges(c) {
           (1.2 + 2.6 * k) * b.h,
           `rgba(178,206,250,${0.25 + 0.6 * k})`,
         );
-      if (b.kind !== 'F' || a.kind !== 'F') continue;
+      if (!onStone(a) || !onStone(b)) continue;
       const e = N1(b.s / 19 + 40);
-      stroke(c, [outer(a), outer(b)], (2.4 + 2.4 * e) * b.h, `rgba(${e > 0.4 ? '214,228,253' : '140,170,226'},${0.5 + 0.45 * e})`, 1.5);
+      if (e > 0.3)
+        stroke(c, [kerb(a), kerb(b)], (1 + 2.6 * e) * b.h, `rgba(${e > 0.5 ? '206,222,252' : '150,180,234'},${0.3 + 0.6 * e})`, 1);
       // now and then a crack running down from the edge, no two alike
       const R = rnd(Math.round(b.s));
       if (i % 5 === 2 && R() < 0.3) {
-        const [x, y] = outer(b),
+        const [x, y] = kerb(b),
           d = drop(b) * (0.35 + 0.6 * R()),
           m = 3 + Math.floor(R() * 3),
           L = [[x, y + 3]];
@@ -259,156 +228,169 @@ function walk(c, leg) {
     }
   }
 }
-// a flight of stairs, seen a little from below its foot: for every step the riser, the tread, and the hewn stone of its side, which
-// passes into the mountain
-function stairs(c, { x0, y0, x1, y1 }) {
-  const h = wide((y0 + y1) / 2),
-    R = rnd(Math.round(x0 * 3 + y1)),
-    n = Math.max(2, Math.round((y0 - y1) / (16 * h))),
-    dir = Math.sign(x1 - x0),
-    w = (x1 - x0) / n,
-    r = (y0 - y1) / n,
-    F = [-4.7 * dir * h, 10.7 * h], // from the line one walks on to the front edge, and to the back
-    B = [4.7 * dir * h, -10.7 * h];
-  // the shade of the flight on the wall behind it
-  c.save();
-  c.globalCompositeOperation = 'source-atop';
-  softly(c, [Math.min(x0, x1) - 40, y1 - 50, Math.max(x0, x1) + 40, y0 + 80], 5, (q) => {
-    q.fillStyle = 'rgba(12,26,80,.5)';
-    poly(q, [
-      [x0, y0 + F[1]],
-      [x0 + B[0], y0 + B[1] - 6 * h],
-      [x1 + B[0], y1 + B[1] - 8 * h],
-      [x1, y1 + F[1]],
-      [x1, y1 + 50 * h],
-      [x0, y0 + 40 * h],
-    ]);
-    q.fill();
-  });
-  c.restore();
+// a flight of steps hewn out of the rock. They lie in a trench: the wall behind them throws its shade on them, and in front the rock
+// was left standing (front, below). at: the edge of every step (climbplan.js)
+const STONE = ['#9cbaeb', '#90b0e6', '#a6c2ef', '#8aabe2'];
+function stairs(c, { at, dir, h }) {
+  const R = rnd(Math.round(at[0].x * 3 + at[0].y)),
+    n = at.length - 1,
+    F = [-4.9 * dir * h, 12.5 * h], // from the line one walks on to the front of the way, and to the back
+    B = [5.4 * dir * h, -12.6 * h];
+  // the trench
+  c.fillStyle = '#27468f';
+  poly(c, [...at.map(({ x, y }) => [x + B[0], y + B[1] - 5 * h]), ...at.map(({ x, y }) => [x + F[0], y + F[1] + 5 * h]).reverse()]);
+  c.fill();
   // from the top down, so that the lower steps stand before the upper ones
   for (let i = n - 1; i >= 0; i--) {
-    const a = x0 + w * i,
-      b = a + w,
-      y = y0 - r * (i + 1),
-      low = y + r,
-      t = R(),
-      wear = (R() - 0.5) * 1.6 * h;
-    // the side: a block, its lower part lost in the rock
-    const deep = (24 + 40 * N1(i * 0.45 + x0) + 10 * R()) * h,
-      g = c.createLinearGradient(0, y + F[1], 0, y + F[1] + deep),
-      col = t < 0.35 ? '#5478c0' : t < 0.7 ? '#5f84cb' : '#4a6bb2';
-    g.addColorStop(0, col);
-    g.addColorStop(0.4, alpha(col, 0.72));
-    g.addColorStop(1, alpha(col, 0));
+    const a = at[i].x,
+      b = at[i + 1].x,
+      w = b - a,
+      y = at[i + 1].y,
+      low = at[i].y,
+      j = () => (R() - 0.5) * 2.2 * h,
+      col = STONE[Math.floor(R() * STONE.length)],
+      nose = 1.6 * dir * h, // the edge of the step is worn round and stands out a little
+      f0 = [a + F[0] + j() * 0.6, y + F[1] + j() * 0.3],
+      b0 = [a + B[0] + j() * 0.6, y + B[1]],
+      mid = [(f0[0] + b0[0]) / 2 - nose + j() * 0.6, (f0[1] + b0[1]) / 2 + 1.2 * h],
+      tread = () => {
+        c.beginPath();
+        c.moveTo(...f0);
+        c.quadraticCurveTo(...mid, ...b0);
+        c.lineTo(b + B[0] + 2 * dir, y + B[1]);
+        c.lineTo(b + F[0] + 2 * dir, y + F[1]);
+        c.closePath();
+      };
+    // the face of the step, in its own shade
+    let g = c.createLinearGradient(0, y + B[1], 0, low + F[1]);
+    g.addColorStop(0, '#1f3a80');
+    g.addColorStop(1, '#40619f');
     c.fillStyle = g;
-    poly(c, [
-      [a + F[0], y + F[1]],
-      [b + F[0] + 0.4 * dir, y + F[1]],
-      [b + F[0] + 0.4 * dir, y + F[1] + deep - r * 0.4],
-      [a + F[0], y + F[1] + deep + r * 0.4],
-    ]);
-    c.fill();
-    // masonry: an upright joint here and there, a level one below the tread, both uneven
-    const X = a + F[0],
-      Y = y + F[1],
-      joint = 'rgba(30,52,118,.5)';
-    if (R() < 0.62)
-      stroke(
-        c,
-        [
-          [X + w * 0.1, Y + 2],
-          [X + w * (0.05 + 0.2 * R()), Y + (8 + 7 * R()) * h],
-        ],
-        1.3 * h,
-        joint,
-      );
-    if (R() < 0.8)
-      stroke(
-        c,
-        [
-          [X + w * 0.1, Y + (9 + 4 * R()) * h],
-          [X + w * (0.7 + 0.3 * R()), Y + (9 + 4 * R()) * h],
-        ],
-        1.2 * h,
-        joint,
-      );
-    if (R() < 0.45)
-      stroke(
-        c,
-        [
-          [X + w * 0.5, Y + 12 * h],
-          [X + w * (0.4 + 0.2 * R()), Y + 21 * h],
-        ],
-        1 * h,
-        joint,
-      );
-    // shade under the lip of the tread
-    stroke(
-      c,
-      [
-        [X, Y + 1.8 * h],
-        [X + w, Y + 1.8 * h],
-      ],
-      2.4 * h,
-      'rgba(26,46,110,.4)',
-    );
-    // the riser, turned toward whoever comes up
-    c.fillStyle = t < 0.5 ? '#2f4a92' : '#38549c';
-    poly(c, [
-      [a + F[0], y + F[1]],
-      [a + B[0], y + B[1]],
-      [a + B[0], low + B[1]],
-      [a + F[0], low + F[1]],
-    ]);
-    c.fill();
-    // the tread
-    c.fillStyle = t < 0.3 ? '#bfceee' : t < 0.75 ? '#cbd8f4' : '#d5e0f8';
-    poly(c, [
-      [a + F[0] - 0.8 * dir, y + F[1] + wear * 0.4],
-      [b + F[0], y + F[1]],
-      [b + B[0], y + B[1]],
-      [a + B[0] - 0.8 * dir, y + B[1]],
-    ]);
-    c.fill();
-    // worn pale in the middle, dark where the next step rises, bright along both edges
-    c.fillStyle = 'rgba(240,246,255,.45)';
     c.beginPath();
-    c.ellipse(a + w * 0.45, y, Math.abs(w) * 0.32, 5 * h, 0, 0, TAU);
+    c.moveTo(...f0);
+    c.quadraticCurveTo(...mid, ...b0);
+    c.lineTo(b0[0], low + B[1]);
+    c.quadraticCurveTo(mid[0] + nose * 0.4, (low * 2 + B[1] + F[1]) / 2, f0[0], low + F[1]);
+    c.closePath();
     c.fill();
-    c.fillStyle = 'rgba(60,86,156,.45)';
-    poly(c, [
-      [b + F[0] - 3 * dir, y + F[1]],
-      [b + F[0], y + F[1]],
-      [b + B[0], y + B[1]],
-      [b + B[0] - 3 * dir, y + B[1]],
-    ]);
+    // where one treads: the same rock, lit from above; dark at the back under the wall, dark where the next step rises
+    c.fillStyle = col;
+    tread();
     c.fill();
-    stroke(
-      c,
-      [
-        [a + F[0] - 0.6 * dir, y + F[1] + wear * 0.4],
-        [b + F[0], y + F[1]],
-      ],
-      2.1 * h,
-      '#e9f0fe',
-    );
-    stroke(
-      c,
-      [
-        [a + F[0] - 0.6 * dir, y + F[1]],
-        [a + B[0] - 0.6 * dir, y + B[1]],
-      ],
-      1.4 * h,
-      'rgba(236,243,255,.85)',
-    );
+    c.save();
+    tread();
+    c.clip();
+    g = c.createLinearGradient(0, y + B[1], 0, y + F[1]);
+    g.addColorStop(0, 'rgba(18,40,104,.6)');
+    g.addColorStop(0.42, 'rgba(24,50,120,.12)');
+    g.addColorStop(1, 'rgba(24,50,120,0)');
+    c.fillStyle = g;
+    c.fillRect(Math.min(a, b) - 20, y - 20, Math.abs(w) + 40, 40);
+    g = c.createLinearGradient(b, 0, b - w * 0.55, 0);
+    g.addColorStop(0, 'rgba(22,46,112,.42)');
+    g.addColorStop(1, 'rgba(22,46,112,0)');
+    c.fillStyle = g;
+    c.fillRect(Math.min(a, b) - 20, y - 20, Math.abs(w) + 40, 40);
+    // hollowed by many feet: pale in the middle, toward the edge
+    g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, 'rgba(226,238,255,.75)');
+    g.addColorStop(1, 'rgba(226,238,255,0)');
+    c.save();
+    c.translate(a + w * 0.3, y + 2.5 * h);
+    c.scale(Math.abs(w) * 0.62, 7.5 * h);
+    c.fillStyle = g;
+    c.fillRect(-1, -1, 2, 2);
+    c.restore();
+    c.restore();
+    // light on the worn edge, stronger toward the front
+    g = c.createLinearGradient(0, b0[1], 0, f0[1]);
+    g.addColorStop(0, 'rgba(210,226,253,.12)');
+    g.addColorStop(0.5, `rgba(226,237,255,${0.6 + 0.35 * R()})`);
+    g.addColorStop(1, 'rgba(226,237,255,.75)');
+    c.strokeStyle = g;
+    c.lineCap = 'round';
+    c.lineWidth = (1.7 + 0.8 * R()) * h;
+    c.beginPath();
+    c.moveTo(...f0);
+    c.quadraticCurveTo(...mid, ...b0);
+    c.stroke();
   }
+}
+// the rock in front of the way: chiselled planes that rise a little over its edge and pass into the mountain further down
+function front(c) {
+  const R = rnd(6161);
+  // round the outside of the bends
+  for (const t of TURNS) {
+    const h = wide(t.y),
+      x = t.x + t.dir * 13 * h,
+      P = Array.from({ length: 10 }, (_, i) => {
+        const a = lerp(1.04, 0.36, i / 9) * Math.PI;
+        return [x + t.dir * Math.cos(a) * 43 * h, t.y + Math.sin(a) * 14 * h - 1 - 3 * R()];
+      });
+    for (let i = 0; i < 9; i += 1 + Math.round(R())) {
+      const [a, b] = [P[i], P[Math.min(9, i + 2)]],
+        y = Math.min(a[1], b[1]),
+        d = (26 + 34 * Math.sin((Math.PI * (i + 1)) / 11) + 12 * R()) * h,
+        col = LIGHT[Math.floor(R() * LIGHT.length)],
+        g = c.createLinearGradient(0, y, 0, y + d + 8);
+      g.addColorStop(0, alpha(col, 0.95));
+      g.addColorStop(0.35, alpha(col, 0.65));
+      g.addColorStop(1, alpha(col, 0));
+      c.fillStyle = g;
+      poly(c, [a, b, [b[0] + 5 * t.dir, b[1] + d], [a[0] + 5 * t.dir, a[1] + d]]);
+      c.fill();
+    }
+    for (let i = 1; i < 10; i++) stroke(c, [P[i - 1], P[i]], (1.4 + 2 * R()) * h, `rgba(206,222,252,${0.35 + 0.5 * R()})`);
+  }
+  for (const run of runs(onStone)) {
+    planes(run, R, (L) => {
+      const col = LIGHT[Math.floor(R() * LIGHT.length)],
+        m = L[L.length >> 1],
+        y = Math.min(...L.map((q) => kerb(q)[1])),
+        d = drop(m) * (m.kind === 'S' ? 1.25 : 1),
+        lean = (R() - 0.5) * 16,
+        g = c.createLinearGradient(0, y, 0, y + d + 14);
+      g.addColorStop(0, alpha(col, 0.95));
+      g.addColorStop(0.3, alpha(col, 0.72));
+      g.addColorStop(1, alpha(col, 0));
+      c.fillStyle = g;
+      poly(c, [...L.map(kerb), ...L.map((q) => [kerb(q)[0] + lean, kerb(q)[1] + d]).reverse()]);
+      c.fill();
+    });
+  }
+}
+// the ground of a bend, wide enough to turn round on
+function bend(c, t) {
+  const h = wide(t.y),
+    x = t.x + t.dir * 15 * h,
+    R = rnd(Math.round(t.y));
+  for (const [col, a, b, d] of [
+    ['#5b7cc0', 41, 14.5, 2.5],
+    ['#a3b6de', 40, 13.5, 0],
+  ]) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.ellipse(x, t.y + d, a * h, b * h, 0, 0, TAU);
+    c.fill();
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU + R() * 0.4;
+    c.fillStyle = ['#c6d4f0', '#cedbf5', '#bccceb'][i % 3];
+    c.beginPath();
+    c.ellipse(x + Math.cos(a) * 26 * h, t.y + Math.sin(a) * 8.4 * h, (8 + 4 * R()) * h, (3.4 + R()) * h, 0, 0, TAU);
+    c.fill();
+  }
+  c.fillStyle = '#d3dff7';
+  c.beginPath();
+  c.ellipse(x, t.y, 13 * h, 4.6 * h, 0, 0, TAU);
+  c.fill();
 }
 function ground(c) {
   // the legs from the top down: where two of them meet, the lower one lies in front
-  for (let leg = LEGS.length - 1; leg >= 0; leg--) {
-    for (const p of PIECES) if (p.leg === leg && p.kind === 'S') stairs(c, p);
+  for (let leg = LEGS - 1; leg >= 0; leg--) {
     walk(c, leg);
+    for (const t of TURNS) if (t.leg === leg) bend(c, t);
+    for (const p of STAIRS) if (p.leg === leg) stairs(c, p);
   }
 }
 // ---- the timber
@@ -599,9 +581,10 @@ function scaffold(c) {
   }
 }
 // ---- what grows on it: on the edge in front, and on the rock over the wall; thick in some places, nothing in others
-function turf(c) {
+function turfOver(c) {
   runs(() => true).forEach((run, k) => {
-    const over = run.filter((q) => wall(q) > 12);
+    const over = run.filter((q) => wall(q) > 12 && !q.bend);
+    if (over.length < 4) return;
     fringe(
       c,
       over.map((q) => [inner(q)[0], inner(q)[1] - wall(q) + 1]),
@@ -610,34 +593,28 @@ function turf(c) {
       { size: 5, hang: 0.3, high: 12 },
     );
   });
-  // leaves out of the joints low on the side of the stairs
-  runs(is('S')).forEach((run, k) =>
+}
+function turf(c) {
+  // over the edge in front
+  runs(onStone).forEach((run, k) =>
     fringe(
       c,
-      run.map((q) => [q.x - 5 * q.dir, q.y + 33 * q.h]),
-      (i) => 0.8 * smooth(0.52, 0.86, N1(run[i].s / 48 + 610)),
-      k + 220,
-      { size: 5.4, hang: 0.6, high: 9 },
+      run.map((q) => kerb(q)),
+      (i) => smooth(run[i].kind === 'S' ? 0.62 : 0.42, 0.86, N1(run[i].s / 70 + 300)) * (run[i].kind === 'S' ? 0.6 : 1),
+      k + 20,
+      { size: 5.4, hang: 0.7, high: 7 },
     ),
   );
-  runs(is('F')).forEach((run, k) => {
-    const lush = (o, a) => (i) => smooth(a, a + 0.34, N1(run[i].s / 70 + o));
-    fringe(
-      c,
-      run.map((q) => outer(q, 14)),
-      lush(300, 0.36),
-      k + 20,
-      { size: 6.4, hang: 0.55 },
-    );
-    // moss in the corner between the wall and the way
+  // moss in the corner between the wall and the way
+  runs(is('F')).forEach((run, k) =>
     fringe(
       c,
       run.map((q) => inner(q, 13)),
-      (i) => 0.6 * lush(520, 0.5)(i),
+      (i) => 0.6 * smooth(0.5, 0.84, N1(run[i].s / 70 + 520)),
       k + 40,
       { size: 3.6, hang: 0, high: 9 },
-    );
-  });
+    ),
+  );
 }
 export const offRock = (x, y) => Q.some((q) => (q.kind === 'T' || q.kind === 'B') && Math.hypot(q.x - x, q.y - y) < 34);
 // plants(c) paints what else grows by the way; it all lies under the steps, so that these stay clear
@@ -648,20 +625,20 @@ export function ledge(c, plants) {
     fn();
     c.restore();
   };
+  onRock(() => warm(() => soften(c, cut, { blur: 3.5, melt: 0.5, size: 40, ink: 0.16 })));
+  onRock(() => {
+    turfOver(c);
+    plants(c);
+  });
   onRock(() =>
     warm(() => {
-      soften(c, cut, { blur: 3.5, melt: 0.5, size: 40, ink: 0.16 });
+      ground(c);
+      soften(c, front, { blur: 1.6, melt: 0.5, size: 34, ink: 0.16 });
       edges(c);
     }),
   );
-  onRock(() => {
-    turf(c);
-    plants(c);
-  });
-  warm(() => {
-    ground(c);
-    scaffold(c);
-  });
+  onRock(() => turf(c));
+  warm(() => scaffold(c));
   // a little grass over the edge
   runs(is('F')).forEach((run, k) => {
     const R = rnd(k + 90);

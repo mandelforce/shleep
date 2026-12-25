@@ -3,30 +3,55 @@
 import * as THREE from 'three';
 import { glowFrag, NOISE_GLSL } from './shaders.js';
 import { Keeper } from './keeper.js';
-import { WALKED, BRIDGES, SAG, BRIDGE_BOX, POSTS, LAMP, HUT, BELL, RESTING, nearest, HUT_BOX, CHIMNEY } from './climbplan.js';
+import { ROUTE, STAIRS, BRIDGES, SAG, BRIDGE_BOX, POSTS, LAMP, HUT, BELL, RESTING, nearest, HUT_BOX, CHIMNEY } from './climbplan.js';
 import { clamp, lerp, smooth } from './util.js';
 
-const LONG = 34; // seconds from the foot to the tip
-// how far along the way each of its points is
-const ALONG = [0];
-for (let i = 1; i < WALKED.length; i++)
-  ALONG.push(ALONG[i - 1] + Math.hypot(WALKED[i][0] - WALKED[i - 1][0], WALKED[i][1] - WALKED[i - 1][1]));
-const FAR = ALONG[ALONG.length - 1] - 2; // it stops just before the bell
+const PACE = 215, // how fast it walks, units a second
+  UP = 112; // and how fast it gets along on stairs
+const FAR = ROUTE[ROUTE.length - 1].s - 2; // it stops just before the bell
 const pointAt = (s) => {
-  let i = 1;
-  while (i < ALONG.length - 1 && ALONG[i] < s) i++;
-  const a = WALKED[i - 1],
-    b = WALKED[i],
-    t = clamp((s - ALONG[i - 1]) / (ALONG[i] - ALONG[i - 1]));
-  let x = lerp(a[0], b[0], t),
-    y = lerp(a[1], b[1], t);
+  let lo = 0,
+    hi = ROUTE.length - 1;
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    if (ROUTE[m].s <= s) lo = m;
+    else hi = m;
+  }
+  const a = ROUTE[lo],
+    b = ROUTE[hi],
+    t = clamp((s - a.s) / (b.s - a.s || 1));
+  let x = lerp(a.x, b.x, t),
+    y = lerp(a.y, b.y, t);
   for (const [x0, y0, x1, y1] of BRIDGES)
     if (x > x0 && x < x1 && y > Math.min(y0, y1) - 70 && y < Math.max(y0, y1) + 70) {
       const u = (x - x0) / (x1 - x0),
         d = lerp(y0, y1, u) + SAG * Math.sin(Math.PI * u) - 6;
       y = lerp(y, d, smooth(0, 0.12, u) * smooth(1, 0.88, u));
     }
-  return [x, y, b[0] >= a[0] ? 1 : -1];
+  return [x, y, a.dir];
+};
+// where it lands on each flight of stairs, every second step or so: [x, y, s]
+const HOPS = STAIRS.map(({ at, dir }) => {
+  const n = at.length - 1,
+    m = Math.max(1, Math.round(n / 2));
+  return Array.from({ length: m + 1 }, (_, j) => {
+    const k = Math.round((j * n) / m),
+      p = at[k];
+    if (j === 0) return [p.x - 12 * dir, p.y, p.s - 14];
+    if (j === m) return [p.x + 8 * dir, p.y, p.s + 9];
+    return [(p.x + at[k - 1].x) / 2, p.y, (p.s + at[k - 1].s) / 2];
+  });
+});
+// on stairs the sheep hops: where it is, how high over the steps, and how far it is through this hop (0 .. 1). null elsewhere
+const hopAt = (s) => {
+  const F = HOPS.find((h) => s > h[0][2] && s < h[h.length - 1][2]);
+  if (!F) return null;
+  const i = F.findIndex((p) => p[2] >= s),
+    [a, b] = [F[i - 1], F[i]],
+    f = (s - a[2]) / (b[2] - a[2]),
+    u = clamp((f - 0.2) / 0.66), // it gathers itself, flies, lands
+    air = 4 * u * (1 - u);
+  return { x: lerp(a[0], b[0], u), y: lerp(a[1], b[1], u), lift: air * 17, f, u };
 };
 // smoke out of the hut's chimney: round puffs leave it one after the other, melt into each other, grow, lean with the wind and thin out
 const PLUME = [250, 360, 0.2]; // width, height, where in the width the chimney stands
@@ -207,8 +232,8 @@ export class Climb {
       calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.calm = calm;
     this.l = L.sheep({
-      x: WALKED[0][0],
-      y: WALKED[0][1] + 6,
+      x: ROUTE[0].x,
+      y: ROUTE[0].y + 6,
       size: 118,
       seed: 41,
       face: 1,
@@ -305,11 +330,11 @@ export class Climb {
     }
     let best = 1e9,
       at = 0;
-    WALKED.forEach((p, i) => {
-      const d = Math.hypot(p[0] - x, (p[1] - y) * 1.1);
+    ROUTE.forEach((p) => {
+      const d = Math.hypot(p.x - x, (p.y - y) * 1.1);
       if (d < best) {
         best = d;
-        at = ALONG[i];
+        at = p.s;
       }
     });
     if (best > 52) return false;
@@ -336,10 +361,9 @@ export class Climb {
       see = (x, y, r) => x + r > v.x0 && x - r < v.x0 + v.w && y + r > v.y0 && y - r < v.y0 + v.h,
       { q, m, s } = this.l;
     if (this.walking) {
-      this.s = Math.min(
-        FAR,
-        this.s + ((dt * (this.calm ? 3 : 1) * FAR) / LONG) * this.quick * smooth(-60, 160, Math.min(this.s, FAR - this.s) + 40),
-      );
+      this.onStairs = lerp(this.onStairs || 0, hopAt(this.s) ? 1 : 0, Math.min(1, dt * 9));
+      const pace = (this.calm ? 3 * PACE : lerp(PACE, UP, this.onStairs)) * smooth(-60, 160, Math.min(this.s, FAR - this.s) + 40);
+      this.s = Math.min(FAR, this.s + dt * pace * this.quick);
       if (this.s >= FAR - 0.5) {
         this.s = FAR;
         this.walking = false;
@@ -351,7 +375,10 @@ export class Climb {
       }
     } else if (this.s > 0 && !see(...this.at, 200) && v.y0 > -200) this.s = 0; // back at the foot when nobody looks
     {
-      const [x, y, dir] = this.at,
+      const hop = this.calm ? null : hopAt(this.s),
+        [x0, y0, dir] = this.at,
+        x = hop ? hop.x : x0,
+        y = hop ? hop.y : y0,
         on = see(x, y, 160),
         sc = lerp(1, 0.8, clamp((300 - y) / 2700));
       m.visible = on;
@@ -361,15 +388,17 @@ export class Climb {
         q.face = this.walking ? dir : this.where === 'top' ? -1 : 1;
         q.update(t, dt);
         if (this.walking) {
-          q.p.stride = 1;
-          q.p.step = step;
+          // in the air the legs are stretched out, on the ground it is just landing or about to jump
+          q.p.stride = hop ? 0.75 * Math.sin(Math.PI * hop.u) : 1;
+          q.p.step = hop ? Math.PI / 2 : step;
         }
         q.draw(L.renderer, [moon[0] - x, y - 50 - moon[1]]);
         q.p.stride = 0;
-        const lift = this.walking ? Math.abs(Math.sin(step / 2)) * 5 : 0;
-        m.scale.setScalar(sc);
-        m.position.set(x, -(y + 6 - lift - (q.h / 2 - q.foot) * sc) + q.up * sc, 0);
-        m.rotation.z = q.tilt;
+        const lift = hop ? hop.lift : this.walking ? Math.abs(Math.sin(step / 2)) * 5 : 0,
+          squash = hop ? 0.075 * (1 - smooth(0, 0.16, hop.f) * smooth(1, 0.88, hop.f)) - 0.045 * Math.sin(Math.PI * hop.u) : 0;
+        m.scale.set(sc * (1 + squash * 0.7), sc * (1 - squash), 1);
+        m.position.set(x, -(y + 6 - lift - (q.h / 2 - q.foot) * sc * (1 - squash)) + q.up * sc, 0);
+        m.rotation.z = q.tilt + (hop ? 0.09 * dir * Math.cos(Math.PI * hop.u) * smooth(0, 0.2, hop.u) * smooth(1, 0.8, hop.u) : 0);
       }
     }
     if (this.ding >= 0) {

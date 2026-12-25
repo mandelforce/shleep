@@ -1,6 +1,6 @@
 // The world of clouds above the high mountain. The player comes out at the tip of the sleepy hat; sheep walk over the clouds, jump
 // the fence in front of the great moon and go on to the Luftschloss. Tap its gate: bedtime, one window after the other goes dark.
-import { POSTS, LAMP } from './climbplan.js';
+import { POSTS, LAMP, ROUTE } from './climbplan.js';
 import { Curtain } from './curtain.js';
 import * as THREE from 'three';
 import { LivingSheep } from '../sheeplife.js';
@@ -17,16 +17,15 @@ void main(){ float y = (-vW.y + 140.) / 1240.; vec3 a = vec3(.02, .07, .24), b =
 const lightFrag = /* glsl */ `uniform sampler2D map; uniform vec3 uW[${WINDOWS.length}]; varying vec2 vUv; varying vec2 vW;
 void main(){ float best = 1e9, on = 0.; vec2 p = vec2(vW.x, -vW.y); for (int i = 0; i < ${WINDOWS.length}; i++) { vec2 q = p - uW[i].xy; float d = dot(q, q); if (i == ${WINDOWS.length - 1}) d *= .3; if (d < best) { best = d; on = uW[i].z; } } gl_FragColor = texture2D(map, vUv) * on; }`;
 const streakFrag = /* glsl */ `uniform float uA; varying vec2 vUv; void main(){ float a = vUv.x * vUv.x * smoothstep(.5, .0, abs(vUv.y - .5)) * uA; gl_FragColor = vec4(vec3(.9, .95, 1.) * a, a * .4); }`;
+// where the last flight of stairs is at x
+const stairAt = (x) => {
+  const p = ROUTE.filter((q) => q.y < -2260).reduce((m, q) => (Math.abs(q.x - x) < Math.abs(m.x - x) ? q : m));
+  return [p.x, p.y];
+};
 // the way over the clouds [x, y]; between the two places in LEAP the sheep is in the air
 const LANE = [
     // beside the bell, down the stairs, out onto the clouds
-    ...[
-      [8748, -2417],
-      [8766, -2409],
-      [8820, -2356],
-      [8876, -2300],
-      [8888, -2304],
-    ].map((p) => SUMMIT.at(...p)),
+    ...[[8748, -2417], ...[8772, 8814, 8856, 8876].map((x) => stairAt(x))].map((p) => SUMMIT.at(...p)),
     [790, 880],
     [930, 882],
     [1090, 884],
@@ -342,7 +341,7 @@ export class Air extends Room {
         air = u > 0 && u < 1,
         base = laneY(x),
         step = o.s * 0.085,
-        lift = air ? 4 * u * (1 - u) * LEAP[2] : Math.abs(Math.sin(step)) * 6,
+        lift = air ? 4 * u * (1 - u) * LEAP[2] : x < LANE[4][0] ? Math.abs(Math.sin(step * 0.5)) * 15 : Math.abs(Math.sin(step)) * 6, // hops down the stairs
         y = (o.y = base - lift),
         k = lerp(1, 0.56, smooth(1640, END, x)),
         { q, m } = o,

@@ -932,7 +932,7 @@ export class Lighthouse extends Room {
       this.falls = P.falls.map(([x0, a, b, w0, w1]) => {
         const x = x0 - P.peakX,
           y = (a + b) / 2,
-          m = water(this.S, (w1 * 6) / K, (b - a) / K + 90, [x / K, a / K, b / K], [w0 / K, w1 / K], 0),
+          m = water(this.S, (w1 * 6) / K, (b - a) / K + 90, [x / K, a / K, b / K], [w0 / K, w1 / K], 0, true),
           q = m.material;
         q.uniforms.uAt = { value: new THREE.Vector2(x / K, -y / K) };
         q.uniforms.uView = { value: T.light6 };

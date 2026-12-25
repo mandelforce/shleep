@@ -2,6 +2,7 @@
 // behind the water there is a cave (cave.js is its inside, fall.js the living water). World units.
 import { mk, rnd, lerp, smooth, mix, rgba, vg, poly, N1, N2, curve, onLayer, fern, boulder } from './wilds.js';
 import { footGrass } from './props.js';
+import { cleft, rim } from './cleft.js';
 import { FALL2 } from './cascade.js';
 import { clamp } from './util.js';
 const TAU = 6.2832;
@@ -183,6 +184,7 @@ export function paintCrag(c, view, px) {
       ]);
       k.fill();
       k.filter = 'none';
+      for (const f of [FALL2, FALL, ...HIGH]) cleft(k, f);
       // the cave's mouth: old stones round a dark way in, and far inside a little light
       {
         const { x, y, w, h } = MOUTH,
@@ -290,22 +292,14 @@ export function paintCrag(c, view, px) {
           k.lineTo(X + w, Y);
           k.stroke();
         }
-        for (let i = 0; i < 11; i++) {
-          const u = -1 + i / 5.5 + R() * 0.08,
-            w = 20 + R() * 22,
-            X = x + u * rx,
-            over = sd === 1 ? Math.abs(X - FALL.x) < 72 : Math.abs(X - HIGH[0].x) < 44;
-          if (!over) boulder(k, [X, y + ry * (0.8 + 0.5 * Math.sqrt(Math.max(0, 1 - u * u))) + 4, w, w * 0.55]);
-        }
+        rim(k, x, y, rx, ry, [FALL.x, FALL.half], sd + 6);
       }
-      for (const f of HIGH) for (const q of [-1, 1]) boulder(k, [f.x + q * (f.half + 15), f.lip + 10, 34, 24]);
       // where the water comes over: worn stones on both sides of the notch
       for (const b of [
-        [FALL.x - 88, FALL.lip + 26, 66, 46],
-        [FALL.x + 90, FALL.lip + 22, 74, 50],
+        [FALL.x + 118, FALL.lip + 24, 58, 38],
         [FALL.x - 132, FALL.lip + 16, 46, 28],
-        [FALL2.x - 30, FALL2.lip + 12, 34, 24],
-        [FALL2.x + 31, FALL2.lip + 13, 38, 26],
+        [FALL2.x - 44, FALL2.lip + 14, 34, 24],
+        [FALL2.x + 45, FALL2.lip + 15, 38, 26],
       ])
         boulder(k, b);
     },

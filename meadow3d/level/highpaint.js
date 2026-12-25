@@ -9,6 +9,7 @@ import { capLamp } from './caplamp.js';
 import { warm } from './night.js';
 import { clumps } from './wilds.js';
 import { halo, line, drift } from './yard.js';
+import { cleft, rim } from './cleft.js';
 import { bigTree } from './bigtree.js';
 import { footGrass, bushy } from './props.js';
 import {
@@ -49,19 +50,6 @@ const RINGS = [
     [800, 2420, 9220, 1.2],
   ],
   RIB = [1.14, 0.78, 1.05, 0.76, 1.1, 0.84];
-// the beds of the falls: over them runs the living water (climb.js)
-function bed(c, f) {
-  warm(() => {
-    c.fillStyle = '#2f6fb6';
-    poly(c, [
-      [f.x - f.half, f.lip],
-      [f.x + f.half, f.lip],
-      [f.x + f.foot, f.pool],
-      [f.x - f.foot, f.pool],
-    ]);
-    c.fill();
-  });
-}
 const basin = (c, x, y, rx, sd, gap) => {
   const R = rnd(sd),
     ry = rx * 0.13;
@@ -76,24 +64,10 @@ const basin = (c, x, y, rx, sd, gap) => {
     c.ellipse(x, y, rx, ry, 0, 0, TAU);
     c.fill();
   });
-  // its rim: worn rock, overgrown here and there, open where the water leaves
-  const L = [];
-  for (let i = 0; i <= 60; i++) {
-    const a = Math.PI * (1.04 - (i / 60) * 1.08);
-    L.push([x + Math.cos(a) * (rx + 3), y + 4 + Math.sin(a) * (ry + 6)]);
-  }
-  const open = ([X]) => smooth(gap[1] * 0.7, gap[1] * 1.2, Math.abs(X - gap[0]));
-  warm(() => {
-    for (let i = 1; i < L.length; i++) {
-      if (open(L[i]) < 0.4) continue;
-      line(c, '#2a4f9c', 6, [L[i - 1][0], L[i - 1][1] + 5], [L[i][0], L[i][1] + 5]);
-      line(c, i % 7 < 3 ? '#a9c4f2' : '#7ea4e2', 4 + 2 * N1(i * 0.4), L[i - 1], L[i]);
-    }
-  });
-  fringe(c, L, (i) => open(L[i]) * (0.35 + 0.75 * N1(i * 0.13 + sd * 5)), sd, { size: 9, hang: 0.5, high: 15 });
+  rim(c, x, y, rx, ry, gap, sd);
   for (const q of [-1, 1])
     if (Math.abs(x + q * rx - gap[0]) > gap[1] * 1.6)
-      colony(c, x + q * rx * 0.96, y + 6, 70, sd * 9 + q, { rise: 22 + R() * 14, rock: false, slope: 0 });
+      colony(c, x + q * rx * 0.96, y + 6, 70, sd * 9 + q, { rise: 18 + R() * 10, rock: false, slope: 0 });
 };
 // bushes and the lamps' cushions beside the way
 function plants(c) {
@@ -422,10 +396,11 @@ export function paintHighMountain(c, [X0, X1]) {
       c.fill();
     }
   });
-  basin(c, 9040, -668, 120, 3, [9000, 42]);
-  basin(c, 8970, -262, 128, 4, [8936, 50]);
-  bed(c, FL[0]);
-  bed(c, FL[1]);
+  // from the top down: each pool lies before the foot of its fall, and the next fall begins at its rim
+  cleft(c, FL[0]);
+  basin(c, 9040, -668, 108, 3, [9000, 34]);
+  cleft(c, FL[1]);
+  basin(c, 8970, -262, 116, 4, [8936, 40]);
   // the notch where the water comes out of the rock
   for (const q of [-1, 1]) colony(c, FL[0].x + q * 58, FL[0].lip + 2, 84, 90 + q, { rise: 22, hang: 0.8, slope: q * 0.2 });
   // ground to the right of what exists today
@@ -455,12 +430,16 @@ export function paintHighMountain(c, [X0, X1]) {
       if (Q() < 0.62) bushy(c, x, y, 26 + Q() * 34, 0.35, sd, Q() < 0.3 ? 1 : 0);
       else boulder(c, [x, y + 6, 46 + Q() * 60, 30 + Q() * 26]);
     }
-    c.fillStyle = vg(c, [
-      [480, 'rgba(120,200,214,0)'],
-      [610, 'rgba(120,200,214,.2)'],
-      [720, 'rgba(120,200,214,0)'],
-    ]);
-    c.fillRect(8980, 480, 2700, 240);
+    // haze over the foot of the rock; it comes in gently from the left
+    for (let x = 8980; x < 11680; x += x < 9280 ? 10 : 2400) {
+      const a = 0.2 * smooth(8980, 9280, x);
+      c.fillStyle = vg(c, [
+        [480, 'rgba(120,200,214,0)'],
+        [610, `rgba(120,200,214,${a})`],
+        [720, 'rgba(120,200,214,0)'],
+      ]);
+      c.fillRect(x, 480, x < 9280 ? 10 : 2400, 240);
+    }
   }
   const S = rnd(616),
     it = cragItems(c, () => true, true);
