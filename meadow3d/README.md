@@ -6,7 +6,7 @@
 
 | What | Files |
 | --- | --- |
-| The level itself | `level.js` builds it and draws each frame. Its methods live in `camera.js`, `tiles.js` (loading and dropping tiles), `heaven.js` (sky, moon, clouds, mist), `scenery.js` (what stands on the ground), `flock.js` (sheep), `visits.js` (taps, ways in and out) and `gifts.js` (hats and scarves) |
+| The level itself | `level.js` builds it and draws each frame. Its methods live in `camera.js`, `tiles.js` (loading and dropping tiles), `heaven.js` (sky, moon, clouds, mist), `scenery.js` (what stands on the ground; `geese.js` crosses the sky), `flock.js` (sheep), `visits.js` (taps, ways in and out) and `gifts.js` (hats and scarves) |
 | Places and measures | `plan.js`, `bounds.js`, `climbplan.js`, `homeplan.js`, `airplan.js`, `wilds.js` |
 | Rooms | `hollow.js` (the cave), `rooms.js` (mill, lighthouse), `shoproom.js` (Naptime), `air.js` (over the clouds), `deep/` (the dark walk; `deepdoor.js` fetches it only when somebody goes near) |
 | Sound | `audio.js` (the one way out, mute), `loops.js` (wind, waves, crickets: painted into buffers once), `sound.js` (what is heard where, and every short sound), `deep/sound.js` |

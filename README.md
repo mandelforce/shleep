@@ -64,7 +64,7 @@ node tools/bake-sheep.mjs
 
 **The logo.** `node tools/bake-logo.mjs` in `meadow3d/` cuts it from the same sheep and the same hat (`tools/logo.html`) into `logo/`.
 
-**Checking the level.** In `meadow3d/`, `node tools/check.mjs` opens 19 views, compares them with the pictures in `tools/check/` and holds the scene to a budget (draws, triangles, picture memory, download). After a change that is meant to be seen, look at `tools/check/out/`, then run it with `--update`. `npm run lint` (after `npm install`) finds names that don't exist. GitHub runs the lint, the build and the story tests on every push, but not the picture check.
+**Checking the level.** In `meadow3d/`, `node tools/check.mjs` opens 20 views, compares them with the pictures in `tools/check/` and holds the scene to a budget (draws, triangles, picture memory, download). After a change that is meant to be seen, look at `tools/check/out/`, then run it with `--update`. `npm run lint` (after `npm install`) finds names that don't exist. GitHub runs the lint, the build and the story tests on every push, but not the picture check.
 
 **A smaller version for publishing.** In `meadow3d/`, `npm install && npm run build` writes `dist/`: the level in a few code files instead of about ninety. While working, `level.html` runs without it. `ROOT=dist node tools/check.mjs` checks the built one.
 

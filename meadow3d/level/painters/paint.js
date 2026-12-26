@@ -573,6 +573,7 @@ function flowers(c, view, edgeX) {
   }
 }
 // ---- the fence: split rails on posts, running from close by up over the hill, every measure shrinking toward one far point
+const CREST_LINE = curve(CREST, 10);
 export function paintFence(c, part) {
   const P = fencePosts(),
     px = c.getTransform().a,
@@ -623,6 +624,7 @@ export function paintFence(c, part) {
   c.save();
   c.filter = `blur(${2 * px}px)`;
   for (const p of L) {
+    if (p.over) continue;
     c.fillStyle = 'rgba(4,58,52,.3)';
     poly(c, [
       [p.x - p.h * 0.06, p.y],
@@ -640,6 +642,15 @@ export function paintFence(c, part) {
       w = p.h * 0.15 * (p.gate ? 1.35 : 1),
       h = p.h * (p.gate ? 1.14 : 1),
       ln = (R() - 0.5) * p.h * 0.03;
+    // beyond the top of the hill only what rises above the grass is seen
+    if (p.over) {
+      c.save();
+      c.beginPath();
+      c.moveTo(-3000, 0);
+      for (let x = -3000; x <= -2300; x += 10) c.lineTo(x, yAt(CREST_LINE, x) + 1.5);
+      c.lineTo(-2300, 0);
+      c.clip();
+    }
     // rails to the next (nearer) post, unless the gate stands open there
     if (q && !(p.gate && q.gate)) for (const f of [0.34, 0.6, 0.86]) board(p, q, p.h * f, q.h * f, rnd(p.i * 31 + f * 100));
     const S = [
@@ -680,6 +691,10 @@ export function paintFence(c, part) {
     c.beginPath();
     c.ellipse(p.x + ln, p.y - h + w * 0.02, w * 0.42, w * 0.15, 0, 0, 7);
     c.fill();
+    if (p.over) {
+      c.restore();
+      continue;
+    }
     for (let n = 0; n < 9; n++) {
       const gx = p.x + (R() - 0.5) * w * 2.6,
         gh = p.h * (0.05 + R() * 0.12);
