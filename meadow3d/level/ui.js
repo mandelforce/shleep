@@ -1,4 +1,4 @@
-// The page's side of sound, counting, sleep and gifts: the loudspeaker button, the numbers that rise from counted sheep, the words when the
+// The page's side of sound, counting, sleep and gifts: the loudspeaker button, the star that rises from a counted sheep, the words when the
 // player falls asleep, and the bag with everything taken from the Naptime shop. The elements stand in level.html.
 import { wake, mute, muted, onMute } from './sound.js';
 import { giftCanvas } from './gifts.js';
@@ -35,11 +35,13 @@ export function counting(M) {
   const tip = $('tip'),
     night = $('night');
   let seen = 0;
-  // the number rises from the sheep like a little bubble
+  // a little star rises from every sheep that was counted. No number, anywhere: the player counts in the mind
   M.onCounted = (u, v) => {
-    const e = document.createElement('div');
-    e.className = 'num';
-    e.textContent = M.sleep.n;
+    const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    e.setAttribute('class', 'star');
+    e.setAttribute('viewBox', '0 0 24 24');
+    e.setAttribute('aria-hidden', 'true');
+    e.innerHTML = '<path d="M12 1c1 7.4 3.6 10 11 11-7.4 1-10 3.6-11 11-1-7.4-3.6-10-11-11 7.4-1 10-3.6 11-11z"/>';
     e.style.left = Math.max(0.06, Math.min(0.94, u)) * 100 + '%';
     e.style.top = Math.max(0.12, Math.min(0.9, v)) * 100 + '%';
     document.body.append(e);
@@ -50,8 +52,7 @@ export function counting(M) {
   };
   M.sleep.onSleep = () => {
     document.body.classList.add('asleep');
-    night.querySelector('b').textContent = `${M.sleep.n} sheep`;
-    night.querySelector('span').textContent = `Good night${keep.name ? ', ' + keep.name : ''}. Tap to wake up.`;
+    night.querySelector('b').textContent = `Good night${keep.name ? ', ' + keep.name : ''}`;
   };
   M.sleep.onWake = () => {
     document.body.classList.remove('asleep');

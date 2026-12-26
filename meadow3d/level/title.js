@@ -19,7 +19,7 @@ const welcome = (h) => (h >= 5 && h < 18 ? BY_DAY[keep.visits % 2] : WELCOME[(ke
 const greeting = (h) =>
   h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : h >= 18 ? 'Good evening' : 'Still awake';
 
-// the pages: which sheep, headline, words, small print, button
+// the pages: which sheep, headline, words, small print, button. Keep them short
 const pages = {
   title: () => ({
     sheep: 'leap',
@@ -33,31 +33,25 @@ const pages = {
   name: () => ({
     sheep: 'lie',
     head: 'Oh. Hello there.',
-    text: ['Who is it that can’t sleep tonight?'],
+    text: ['Who can’t sleep tonight?'],
     ask: true,
-    small: 'Your name stays on this device.',
+    small: 'It stays on this device.',
     go: 'That’s me',
     next: 'sleep',
   }),
   sleep: () => ({
     sheep: 'nap',
-    head: `Good to have you here, ${keep.name}.`,
-    text: [
-      'While you sleep, your body mends itself and your mind puts the day in order. Most adults need at least seven hours of it, night after night.',
-      'So tonight, let’s look after yours.',
-    ],
-    small: 'If you lie awake for weeks, a doctor can do more for you than any sheep.',
+    head: `Good to have you, ${keep.name}.`,
+    text: ['Sleep mends the body and tidies the mind. Most adults need at least seven hours a night.'],
+    small: 'Awake for weeks? Please talk to a doctor.',
     go: 'Go on',
     next: 'sheep',
   }),
   sheep: () => ({
     sheep: 'leap',
     head: 'We do it the old way.',
-    text: [
-      'For centuries, people who couldn’t sleep have counted sheep. One fence, one sheep, one breath at a time.',
-      'Tap each sheep as it jumps. Somewhere along the way, your eyes will close by themselves.',
-      'They are all here tonight. They like being counted.',
-    ],
+    text: ['For centuries, people have counted sheep to fall asleep. Tap each one as it jumps.'],
+    tip: 'Count along in your mind. It works better that way.',
     go: 'Count the sheep',
     next: null,
   }),
@@ -151,6 +145,11 @@ export function title(M, done) {
       box.append(head);
     }
     for (const s of p.text) box.append(make('p', '', s));
+    if (p.tip) {
+      const e = make('p', 'tip');
+      e.append(make('b', '', 'Tip: '), p.tip);
+      box.append(e);
+    }
     let ask = null;
     if (p.ask) {
       ask = make('input');

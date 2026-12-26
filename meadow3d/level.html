@@ -56,16 +56,13 @@
   body.full #where{display:none}
   #caveout,#stairs{position:fixed;left:calc(14px + env(safe-area-inset-left));white-space:nowrap;bottom:calc(14px + env(safe-area-inset-bottom));display:none;align-items:center;gap:8px;min-height:46px;padding:0 20px 0 16px;border-radius:23px;border:1px solid var(--line);background:rgba(8,26,58,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#e6ecff;font:600 16px/1 var(--round);cursor:pointer}#caveout svg,#stairs svg{width:18px;height:18px}#stairs{left:auto;right:calc(14px + env(safe-area-inset-right))}#stairs.down svg{transform:scaleY(-1)}body.inlight #stairs{display:flex}@media (max-width:384px){#caveout,#stairs{padding:0 13px 0 10px;font-size:15px}}body.incave #fs{top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));bottom:auto}
   #deeper,.deeper{position:fixed;left:50%;transform:translateX(-50%) translateY(10px);bottom:calc(84px + env(safe-area-inset-bottom));min-height:48px;padding:0 24px;border-radius:24px;border:1px solid var(--line);background:rgba(8,26,58,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff6dc;font:600 18px/1 var(--round);cursor:pointer;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .4s,transform .4s,visibility .4s}#deeper.on,.deeper.on{opacity:1;visibility:visible;transform:translateX(-50%)}
-  body.incave #caveout{display:flex}body.incave:not(.attop) .edge,body.incave #tog,body.incave #hud,body.incave #zoom,body.incave #where,body.incave #count,body.incave .hint{display:none}
-  #count{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));pointer-events:none;padding:6px 14px 7px;border-radius:22px;background:rgba(8,26,58,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:600 30px/1 var(--round);color:#fff6dc;text-shadow:0 0 12px rgba(255,236,170,.6);opacity:0;transition:opacity .6s;transform-origin:30% 50%}
-  #count small{font-size:13px;font-weight:500;opacity:.75;margin-left:6px;letter-spacing:.02em;text-shadow:none}
-  #count.on{opacity:.95}
+  body.incave #caveout{display:flex}body.incave:not(.attop) .edge,body.incave #tog,body.incave #hud,body.incave #zoom,body.incave #where,body.incave .hint{display:none}
   #snd{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);color:#e6ecff;cursor:pointer;display:grid;place-items:center;padding:0;z-index:3}
   #snd svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#snd[aria-pressed=true] .x,#snd[aria-pressed=false] .w{display:none}
   body.incave #snd{right:calc(70px + env(safe-area-inset-right))}body.indeep #snd{display:none}body.full #snd{opacity:.18}
-  .num{position:fixed;transform:translate(-50%,-50%);pointer-events:none;font:600 clamp(40px,7vw,64px)/1 var(--round);color:#fff6dc;text-shadow:0 2px 14px rgba(4,16,52,.8),0 0 30px rgba(255,232,160,.5);animation:rise 2.3s ease-out both;z-index:2}
+  .star{position:fixed;transform:translate(-50%,-50%);pointer-events:none;width:clamp(30px,5vw,44px);overflow:visible;fill:#ffd977;stroke:#14265f;stroke-width:3;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 0 9px rgba(255,232,160,.75));animation:rise 2.3s ease-out both;z-index:2}
   @keyframes rise{0%{opacity:0;transform:translate(-50%,-20%) scale(.5)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}24%{transform:translate(-50%,-56%) scale(1)}65%{opacity:.9}100%{opacity:0;transform:translate(-50%,-150%) scale(.95)}}
-  @media (prefers-reduced-motion:reduce){.num{animation:fade 2.3s both}@keyframes fade{0%,100%{opacity:0}15%,70%{opacity:1}}}
+  @media (prefers-reduced-motion:reduce){.star{animation:fade 2.3s both}@keyframes fade{0%,100%{opacity:0}15%,70%{opacity:1}}}
   #tip,#bagsay{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;pointer-events:none;padding:9px 18px;border-radius:20px;background:rgba(8,26,58,.72);color:#fff6dc;font-size:16px;opacity:0;transition:opacity .7s}#tip.on,#bagsay.on{opacity:1}
   #tip,#bagsay{top:calc(74px + env(safe-area-inset-top))}#bagsay{z-index:3}
   #bag{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(66px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));box-sizing:border-box;display:flex;align-items:center;border-radius:30px;border:1px solid var(--line);background:rgba(8,26,58,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:3}#bag[hidden]{display:none}
@@ -75,7 +72,7 @@
   #night{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none;color:#fff0cf;font-size:17px;opacity:0;visibility:hidden}#night b{font:600 clamp(34px,7vw,54px)/1.1 var(--round);text-shadow:0 0 34px rgba(255,232,160,.3)}#night span{opacity:.75}
   body.asleep #night{visibility:visible;animation:night 24s 4.5s ease both}@keyframes night{0%{opacity:0}10%,45%{opacity:.9}100%{opacity:.16}}
   #zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud{filter:opacity(var(--awake,1))}
-  body.asleep :is(#zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud,#count,#tip,#bagsay){visibility:hidden}
+  body.asleep :is(#zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud,#tip,#bagsay){visibility:hidden}
   /* the title screen: words in front of the moon, before the view sinks to the meadow (level/title.js) */
   #title{position:fixed;left:0;right:0;top:0;height:100%;z-index:6;overflow:auto;display:flex;color:#e6ecff;transition:opacity .8s;-webkit-overflow-scrolling:touch}#title[hidden]{display:none}#title.off{opacity:0;pointer-events:none}
   #title::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgba(4,14,48,0) 30%,rgba(4,14,48,.62) 62%,rgba(4,14,48,.72))}
@@ -85,27 +82,27 @@
   #title .sheep{height:clamp(120px,25vh,230px);animation:bob 5s ease-in-out infinite}#title .sheep.leap{animation-name:leap}@keyframes bob{50%{transform:scale(1.015,.985)}}@keyframes leap{50%{transform:translateY(-10px) rotate(-1.5deg)}}
   #title h1{margin:12px 0 4px}#title h1 img{width:min(74vw,330px);height:auto}
   #title h2{margin:0 0 8px;font:600 clamp(24px,6.6vw,30px)/1.2 var(--round);color:#fff6dc;outline:none;overflow-wrap:anywhere;text-wrap:balance}
-  #title p{margin:0 0 12px;font-size:17px;line-height:1.45;text-wrap:pretty}#title small{margin-top:14px;font-size:14px;line-height:1.4;color:#b9c8f0}
+  #title p{margin:0 0 12px;font-size:17px;line-height:1.45;text-wrap:balance}#title small{margin-top:14px;font-size:14px;line-height:1.4;color:#b9c8f0}
+  #title .tip{margin:2px 0 4px;padding:11px 18px;border-radius:18px;background:rgba(150,185,255,.16);color:#fff6dc}#title .tip b{font-weight:600;color:#ffdf94}
   #title input{-webkit-user-select:text;user-select:text;width:min(100%,300px);box-sizing:border-box;margin:6px 0 4px;padding:13px 18px;border-radius:18px;border:2px solid rgba(196,214,255,.4);background:rgba(8,26,68,.8);color:#fff6dc;font:600 20px/1.2 var(--round);text-align:center}#title input::placeholder{color:#9fb2e4;font-weight:500}
   #title .go{margin-top:12px;min-width:210px;padding:14px 28px;border:0;border-radius:999px;background:#ffeec4;color:#14265f;font:600 19px/1.2 var(--round);cursor:pointer;box-shadow:0 4px 0 #c99f62,0 10px 30px rgba(4,12,40,.45);transition:transform .15s,box-shadow .15s,opacity .3s}#title .go:active{transform:translateY(3px);box-shadow:0 1px 0 #c99f62}#title .go:disabled{opacity:.45;cursor:default}
   #title .other{margin-top:12px;padding:12px 16px;border:0;background:none;color:#c9d6f8;font:500 15px/1.2 var(--round);text-decoration:underline;text-underline-offset:3px;cursor:pointer}#title :is(button,input):focus-visible{outline:3px solid #9cc0ff;outline-offset:3px}
   #title.low .sheep{height:clamp(64px,24vh,110px)}#title.low h1 img{width:220px}#title.low[data-page=name] .art{display:none}#title.low .art{margin-bottom:6px}#title.low form{padding-top:12px;padding-bottom:12px}
   @media (orientation:landscape) and (max-height:520px){#title form{width:min(100%,600px)}#title p{margin-bottom:8px;font-size:16px}}
-  body.titled :is(#zoom,#tog,#fs,#where,.edge,#bag,.hud,#hud,#count,#tip,#bagsay,.hint,#climbb){visibility:hidden}body.titled #snd{z-index:7}
+  body.titled :is(#zoom,#tog,#fs,#where,.edge,#bag,.hud,#hud,#tip,#bagsay,.hint,#climbb){visibility:hidden}body.titled #snd{z-index:7}
   @media (prefers-reduced-motion:reduce){#title form,#title .sheep{animation:none}}
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
 </head>
 <body>
 <canvas id="c"></canvas><div id="vig"></div>
-<div class="hint" id="hint"><b>The wide meadow</b><br>Swipe to wander · pinch to zoom<br>Tap each sheep that jumps to count it</div>
+<div class="hint" id="hint"><b>The wide meadow</b><br>Swipe to wander · pinch to zoom</div>
 <button class="edge" id="goL" aria-label="Look left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg></button><button class="edge" id="goR" aria-label="Look right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5 16 12l-6.5 7"/></svg></button>
-<div id="count" aria-live="polite"></div>
 <button id="snd" aria-pressed="true" aria-label="Mute the sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
 <div id="tip" role="status">Tap a sheep as it jumps to count it</div>
 <div id="bag" hidden><button id="bagb" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5h12l1.4 10.2a2 2 0 0 1-2 2.3H6.6a2 2 0 0 1-2-2.3z"/><path d="M8.6 11V7.2a3.4 3.4 0 0 1 6.8 0V11"/></svg><i></i></button><div id="bagrow"></div></div>
 <div id="bagsay" role="status"></div><button id="take" class="deeper"></button>
-<div id="night" role="status"><b></b><span>Good night. Tap to wake up.</span></div>
+<div id="night" role="status"><b></b><span>Tap to wake up</span></div>
 <div id="title" role="dialog" aria-label="Welcome to shleep" hidden><form novalidate></form></div>
 <div id="where" aria-hidden="true"><i></i></div>
 <button id="caveout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg>Back outside</button><button id="stairs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h5v-5h5V9h5V4"/></svg><span>Up the stairs</span></button><button id="deeper">Go deeper</button><button id="climbb" class="deeper">Climb up</button><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
@@ -209,7 +206,7 @@ const deepRoom = (what) => { if (what === 'open') { came = { cx: M.cx, cy: M.cy,
 // from the tip of the mountain into the clouds and back
 const airRoom = (what) => { if (what === 'open') { came = null; glide = glideY = 0; to = { cx: 8640, cy: 941 - 620 + 2720, vh: 620, k: 1.5 }; } if (what === 'in') { document.body.classList.add('incave', 'inair'); to = null; }
   if (what === 'out') { document.body.classList.remove('incave', 'inair'); M.vh = 700; M.cx = 8760; M.cy = 941 - 700 + 2800; M.clampCam(); M.setView(); M.climb.s = 1e6; to = { cx: 8800, cy: 941 - 860 + 2640, vh: 860, k: 1.6 }; } };
-const countEl = $('count'), thumb = document.querySelector('#where i'); let shown = 0;
+const thumb = document.querySelector('#where i');
 // if the device can't keep up, draw a little coarser; if that doesn't help (a phone saving power runs at half speed), go back
 const pace = { n: -40, sum: 0, res: 1, last: 0, done: q.has('still') }; function keepPace(ms) {
   if (pace.done || document.hidden || ms > 250) return; if (++pace.n <= 0) return; pace.sum += ms; if (pace.n < 100) return; const avg = pace.sum / pace.n; pace.n = -20; pace.sum = 0;
@@ -228,11 +225,6 @@ function steer(dt) {
   $('deeper').classList.toggle('on', M.vh < 640 && Math.abs(M.cx - 4195) < 170 && !M.busyIn && M.back < 0 && !M.lift);
   const v = M.view; $('goL').classList.toggle('off', v.x0 <= L0 + 2); $('goR').classList.toggle('off', v.x0 + v.w >= R1 - 2);
   thumb.style.left = Math.max(0, (v.x0 - L0) / WW * 100) + '%'; thumb.style.width = Math.min(100, v.w / WW * 100) + '%';
-  tally(Math.abs(M.cx - SEAT.x) < v.w * 0.6 && M.count > 0);
-}
-function tally(on) {
-  countEl.classList.toggle('on', on && M.count > 0);
-  if (M.count !== shown) { shown = M.count; countEl.innerHTML = M.count + '<small>sheep counted</small>'; countEl.animate([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' }); }
 }
 // frame rate readout (FPS button or ?fps=1)
 const perf = window.perf = { el: $('perf'), on: q.get('fps') === '1', n: 0, acc: 0, worst: 0, build: 0 }; flip('perfb', () => perf.on, (v) => { perf.on = v; perf.el.classList.toggle('on', v); }); perf.el.classList.toggle('on', perf.on);

@@ -11,14 +11,14 @@
 | Rooms | `hollow.js` (the cave), `rooms.js` (mill, lighthouse), `shoproom.js` (Naptime), `air.js` (over the clouds), `deep/` (the dark walk; `deepdoor.js` fetches it only when somebody goes near) |
 | Sound | `audio.js` (the one way out, mute), `loops.js` (wind, waves, crickets: painted into buffers once), `sound.js` (what is heard where, and every short sound), `deep/sound.js` |
 | Counting and sleep | `flock.js` `tell()` counts a sheep, `sleep.js` turns that into heavy eyes, `sound.js` plays the next bar of the lullaby |
-| The page's side | `level.html` (view, buttons), `title.js` (title screen, name, welcome), `ui.js` (sound button, numbers, bag) |
+| The page's side | `level.html` (view, buttons), `title.js` (title screen, name, welcome), `ui.js` (sound button, stars, bag) |
 | What stays until tomorrow | `keep.js` (localStorage `shleep`: name, bag, who wears what, the shop's hats, mute) |
 | Painters | `painters/`: only for baking (`tools/bake-level.mjs`), the game never loads them. Files that hold both a painter and its measures (`cave.js`, `crag.js`, `props.js` ...) stay in `level/` |
 
 ## Sleep
 
 `M.sleep.s` runs from 0 (awake) to 1 (asleep); whatever changes with tiredness reads it: light, lids, the herd lying down, sounds, the pace of the sheep that jump.
-It takes `M.sleep.need` sheep (10 for now; the player is never told). Each plays one bar of a lullaby (Brahms, 1868); `barOf()` in `sound.js` shortens or lengthens the song so that the last sheep always gets the last bar. Without counting it wears off. While the eyes are shut the world is not drawn at all.
+It takes `M.sleep.need` sheep (10 for now; the player is never told and sees no numbers: they count in their mind). Each plays one bar of a lullaby (Brahms, 1868); `barOf()` in `sound.js` shortens or lengthens the song so that the last sheep always gets the last bar. Without counting it wears off. While the eyes are shut the world is not drawn at all.
 
 ## Gifts
 
