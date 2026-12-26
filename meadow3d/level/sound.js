@@ -334,6 +334,8 @@ export const hoof = now((A, t, where, on = 0, v = 1) => {
     note(A, g, 418 * k, t, 0.06, 0.1 * v);
   }
 });
+// who bleats just now, by seed: a sheep has one voice only, however fast it is tapped
+const voices = new Map();
 // every sheep has a voice of its own: the small ones speak higher. A soft "meh", through the shape of a mouth
 export const baa = now((A, t, where, seed = 1, size = 132) => {
   const g = spot(A, where),
@@ -346,6 +348,14 @@ export const baa = now((A, t, where, seed = 1, size = 132) => {
     deep = A.createGain(),
     shake = A.createGain();
   if (g.gain.value < 0.08) return;
+  const old = voices.get(seed);
+  if (old && old.A === A && t < old.end) {
+    if (t - old.t < 0.16) return; // it has hardly opened its mouth
+    old.g.gain.setTargetAtTime(0, t, 0.012); // it breaks off and begins anew
+    for (const n of old.o) n.stop(t + 0.07);
+    t += 0.03;
+  }
+  voices.set(seed, { A, g, o: [o, wob], t, end: t + d });
   o.type = 'sawtooth';
   o.frequency.setValueAtTime(f * 0.94, t);
   o.frequency.linearRampToValueAtTime(f * 1.05, t + d * 0.25);
