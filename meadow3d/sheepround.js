@@ -9,7 +9,7 @@ const FLEECE = Sheep3D.fleece,
   NET = Sheep3D.net,
   STOOD = [160, 239, 180], // the coat gets narrow and tall. It is modelled like that, so that the swirls are round then
   RISE = 50, // the coat goes up by this
-  HEAD = 112; // and the head by this
+  HEAD = 200; // and the head by this: up to the top of the coat, as with anybody who stands up
 export const STAND = 145 + HEAD; // the middle of the face over the ground, when it stands
 // flat below, a little wider there
 const HOOF = new THREE.SphereGeometry(1, 32, 24);
@@ -128,9 +128,9 @@ export class StandingSheep extends RoundSheep {
     return { g, geo, foot, tube, tufts, at: [0, 1, 2].map(() => new THREE.Vector3()) };
   }
   #reach({ g, geo, foot, tufts, at: [A, E, W] }, up, off, coat) {
-    A.set(g * mix(46, 78, up), mix(110, 112, up), mix(92, 60, up));
-    E.set(g * mix(46, 146, up), mix(60, 138 + 4 * off, up), mix(92, 190, up));
-    W.set(g * mix(46, 146 + 8 * off, up), mix(12, 244 - 24 * off, up), mix(92, 285 - 60 * off, up));
+    A.set(g * mix(46, 84, up), mix(110, HEAD - 14, up), mix(92, 60, up));
+    E.set(g * mix(46, 158, up), mix(60, HEAD + 12 + 4 * off, up), mix(92, 190, up));
+    W.set(g * mix(46, 160 + 8 * off, up), mix(12, HEAD + 118 - 24 * off, up), mix(92, 285 - 60 * off, up));
     const P = geo.attributes.position,
       N = geo.attributes.normal,
       p = new THREE.Vector3(),

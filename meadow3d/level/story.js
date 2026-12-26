@@ -560,7 +560,7 @@ export class Story {
     const v = this.L.view,
       u = l.s.size / 410, // the sheep's own units (sheep2d.js)
       s1 = Math.min((v.w * 0.52) / (150 * u), (v.h * 0.44) / (200 * u)),
-      face = { x: v.x0 + v.w * 0.69, y: v.y0 + Math.max(v.h * 0.48, v.h - 240 * u * s1), r: 100 * u * s1 };
+      face = { x: v.x0 + v.w * 0.69, y: v.y0 + Math.max(v.h * 0.48, v.h - 330 * u * s1), r: 100 * u * s1 };
     return { s0: l.act.sc, x0: l.act.x, y0: l.act.y, s1, x1: face.x, y1: face.y + STAND * u * s1, face };
   }
   *stepForward() {
