@@ -4,7 +4,7 @@
 //   lie   lies before you, drowsy, and asks for your name: it watches the field while you write, then looks up at you
 //   nap   sound asleep, breathing slowly. Now and then one eye checks whether you are still there; a touch wakes it for a moment
 // A touch makes it wiggle. Its hat can be pulled off: then it is wide awake and follows the hat with its eyes and its head until it has it
-// back. The hat is an element of the page, so it can go anywhere on the screen.
+// back. On the head the hat is a part of the scene, behind the eyes; off the head it is an element of the page, so it can go anywhere.
 import * as THREE from 'three';
 import { RoundSheep } from '../sheepround.js';
 import { giftCanvas } from './gifts.js';
@@ -13,7 +13,8 @@ import { baa, cloth, pop } from './sound.js';
 
 const ROOM = 1.8, // the canvas is this much larger than its box (level.html: #title .live canvas)
   TALL = 440, // units of the model from the top to the bottom of the box
-  BRIM = 71, // where the hat sits on the head
+  BRIM = 64, // where the hat sits on the head
+  DEEP = 10, // and how far forward: behind the eyes, before the forehead
   HAT = 2.5, // units of the head for one of the hat
   WAIT = 5; // seconds a hat hangs in the sky before it comes back by itself
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -44,7 +45,19 @@ export class TitleSheep {
     this.hat = document.createElement('div');
     this.hat.className = 'hat';
     this.hat.setAttribute('aria-hidden', 'true');
-    this.hat.append(giftCanvas('hat:night', 12, true));
+    const c = giftCanvas('hat:night', 12, true),
+      map = new THREE.CanvasTexture(c);
+    this.hat.append(c);
+    map.premultiplyAlpha = true;
+    map.anisotropy = 4;
+    this.worn = new THREE.Mesh(
+      new THREE.PlaneGeometry(HATBOX.w * HAT, HATBOX.h * HAT),
+      new THREE.MeshBasicMaterial({ map, transparent: true, premultipliedAlpha: true, depthWrite: false, toneMapped: false }),
+    );
+    this.worn.position.set(HATBOX.mx * HAT, BRIM - HATBOX.my * HAT, DEEP);
+    this.worn.renderOrder = 5;
+    this.m.headG.add(this.worn);
+    this.hips = this.m.legs.map((l) => l.hip.position.x);
     this.#drag();
     this.p = { yaw: 0, tip: 0, roll: 0, squash: 0, step: 0, stride: 0, air: 0, headYaw: 0, headTip: 0, look: [0, 0], shut: 0.6, ears: 0, t: 0 };
     this.v = new THREE.Vector3();
@@ -209,8 +222,10 @@ export class TitleSheep {
     if (this.wink > 0.01) m.eyes[1].m.uniforms.uShut.value = this.lid - this.wink;
     m.legs.forEach((q, i) => {
       q.hip.scale.y = leaps ? 1 : 0.38; // folded under it
-      // in the leap they fly out to both sides
-      q.hip.rotation.z = leaps ? [0.35, 0.75, -0.85, -0.5][i] * (1 + Math.sin(t * 1.25 + i) * 0.12) + sway * (i % 2 ? 0.4 : -0.4) : 0;
+      // in the leap the front ones reach ahead, the hind ones kick back
+      q.hip.position.x = leaps ? [52, 112, -118, -58][i] : this.hips[i];
+      q.hip.rotation.z = leaps ? [0.5, 0.85, -0.95, -0.62][i] * (1 + Math.sin(t * 1.25 + i) * 0.12) + sway * (i % 2 ? 0.4 : -0.4) : 0;
+      if (leaps) q.hip.rotation.x = 0;
     });
     // the head keeps facing us while it only dozes
     m.headG.rotation.y = leaps ? -0.16 * (1 - Math.min(1, Math.abs(this.head[0]))) : 0;
@@ -222,6 +237,7 @@ export class TitleSheep {
       ly = cy - size * 0.9 - moonY,
       l = Math.hypot(lx, ly, size * 0.9);
     m.light((lx / l) * 0.8 - 0.12, 0.42 + (ly / l) * 0.3, 0.67);
+    this.worn.visible = this.on;
     this.renderer.render(this.scene, this.cam);
     this.#wear(dt, cx, cy);
   }
@@ -334,7 +350,7 @@ export class TitleSheep {
         return [cx + v.x * s, cy - v.y * s];
       };
     [this.ex, this.ey] = seen(38, 30);
-    const [bx, by] = seen(BRIM, 0); // the middle of the brim
+    const [bx, by] = seen(BRIM, DEEP); // the middle of the brim
     this.hx = bx;
     this.hy = by;
     // it leans with the head
@@ -360,6 +376,7 @@ export class TitleSheep {
       if (!this.held && (this.away += dt) > WAIT) this.#home();
     }
     this.turn = turn;
+    this.hat.style.opacity = this.on ? 0 : 1; // then the one in the scene is seen; this one still feels the finger
     const bob = !this.on && !this.held && !this.back ? Math.sin(this.away * 1.9) * 5 : 0;
     const ox = -HATBOX.x * HAT * u,
       oy = -HATBOX.y * HAT * u;

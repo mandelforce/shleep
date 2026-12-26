@@ -67,7 +67,7 @@ window.bake = () => {
   const save = (im, q) => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').putImageData(im, 0, 0); return c.toDataURL('image/webp', q); };
   out.parts = {}; for (const [n, p] of list) out.parts[n] = { box: p.box.map((v) => +v.toFixed(2)), uv: [p.x / W, p.y / H, (p.x + p.w) / W, (p.y + p.h) / H].map((v) => +v.toFixed(6)) };
   // the turning sheep: finished pictures without legs
-  const box = [-287, 0, 287, 400], fw = Math.round(574 * TK), fh = Math.round(400 * TK), cols = 4, rows = Math.ceil(TN / cols), sheet = new ImageData(cols * fw, rows * fh), upper = new Set([...S.body, ...S.head]); out.turn = { n: TN, max: TMAX, frames: [] };
+  const box = [-350, 0, 350, 400], fw = Math.round(700 * TK), fh = Math.round(400 * TK), cols = 4, rows = Math.ceil(TN / cols), sheet = new ImageData(cols * fw, rows * fh), upper = new Set([...S.body, ...S.head]); out.turn = { n: TN, max: TMAX, frames: [] };
   m.v.ear = 0.55; for (const n of m.neckU) n.w = 40;
   for (let f = 0; f < TN; f++) { m.pose({ ...REST, yaw: f / (TN - 1) * TMAX }); const s = shot(upper, none, box, TK * SS, 'colour'), X = (f % cols) * fw, Y0 = Math.floor(f / cols) * fh, sw = s.w;
     for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) { const c = [0, 0, 0]; let n = 0; for (let b = 0; b < SS; b++) for (let a = 0; a < SS; a++) { const q = ((j * SS + b) * sw + i * SS + a) * 4; if (s.px[q + 3] > 127) { n++; for (let k = 0; k < 3; k++) c[k] += s.px[q + k]; } } const d = ((sheet.height - 1 - Y0 - j) * sheet.width + X + i) * 4; for (let k = 0; k < 3; k++) sheet.data[d + k] = n ? c[k] / n : 0; sheet.data[d + 3] = n / SS / SS * 255; }

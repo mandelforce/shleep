@@ -236,6 +236,7 @@ export class Scenery {
           calm: true,
           nap: false,
           leap: 0.3,
+          wide: 2.1, // room for a cape (tricks.js)
         }),
         t0: i * 3.4 + 0.6,
       });

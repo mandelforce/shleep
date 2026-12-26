@@ -6,6 +6,7 @@ import { SEAT, GATE } from './plan.js';
 import { clamp, lerp, smooth } from './util.js';
 import { woodPath } from './wilds.js';
 import { hoof, leap, baa } from './sound.js';
+import { setOut, counted, perform, cape } from './tricks.js';
 
 // small differences between the sheep (approved): 1 = the big one, 3 = small and lively, 8 = shy
 const LOOKS = {
@@ -48,8 +49,9 @@ export class Flock {
         ...(LOOKS[s.look] || {}),
         calm: s.calm,
         nap: s.nap,
-      }),
-      order = 50 + (s.up ? 6.7 : s.y / 100) + 0.02,
+      });
+    if (s.wide) q.widen(s.wide);
+    const order = 50 + (s.up ? 6.7 : s.y / 100) + 0.02,
       m = this.spr(q.rt.texture, s.x, s.y - q.h / 2 + q.foot, q.w, q.h, order, { fine: 0 }).m,
       sh = s.up ? null : this.shadow(s.x, s.y - 1, s.size * 0.44, s.size * 0.07, 0.55);
     return { q, m, s, sh };
@@ -97,12 +99,15 @@ export class Flock {
         j.on = !this.sleep.asleep && !this.story.hold; // nobody new sets out when the player sleeps
         j.told = j.hopping = false;
         j.over = null;
+        setOut(j);
       }
       j.p = p;
       const run = j.walk ? 10.1 : 5.9, // long enough to come in from outside the view and to leave it again
         on = !!j.on && p < run;
       m.visible = sh.m.visible = on;
       if (!on) {
+        q.p.legs = null;
+        q.back = q.wide = false;
         continue;
       }
       const span = j.walk ? 1034 : 1246,
@@ -113,12 +118,16 @@ export class Flock {
       const air = k > 0 && k < 1 && (!j.walk || j.over),
         top = j.walk ? 150 : 205 - 48 * this.story.gloom, // without joy they only just clear it
         step = p * (j.walk ? 9 : 13),
+        mood = { s: this.sleep.s, gloom: this.story.gloom };
+      j.walking = j.walk && !j.over;
+      const o = perform(j, dt, k, air, top, mood),
         lift = air ? Math.sin(Math.PI * k) * top : Math.abs(Math.sin(step)) * (j.walk ? 5 : 6),
         y = j.walk ? this.pathY(x) + 9 : SEAT.y + 6 + 18 * smooth(-60, 400, x - SEAT.x),
         sc = j.walk ? 1.24 : 1;
       if (j.walk && !j.over && Math.abs(x - mid) < 150) inGate = true;
-      q.p.stride = air ? 0 : 1;
-      q.p.step = step;
+      j.pace = (j.pace || 0) + (o.step || 0) * dt;
+      q.p.stride = o.step === 0 ? 0 : o.step || !air ? 1 : 0;
+      q.p.step = o.step ? j.pace : step;
       if (air && !j.hopping) {
         q.hop();
         j.hopping = true;
@@ -128,20 +137,42 @@ export class Flock {
         j.hopping = false;
         hoof([x, y], 0, 1.2);
       }
-      if (!air && Math.floor(step / Math.PI) !== j.foot) {
+      if (!air && o.up < 4 && o.step !== 0 && Math.floor(step / Math.PI) !== j.foot) {
         j.foot = Math.floor(step / Math.PI);
         hoof([x, y], 0, 0.4);
       }
       const fade = Math.min(1, p / 0.4, (run - p) / 0.4);
       m.scale.setScalar(sc);
-      m.position.set(x, -(y - lift - (q.h / 2 - q.foot) * sc), 0);
+      const lean = air ? 0.3 * Math.cos(Math.PI * k) : j.walk ? 0.02 * Math.sin(step) : 0,
+        turn = lean + o.rot,
+        // it turns about the middle of its wool, which is not the middle of the picture when it wears a hat
+        mid2 = (0.478 * s.size - q.h / 2 + q.foot) * sc;
+      m.position.set(
+        x + o.dx + mid2 * (Math.sin(turn) - Math.sin(lean)),
+        -(y - lift - o.up - (q.h / 2 - q.foot) * sc) + mid2 * (Math.cos(lean) - Math.cos(turn)),
+        0,
+      );
       m.renderOrder = j.walk ? 58.15 : 50 + (x < SEAT.x + 60 ? SEAT.y : 712) / 100 + 0.02;
-      m.rotation.z = air ? 0.3 * Math.cos(Math.PI * k) : j.walk ? 0.02 * Math.sin(step) : 0;
+      m.rotation.z = turn;
       m.material.uniforms.uA.value = fade;
-      cast({ ...sh, y: y - 1, rx: sh.rx * sc, ry: sh.ry * sc }, x, fade * (1 - 0.55 * clamp(lift / 205)));
+      cast({ ...sh, y: y - 1, rx: sh.rx * sc, ry: sh.ry * sc }, x + o.dx, fade * (1 - 0.55 * clamp((lift + o.up) / 205)));
       if (inView(x, 200)) {
         this.running = true;
+        q.look = o.face ?? j.way;
+        q.wide = o.wide;
         q.update(t, dt);
+        const P = q.p;
+        P.legs = o.legs;
+        P.squash += o.squash;
+        if (o.air != null) P.air = o.air;
+        q.back = o.spin != null;
+        if (q.back) {
+          // round its own axis: there with the pictures of its turning, and back with the same ones mirrored
+          q.m.mirror = o.spin > Math.PI;
+          P.yaw = q.m.mirror ? 2 * Math.PI - o.spin : o.spin;
+        }
+        if (j.trick) q.tilt = turn; // the light stays where it is
+        cape(j, o.cape, t);
         q.draw(this.renderer, [mx - x, y - lift - s.size * 0.45 - my]);
       }
     }
@@ -155,8 +186,7 @@ export class Flock {
     this.sleep.sheep();
     this.story.counted(this.sleep.n);
     baa([j.m.position.x, -j.m.position.y], j.s.seed, j.s.size);
-    const v = this.view;
-    this.onCounted && this.onCounted((j.m.position.x - v.x0) / v.w, (-j.m.position.y - j.s.size * 0.7 - v.y0) / v.h);
+    counted(j, { s: this.sleep.s, gloom: this.story.gloom });
     return true;
   }
   // the one nearest to its jump, for whoever counts with the space bar, or with closed eyes

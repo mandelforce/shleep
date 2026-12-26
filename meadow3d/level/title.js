@@ -73,7 +73,11 @@ export function title(M, { open, close }) {
       el.style.top = (vv ? vv.offsetTop : 0) + 'px';
       el.classList.toggle('low', h < 600);
       el.classList.toggle('tiny', h < 430); // the field and the button need all of it
+      el.classList.toggle('long', box.offsetHeight > h + 1);
     };
+  // the page stays where it is under a finger; only one that is longer than the screen can be scrolled
+  new ResizeObserver(() => el.classList.toggle('long', box.offsetHeight > el.clientHeight + 1)).observe(box);
+  el.addEventListener('touchmove', (e) => !el.classList.contains('long') && e.cancelable && e.preventDefault(), { passive: false });
   const enter = () => {
     leaving = false;
     el.hidden = false;
