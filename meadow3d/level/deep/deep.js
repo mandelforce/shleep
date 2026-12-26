@@ -8,10 +8,8 @@ import { THREE, W, H, HOR, F, clamp, lerp, smooth, art, load, unload, track } fr
 import { World, STEP, HINT, LAKE, HOUSE, pathX } from './world.js';
 import { Booth, HQ } from './stage.js';
 import * as snd from './sound.js';
-import { mute, muted, onMute } from '../audio.js';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const PAGE = `<div id="veil"></div><div id="cap" role="status"></div><section id="panel" hidden aria-live="polite"><h2>Helpy, your Sleep Success Friend</h2><p id="say"></p><div id="picks"></div></section>
-<button id="sound" type="button" aria-pressed="false" aria-label="Mute the sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>`;
+const PAGE = `<div id="veil"></div><div id="cap" role="status"></div><section id="panel" hidden aria-live="polite"><h2>Helpy, your Sleep Success Friend</h2><p id="say"></p><div id="picks"></div></section>`;
 const root = document.createElement('div');
 root.id = 'deep';
 root.innerHTML = PAGE;
@@ -770,20 +768,6 @@ function press(x, y) {
   tap = [x, y];
 }
 // ---- the room: what the level asks of every place inside it (see hollow.js, rooms.js)
-// the same switch as outside (level.html)
-{
-  const b = $('sound'),
-    show = (m) => {
-      b.setAttribute('aria-pressed', m);
-      b.setAttribute('aria-label', m ? 'Turn the sound on' : 'Mute the sound');
-    };
-  onMute(show);
-  show(muted());
-  b.onclick = () => {
-    mute(!muted());
-    snd.start();
-  };
-}
 export class Deep {
   constructor(renderer, feeder, S, base) {
     Object.assign(this, { r: renderer, feeder, base });

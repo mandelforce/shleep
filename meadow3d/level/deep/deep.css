@@ -17,9 +17,6 @@ body.indeep #vig { display: none; }
 #deep #picks.wait button { opacity: 0; pointer-events: none; }
 #deep #picks button:active { background: rgba(160, 190, 255, .34); }
 #deep button:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
-#deep #sound { pointer-events: auto; position: absolute; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); width: 46px; height: 46px; padding: 0; border-radius: 50%; background: rgba(9, 20, 58, .6); border: 1px solid rgba(160, 200, 255, .3); display: grid; place-items: center; }
-#deep #sound svg { width: 22px; height: 22px; fill: none; stroke: #eaf2ff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#deep #sound[aria-pressed=true] .w, #deep #sound[aria-pressed=false] .x { display: none; }
 @media (max-height: 640px) { #deep { font-size: 15px; } #deep #panel p { margin-bottom: 7px; } }
 @media (prefers-reduced-motion: reduce) { #deep #cap, #deep #panel { transition-duration: .01s; } }
 /* held sideways: the words stand beside the picture */

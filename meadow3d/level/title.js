@@ -2,9 +2,11 @@
 // ready does the view sink to the fence. It returns after every sleep. What it says stands in the ink script (shleep/content/dialogue/
 // fence.ink): all lines of the App up to a question make one page, the answers are its buttons.
 import { keep, save } from './keep.js';
+import { TitleSheep } from './titlesheep.js';
 
 const LOGO = new URL(import.meta.url.includes('/level/title.js') ? '../logo/' : './logo/', import.meta.url).href;
 const pic = (n) => `${LOGO}title-${n}.webp`;
+const ARC = 48; // seconds the moon takes for its way
 const LABEL = { tip: 'Tip: ', fact: 'Fun fact: ' };
 
 // open() = the page takes the screen, close() = the view may sink
@@ -19,16 +21,41 @@ export function title(M, { open, close }) {
     };
   let first = true,
     leaving = true;
-  // the moon stands behind the sheep, wherever the page puts it; without a sheep it waits above
-  const moon = () => {
+  // the moon goes over in a wide arc that passes behind the sheep, wherever the page puts it, and comes up again on the other side.
+  // Without a sheep it waits above; who wants less motion has it stand behind the sheep
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let live = null, // the 3D sheep of the pages; made once, kept for the next evening
+    at = null, // the top of the arc, 0..1 of the screen
+    way = 0.36, // how far the moon has come
+    last = 0;
+  const moon = (now) => {
     if (leaving) return;
-    const a = box.querySelector('.sheep')?.parentElement,
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)),
+      a = box.querySelector('.sheep')?.parentElement,
       b = a?.getBoundingClientRect(),
       h = a?.firstChild.offsetHeight || 0,
-      to = h ? { x: (b.left + b.width / 2) / innerWidth, y: (b.top + h * 0.44) / innerHeight } : { x: 0.5, y: -0.3 },
-      m = M.moonS;
-    M.moonS = m ? { x: m.x + (to.x - m.x) * 0.09, y: m.y + (to.y - m.y) * 0.09 } : to;
+      to = h ? { x: (b.left + b.width / 2) / innerWidth, y: (b.top + h * 0.4) / innerHeight } : { x: 0.5, y: -0.6 },
+      k = 1 - Math.exp(-dt * 5.6);
+    last = now;
+    at = at ? { x: at.x + (to.x - at.x) * k, y: at.y + (to.y - at.y) * k } : to;
+    if (still.matches) way = 0.5;
+    else way = (way + dt / ARC) % 1;
+    const u = way * 2 - 1, // -1 left, 0 behind the sheep, 1 right
+      out = 0.53 + (M.mw.r / M.view.w) * 1.15; // just past the edge of the screen
+    M.moonS = { x: at.x + u * out, y: at.y + u * u * 0.42 };
+    if (live?.box.isConnected) live.frame(still.matches ? dt * 0.4 : dt, M.moonS.x * innerWidth, M.moonS.y * innerHeight);
     requestAnimationFrame(moon);
+  };
+  // the sheep that looks about; a browser that cannot draw it gets the picture
+  const alive = (how) => {
+    try {
+      live ??= new TitleSheep(el);
+      live.start(how);
+      return live.box;
+    } catch (e) {
+      console.warn('the title sheep stays a picture:', e);
+      return null;
+    }
   };
   // the keys belong to this screen, not to the meadow under it
   const hold = (e) => {
@@ -45,6 +72,7 @@ export function title(M, { open, close }) {
       el.style.height = h + 'px';
       el.style.top = (vv ? vv.offsetTop : 0) + 'px';
       el.classList.toggle('low', h < 600);
+      el.classList.toggle('tiny', h < 430); // the field and the button need all of it
     };
   const enter = () => {
     leaving = false;
@@ -57,7 +85,9 @@ export function title(M, { open, close }) {
     addEventListener('resize', fit);
     addEventListener('keydown', hold, true);
     open();
-    moon();
+    at = null;
+    last = performance.now();
+    moon(last);
   };
   const leave = () => {
     if (leaving) return;
@@ -70,7 +100,12 @@ export function title(M, { open, close }) {
     vv?.removeEventListener('scroll', fit);
     document.body.classList.remove('titled');
     M.moonS = null;
-    setTimeout(() => leaving && el.classList.contains('off') && (el.hidden = true), 900);
+    M.settled = false; // it glides to its place over the meadow
+    setTimeout(() => {
+      if (!leaving || !el.classList.contains('off')) return;
+      el.hidden = true;
+      live?.stop();
+    }, 900);
     close();
   };
   // lines = [{ text, tags }], choices = [{ text }]; picked(i) says which button it was
@@ -79,12 +114,16 @@ export function title(M, { open, close }) {
       logo = tag('logo') != null,
       name = tag('sheep') || 'leap',
       art = make('div', 'art'),
-      sheep = make('img', 'sheep ' + name),
       go = make('button', 'go', choices[0].text);
+    live?.stop();
+    const own = alive(name),
+      sheep = own || make('img', 'sheep ' + name);
     if (leaving) enter();
     el.dataset.page = tag('ask') ? 'name' : logo ? 'title' : 'text';
-    sheep.src = pic(name);
-    sheep.alt = '';
+    if (!own) {
+      sheep.src = pic(name);
+      sheep.alt = '';
+    }
     art.append(sheep);
     if (logo) {
       const h1 = make('h1'),
@@ -152,7 +191,5 @@ export function title(M, { open, close }) {
     void box.offsetWidth;
     box.style.animation = '';
   };
-  // the pictures of the pages to come are fetched meanwhile
-  if (!keep.name) for (const n of ['lie', 'nap']) new Image().src = pic(n);
   return { show, leave };
 }

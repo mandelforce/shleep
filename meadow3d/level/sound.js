@@ -1,9 +1,9 @@
 // What the level sounds like. listen() is called with every picture and turns the ambience up and down by where the view is; everything else
 // is one short sound, called by the thing that makes it. All of it does nothing until the first tap has woken audio.js.
-import { ctx, wake, bus, muted, dice, quiet } from './audio.js';
+import { ctx, wake, bus, dice, quiet } from './audio.js';
 import { buffer } from './loops.js';
 import { clamp, lerp, smooth } from './util.js';
-export { wake, mute, muted, onMute } from './audio.js';
+export { wake } from './audio.js';
 
 const TAU = Math.PI * 2,
   R = dice(4711);
@@ -19,7 +19,7 @@ let far, // everything out of doors goes through this: duller from inside a hous
 
 function open() {
   const A = ctx();
-  if (!A || (!A.startRendering && (A.state === 'suspended' || muted()))) return null;
+  if (!A || (!A.startRendering && A.state === 'suspended')) return null;
   if (!fx) {
     far = A.createBiquadFilter();
     far.type = 'lowpass';
