@@ -143,7 +143,7 @@ export class LivingSheep {
       p.shut = n < 1.2 ? 0.6 : n < 2 ? 1 : n < 3 ? 0.6 : n < 7 ? 1 : 0.6;
       if (n > 7.8) this.nap = -1;
     }
-    if (p.lie > 0) p.shut = Math.max(p.shut, p.lie > 0.75 ? 1 : p.lie > 0.2 ? 0.6 : 0);
+    if (p.lie > 0) p.shut = Math.max(p.shut, p.lie > 0.75 && !this.murmur ? 1 : p.lie > 0.2 ? 0.6 : 0);
     // the hop: crouch, leap with wiggling legs, land and wobble (same timing and squash as the drawn jump)
     this.up = 0;
     this.tilt = 0;

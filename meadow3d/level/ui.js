@@ -1,8 +1,9 @@
-// The page's side of sound, counting, sleep and gifts: the loudspeaker button, the star that rises from a counted sheep, the words when the
-// player falls asleep, and the bag with everything taken from the Naptime shop. The elements stand in level.html.
+// The page's side of sound, counting, sleep and gifts: the loudspeaker button, the star that rises from a counted sheep, what is said when the
+// player falls asleep and wakes up, and the bag with everything taken from the Naptime shop. The elements stand in level.html.
 import { wake, mute, muted, onMute } from './sound.js';
 import { giftCanvas } from './gifts.js';
-import { keep } from './keep.js';
+import { keep, save } from './keep.js';
+import { Talk } from './talk.js';
 import { SEAT } from './plan.js';
 
 const $ = (id) => document.getElementById(id);
@@ -31,9 +32,18 @@ export function sounds() {
   for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => wake(), { capture: true, passive: true });
 }
 
+// the sheep on the ground that says good night: the nearest one in the picture
+const nearest = (M) => {
+  const v = M.view,
+    side = (l) => Math.max(0, Math.abs(l.s.x - v.x0 - v.w / 2) - v.w * 0.42);
+  return M.living.filter((l) => !l.s.up).sort((a, b) => side(a) - side(b) || b.s.y - a.s.y)[0];
+};
+const named = (s) => (keep.name ? `${s}, ${keep.name}` : s);
+
 export function counting(M) {
   const tip = $('tip'),
-    night = $('night');
+    talk = (M.talk = new Talk(M));
+  let who = null;
   let seen = 0;
   // a little star rises from every sheep that was counted. No number, anywhere: the player counts in the mind
   M.onCounted = (u, v) => {
@@ -52,10 +62,19 @@ export function counting(M) {
   };
   M.sleep.onSleep = () => {
     document.body.classList.add('asleep');
-    night.querySelector('b').textContent = `Good night${keep.name ? ', ' + keep.name : ''}`;
+    keep.slept = true; // whoever sleeps on is wished a good morning at the next visit (title.js)
+    save();
+    who = nearest(M);
+    who.q.murmur = true;
+    talk.say(who, named('Good night') + '.', { time: 9, whisper: true });
   };
   M.sleep.onWake = () => {
     document.body.classList.remove('asleep');
+    keep.slept = false;
+    save();
+    talk.hush();
+    who.q.murmur = false;
+    setTimeout(() => talk.caption(named('Good morning') + '.', 6), 2600);
   };
   addEventListener('keydown', (e) => {
     if ((e.key !== ' ' && e.key !== 'Enter') || e.target.closest('button, input') || e.repeat) return;
@@ -66,6 +85,7 @@ export function counting(M) {
   });
   // whoever watches the sheep for a while without counting is told how
   return (dt) => {
+    talk.update(dt);
     document.body.style.setProperty('--awake', (1 - 0.8 * M.sleep.s).toFixed(2));
     if (seen < 0 || M.room || M.lift > 0) {
       tip.classList.remove('on');
@@ -94,7 +114,7 @@ export function gifts(M) {
   const choose = (id) => {
     M.giving = id;
     for (const b of row.children) b.classList.toggle('on', b.dataset.id === id);
-    speak(id ? 'Tap the sheep that shall have it' : '');
+    speak(id ? 'Tap the sheep that shall have it.' : '');
   };
   const draw = () => {
     const n = keep.bag.length;
@@ -139,7 +159,7 @@ export function gifts(M) {
       if (M.shop.take()) {
         draw();
         speak('It is in your bag. Give it to a sheep outside.', 4200);
-      } else if (keep.bag.length >= 24) speak('Your bag is full', 2500);
+      } else if (keep.bag.length >= 24) speak('Your bag is full.', 2500);
     };
   };
   // outside: a sheep that wears something was tapped

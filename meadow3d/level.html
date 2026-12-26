@@ -36,8 +36,6 @@
   .btn{flex:1;background:rgba(160,190,255,.12);color:#e6ecff;border:1px solid rgba(160,190,255,.22);border-radius:12px;padding:7px 6px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
   .btn.on{background:rgba(253,225,74,.2);border-color:rgba(253,225,74,.5)}
   button:focus-visible,input:focus-visible{outline:2px solid #fde14a;outline-offset:2px}
-  .hint{position:fixed;top:calc(9vh + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:14px;opacity:1;pointer-events:none;transition:opacity .9s}
-  .hint{text-shadow:0 1px 8px rgba(3,12,40,.8)}.hint b{display:inline-block;font-weight:600;font-size:clamp(34px,7vw,58px);line-height:1.1;letter-spacing:.005em;color:#fff6dc;text-shadow:0 2px 18px rgba(4,16,52,.7),0 0 34px rgba(255,232,160,.35);margin-bottom:6px}.hint.quiet{opacity:0}
   #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#040b22;transition:opacity .4s}
   #bar{width:180px;height:4px;border-radius:2px;background:rgba(160,190,255,.2);overflow:hidden}#bar i{display:block;height:100%;width:0;background:#fde14a}
   #err{display:none;position:fixed;inset:0;align-items:center;justify-content:center;text-align:center;padding:24px;background:#040b22}
@@ -63,16 +61,21 @@
   .star{position:fixed;transform:translate(-50%,-50%);pointer-events:none;width:clamp(30px,5vw,44px);overflow:visible;fill:#ffd977;stroke:#14265f;stroke-width:3;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 0 9px rgba(255,232,160,.75));animation:rise 2.3s ease-out both;z-index:2}
   @keyframes rise{0%{opacity:0;transform:translate(-50%,-20%) scale(.5)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}24%{transform:translate(-50%,-56%) scale(1)}65%{opacity:.9}100%{opacity:0;transform:translate(-50%,-150%) scale(.95)}}
   @media (prefers-reduced-motion:reduce){.star{animation:fade 2.3s both}@keyframes fade{0%,100%{opacity:0}15%,70%{opacity:1}}}
-  #tip,#bagsay{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;pointer-events:none;padding:9px 18px;border-radius:20px;background:rgba(8,26,58,.72);color:#fff6dc;font-size:16px;opacity:0;transition:opacity .7s}#tip.on,#bagsay.on{opacity:1}
-  #tip,#bagsay{top:calc(74px + env(safe-area-inset-top))}#bagsay{z-index:3}
   #bag{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(66px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));box-sizing:border-box;display:flex;align-items:center;border-radius:30px;border:1px solid var(--line);background:rgba(8,26,58,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:3}#bag[hidden]{display:none}
   #bagb{position:relative;flex:none;width:56px;height:56px;border:0;background:none;color:#e6ecff;padding:0;cursor:pointer;display:grid;place-items:center;border-radius:50%}#bagb svg{width:30px;height:30px}#bagb i{position:absolute;right:3px;top:3px;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#fde14a;color:#1a1836;font:600 12px/19px var(--round);text-align:center}
   #bagrow{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#bag.open #bagrow{padding:0 14px 0 4px}#bagrow button{flex:none;width:50px;height:54px;border:0;border-radius:14px;background:none;padding:4px;cursor:pointer;transition:background .2s,transform .2s}#bagrow button.on{background:rgba(253,225,74,.26);transform:translateY(-3px)}#bagrow canvas{width:100%;height:100%;object-fit:contain;pointer-events:none}
   body.incave:not(.inshop) #bag,body.full #bag,body.incave #tip,body.full #tip{display:none}#take{z-index:3}
-  #night{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none;color:#fff0cf;font-size:17px;opacity:0;visibility:hidden}#night b{font:600 clamp(34px,7vw,54px)/1.1 var(--round);text-shadow:0 0 34px rgba(255,232,160,.3)}#night span{opacity:.75}
-  body.asleep #night{visibility:visible;animation:night 24s 4.5s ease both}@keyframes night{0%{opacity:0}10%,45%{opacity:.9}100%{opacity:.16}}
+  /* the app's voice: a box at the edge of the picture, as in a comic. The sheep speak in bubbles (level/talk.js) */
+  .caption,#tip,#bagsay,.hint{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));max-width:calc(100vw - 96px - env(safe-area-inset-left) - env(safe-area-inset-right));box-sizing:border-box;padding:10px 15px 11px;border:2.5px solid #14265f;border-radius:5px;background:#fff1c9;color:#14265f;font-size:17px;line-height:1.3;text-wrap:balance;box-shadow:0 5px 16px rgba(4,12,40,.35);pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .5s,transform .5s;z-index:3}
+  :is(.caption,#tip,#bagsay).on,.hint:not(.quiet){opacity:1;transform:none}.hint b{font-weight:600}
+  /* one box at a time */
+  body:has(.caption.on) :is(#tip,#bagsay,.hint),body:has(#bagsay.on) :is(#tip,.hint),body:has(#tip.on) .hint{opacity:0}
+  .bubble{position:fixed;left:0;top:0;z-index:4;pointer-events:none;color:#14265f}.bubble p{position:relative;margin:0;box-sizing:border-box;width:max-content;max-width:min(270px,74vw);padding:14px 24px 15px;font-size:20px;line-height:1.25;font-weight:600;text-align:center;text-wrap:balance}
+  .bubble svg{position:absolute;left:-30px;top:-30px;filter:drop-shadow(0 5px 9px rgba(4,12,40,.35))}.bubble path{fill:#fffdf6;stroke:#14265f;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.bubble.whisper path{stroke:#4a5f9c;stroke-width:2.4;stroke-dasharray:5 6.5}
+  .bubble :is(svg,p){animation:pop .35s cubic-bezier(.3,1.5,.5,1) both;transform-origin:var(--tx) 100%}@keyframes pop{from{opacity:0;transform:scale(.4)}}.bubble.off{opacity:0!important;transition:opacity .35s}
+  @media (prefers-reduced-motion:reduce){.bubble :is(svg,p){animation:none}}
   #zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud{filter:opacity(var(--awake,1))}
-  body.asleep :is(#zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud,#tip,#bagsay){visibility:hidden}
+  body.asleep :is(#zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud,#tip,#bagsay,.caption,.hint){visibility:hidden}
   /* the title screen: words in front of the moon, before the view sinks to the meadow (level/title.js) */
   #title{position:fixed;left:0;right:0;top:0;height:100%;z-index:6;overflow:auto;display:flex;color:#e6ecff;transition:opacity .8s;-webkit-overflow-scrolling:touch}#title[hidden]{display:none}#title.off{opacity:0;pointer-events:none}
   #title::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgba(4,14,48,0) 30%,rgba(4,14,48,.62) 62%,rgba(4,14,48,.72))}
@@ -96,13 +99,13 @@
 </head>
 <body>
 <canvas id="c"></canvas><div id="vig"></div>
-<div class="hint" id="hint"><b>The wide meadow</b><br>Swipe to wander · pinch to zoom</div>
+<div class="hint" id="hint"><b>The wide meadow.</b> Swipe to wander, pinch to zoom.</div>
 <button class="edge" id="goL" aria-label="Look left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg></button><button class="edge" id="goR" aria-label="Look right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5 16 12l-6.5 7"/></svg></button>
 <button id="snd" aria-pressed="true" aria-label="Mute the sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
-<div id="tip" role="status">Tap a sheep as it jumps to count it</div>
+<div id="tip" role="status">Tap a sheep as it jumps to count it.</div>
 <div id="bag" hidden><button id="bagb" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5h12l1.4 10.2a2 2 0 0 1-2 2.3H6.6a2 2 0 0 1-2-2.3z"/><path d="M8.6 11V7.2a3.4 3.4 0 0 1 6.8 0V11"/></svg><i></i></button><div id="bagrow"></div></div>
 <div id="bagsay" role="status"></div><button id="take" class="deeper"></button>
-<div id="night" role="status"><b></b><span>Tap to wake up</span></div>
+<div id="caption" class="caption" role="status"></div>
 <div id="title" role="dialog" aria-label="Welcome to shleep" hidden><form novalidate></form></div>
 <div id="where" aria-hidden="true"><i></i></div>
 <button id="caveout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg>Back outside</button><button id="stairs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h5v-5h5V9h5V4"/></svg><span>Up the stairs</span></button><button id="deeper">Go deeper</button><button id="climbb" class="deeper">Climb up</button><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>

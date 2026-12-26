@@ -21,11 +21,17 @@ const greeting = (h) =>
 
 // the pages: which sheep, headline, words, small print, button. Keep them short
 const pages = {
-  title: () => ({
+  title: (slept) => ({
     sheep: 'leap',
     word: true,
-    text: keep.name ? [welcome(new Date().getHours())] : ['If you can’t sleep, just count the sheep.'],
-    head: keep.name ? `${greeting(new Date().getHours())}, ${keep.name}${new Date().getHours() < 5 ? '?' : ''}` : '',
+    text: keep.name
+      ? [slept ? 'You slept. That was all we wanted.' : welcome(new Date().getHours())]
+      : ['If you can’t sleep, just count the sheep.'],
+    head: !keep.name
+      ? ''
+      : slept
+        ? `Good morning, ${keep.name}`
+        : `${greeting(new Date().getHours())}, ${keep.name}${new Date().getHours() < 5 ? '?' : ''}`,
     go: keep.name ? 'Count the sheep' : 'Begin',
     next: keep.name ? null : 'name',
     other: keep.name ? `Not ${keep.name}?` : '',
@@ -67,6 +73,9 @@ export function title(M, done) {
       if (txt) e.textContent = txt;
       return e;
     };
+  // fell asleep over the phone the last time: it is morning, whatever the clock says
+  const slept = keep.slept;
+  keep.slept = false;
   let first = true,
     leaving = false;
   keep.visits++;
@@ -122,7 +131,7 @@ export function title(M, done) {
     done();
   };
   const show = (name) => {
-    const p = pages[name](),
+    const p = pages[name](slept),
       art = make('div', 'art'),
       sheep = make('img', 'sheep ' + p.sheep),
       head = make('h2', '', p.head),
