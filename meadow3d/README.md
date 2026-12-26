@@ -6,19 +6,20 @@
 
 | What | Files |
 | --- | --- |
-| The level itself | `level.js` builds it and draws each frame. Its methods live in `camera.js`, `tiles.js` (loading and dropping tiles), `heaven.js` (sky, moon, clouds, mist), `scenery.js` (what stands on the ground), `flock.js` (sheep), `visits.js` (taps, ways in and out) and `gifts.js` (hats and scarves) |
+| The level itself | `level.js` builds it and draws each frame. Its methods live in `camera.js`, `tiles.js` (loading and dropping tiles), `heaven.js` (sky, moon, clouds, mist), `scenery.js` (what stands on the ground; `geese.js` crosses the sky), `flock.js` (sheep), `visits.js` (taps, ways in and out) and `gifts.js` (hats and scarves) |
 | Places and measures | `plan.js`, `bounds.js`, `climbplan.js`, `homeplan.js`, `airplan.js`, `wilds.js` |
 | Rooms | `hollow.js` (the cave), `rooms.js` (mill, lighthouse), `shoproom.js` (Naptime), `air.js` (over the clouds), `deep/` (the dark walk; `deepdoor.js` fetches it only when somebody goes near) |
 | Sound | `audio.js` (the one way out, mute), `loops.js` (wind, waves, crickets: painted into buffers once), `sound.js` (what is heard where, and every short sound), `deep/sound.js` |
 | Counting and sleep | `flock.js` `tell()` counts a sheep, `sleep.js` turns that into heavy eyes, `sound.js` plays the next bar of the lullaby |
-| The page's side | `level.html` (view, buttons), `ui.js` (sound button, numbers, bag) |
-| What stays until tomorrow | `keep.js` (localStorage `shleep`: bag, who wears what, the shop's hats, mute) |
+| The story | every word and the order of things stand in the ink script `../shleep/content/dialogue/fence.ink` (after a change: `cd ../shleep && npm test && npm run build:level && cp dist-level/story.js ../meadow3d/level/deep/story.js`); `story.js` has the scenes the script calls by name (`yield 2` waits two seconds), `title.js` shows its App lines as the start screen. The page opens with it and shows only the fence; `?round=1`, `2` or `3` starts with that evening, `?world=1` opens the whole world |
+| The page's side | `level.html` (view, buttons), `title.js` (title screen, name, welcome), `ui.js` (sound button, stars, bag), `talk.js` (words as in a comic: a sheep speaks in a bubble, `M.talk.say(sheep, text)`, whispered or shouted if need be; the player answers with the bubbles of `M.talk.ask(choices, done)`) |
+| What stays until tomorrow | `keep.js` (localStorage `shleep`: name, bag, who wears what, the shop's hats, mute) |
 | Painters | `painters/`: only for baking (`tools/bake-level.mjs`), the game never loads them. Files that hold both a painter and its measures (`cave.js`, `crag.js`, `props.js` ...) stay in `level/` |
 
 ## Sleep
 
 `M.sleep.s` runs from 0 (awake) to 1 (asleep); whatever changes with tiredness reads it: light, lids, the herd lying down, sounds, the pace of the sheep that jump.
-17 sheep are one whole lullaby (Brahms, 1868), one bar each. Without counting it wears off. While the eyes are shut the world is not drawn at all.
+It takes `M.sleep.need` sheep (10 for now; the player is never told and sees no numbers: they count in their mind). Each plays one bar of a lullaby (Brahms, 1868); `barOf()` in `sound.js` shortens or lengthens the song so that the last sheep always gets the last bar. Without counting it wears off. While the eyes are shut the world is not drawn at all.
 
 ## Gifts
 

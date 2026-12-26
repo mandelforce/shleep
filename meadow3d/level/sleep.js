@@ -1,16 +1,16 @@
 // Falling asleep. The player counts the sheep that jump the fence (flock.js); with every one the eyes grow heavier: the light sinks, the lids droop and
-// blink ever slower, the herd lies down one after the other, the sounds move away. After the last bar of the lullaby they stay closed.
+// blink ever slower, the herd lies down one after the other, the sounds move away. After the last bar of the lullaby they open once more,
+// a sheep says good night (ui.js), and they close. Then there is nothing: no picture, no word, no sound. Nobody is there to read or to listen.
 // Whoever stops counting is slowly awake again.
 import * as THREE from 'three';
-import { BARS, lullaby, nod, morning } from './sound.js';
+import { lullaby, nod, morning } from './sound.js';
+import { quiet } from './audio.js';
 import { CALM } from './bounds.js';
 import { clamp, lerp, smooth, premult } from './util.js';
 import { keep, save } from './keep.js';
 
-const frag = /* glsl */ `uniform float uS, uShut, uDream, uTime, uAsp; varying vec2 vUv;
+const frag = /* glsl */ `uniform float uS, uShut, uGone; varying vec2 vUv;
 const vec3 NIGHT = vec3(.010, .024, .072);
-// the twirl of our hats and lamps, very faint, as one sees it behind closed eyes
-float twirl(vec2 p, float turn){ float r = length(p), a = atan(p.y, p.x) / 6.2832; float k = abs(fract(a + 1.7 * sqrt(r * 2.2) + turn) - .5); return smoothstep(.13, .0, k) * smoothstep(1., .35, r) * smoothstep(.02, .16, r); }
 void main(){
   vec2 p = vUv * 2. - 1.;
   // the lids: two soft arcs; the upper one does most of the way
@@ -18,15 +18,9 @@ void main(){
   float lid = smoothstep(edge - soft, edge + soft * .5, abs(y));
   float dim = uS * (.30 + .30 * dot(p, p) * .6);
   float a = 1. - (1. - clamp(dim, 0., .8)) * (1. - lid);
-  vec3 c = NIGHT * a;
-  if (uDream > .003) {
-    vec2 q = vec2(p.x * uAsp, p.y); float t = uTime, s = 0.;
-    vec3 g = vec3(0.);
-    for (int i = 0; i < 4; i++) { float f = float(i); vec2 o = vec2(sin(t * .031 + f * 2.4) * (.35 + .5 * uAsp), cos(t * .043 + f * 1.7) * .62); float w = twirl((q - o) / (.42 + .13 * f), (mod(f, 2.) * 2. - 1.) * t * .035); g += w * mix(vec3(.95, .74, .42), vec3(.42, .60, 1.), mod(f, 2.)) * (.55 + .45 * sin(t * .21 + f * 1.9)); }
-    c += g * .085 * uDream * lid;
-  }
-  gl_FragColor = vec4(c, a);
+  gl_FragColor = vec4(NIGHT * a * (1. - uGone), a);
 }`;
+const CLOSED = 8.5; // seconds from the last sheep until the eyes are shut
 export class Sleep {
   constructor() {
     this.s = 0; // how near sleep is, 0 .. 1; everything that changes with it reads this
@@ -36,10 +30,11 @@ export class Sleep {
     this.shut = 0;
     this.deep = -1; // seconds asleep
     this.dawn = -1; // seconds since waking
+    this.jolt = -1; // seconds since the player was startled
     this.blink = 0;
     this.scene = new THREE.Scene();
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
-    this.u = { uS: { value: 0 }, uShut: { value: 0 }, uDream: { value: 0 }, uTime: { value: 0 }, uAsp: { value: 1 } };
+    this.u = { uS: { value: 0 }, uShut: { value: 0 }, uGone: { value: 0 } };
     const m = (this.m = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       premult(
@@ -53,6 +48,8 @@ export class Sleep {
     m.frustumCulled = false;
     this.scene.add(m);
   }
+  // how many sheep it takes tonight. The player is never told; the story may change it
+  need = 10;
   get asleep() {
     return this.deep >= 0;
   }
@@ -63,13 +60,13 @@ export class Sleep {
   // one more sheep. Its place in the lullaby is its number
   sheep() {
     if (this.asleep) return;
-    if (this.goal < 0.02) this.n = 0;
-    lullaby(this.n, this.s);
+    if (this.goal < 0.02 && !this.keep) this.n = 0; // keep: the story remembers how many it were
+    lullaby(this.n, this.need, this.s);
     this.n++;
     this.since = 0;
-    this.goal = this.n / BARS;
+    this.goal = Math.min(1, this.n / this.need);
     this.dawn = -1;
-    if (this.n >= BARS) {
+    if (this.n >= this.need) {
       this.deep = 0;
       keep.nights++;
       save();
@@ -78,7 +75,7 @@ export class Sleep {
     }
   }
   wake() {
-    if (!this.asleep || this.deep < 2.5) return;
+    if (!this.dark) return; // the eyes are just falling shut
     this.deep = -1;
     this.dawn = 0;
     this.goal = this.n = 0;
@@ -86,19 +83,33 @@ export class Sleep {
     morning();
     this.onWake && this.onWake();
   }
+  // something tears the player out of it, just before the eyes are shut
+  startle() {
+    this.deep = -1;
+    this.goal = this.n = 0;
+    this.blink = 0;
+    this.jolt = 0;
+    this.from = this.shut;
+  }
   // here = the player still looks at the sheep that jump
   update(dt, here) {
     this.since += dt;
     if (this.asleep) {
+      if (this.deep < 14 && this.deep + dt >= 14) quiet(0, 30);
       this.deep += dt;
       this.goal = 1;
     } else if (this.goal > 0 && (this.since > 16 || !here)) this.goal = Math.max(0, this.goal - dt / (here ? 40 : 14));
     this.s += (this.goal - this.s) * Math.min(1, dt * (this.dawn >= 0 ? 1.1 : 0.7));
+    if (this.jolt >= 0) this.s *= Math.exp(-dt * 5);
     if (this.goal === 0 && this.s < 0.002) this.s = 0;
     const s = this.s;
     let shut = 0.6 * Math.pow(s, 1.3);
-    if (this.asleep) shut = lerp(shut, 1, smooth(0.3, 5, this.deep));
-    else if (this.dawn >= 0) {
+    if (this.asleep) shut = lerp(lerp(shut, 0.16, smooth(0, 1.1, this.deep)), 1, smooth(4.2, CLOSED, this.deep));
+    else if (this.jolt >= 0) {
+      this.jolt += dt;
+      shut = Math.max(shut, this.from * (1 - smooth(0, 0.3, this.jolt)));
+      if (this.jolt > 3) this.jolt = -1;
+    } else if (this.dawn >= 0) {
       // the eyes open, close once more, and are open
       const d = (this.dawn += dt);
       shut = Math.max(shut, 1 - smooth(0, 1.5, d) + 0.75 * smooth(1.3, 1.9, d) * smooth(2.8, 2, d));
@@ -114,14 +125,12 @@ export class Sleep {
     }
     this.shut = clamp(shut);
   }
-  draw(renderer, t, asp) {
+  draw(renderer) {
     if (this.s <= 0 && this.shut <= 0) return;
     const u = this.u;
     u.uS.value = this.s;
     u.uShut.value = this.shut;
-    u.uTime.value = t;
-    u.uAsp.value = asp;
-    u.uDream.value = this.asleep ? smooth(2, 7, this.deep) * smooth(75, 45, this.deep) : 0;
+    u.uGone.value = this.asleep ? smooth(CLOSED - 1, CLOSED + 6, this.deep) : 0; // the very dark blue turns black
     const was = renderer.autoClear;
     renderer.autoClear = false;
     renderer.render(this.scene, this.cam);

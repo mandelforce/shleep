@@ -43,14 +43,7 @@ const CURL = Array.from({ length: 81 }, (_, i) => {
   RIGHT = curve(
     [CURL[0].slice(0, 2).map((v, k) => v - CURL[0][k + 2]), [3.2, -81.5], [3, -73.5], [5.4, -64.5], [9.6, -55.5], [16, -46]],
     9,
-  ),
-  CAP = [
-    ...LEFT,
-    ...CURL.slice(8).map(([x, y, a, b]) => [x + a, y + b]),
-    ...CURL.map(([x, y, a, b]) => [x - a, y - b]).reverse(),
-    ...RIGHT,
-    ...BRIM,
-  ];
+  );
 // the two seams run up into the neck of the twirl
 const SEAMS = [
   curve(
@@ -78,6 +71,39 @@ const CUFF = Array.from({ length: 31 }, (_, i) => {
   const a = Math.PI * (1 - i / 30);
   return [Math.cos(a) * 15.6, -45 + Math.sin(a) * 4.4];
 });
+// Two shapes of it. FLAT: as it hangs on a peg. WORN: on a head and tipped back. It leans away from us, so it looks shorter and
+// narrower toward its end; the brim rises over the forehead and comes down at the temples
+const back = ([x, y, a = 0, b = 0]) => {
+  const h = -45 - y, // above the brim
+    up = Math.max(0, h),
+    mid = -7 * Math.min(1, up / 20),
+    w = Math.max(7, 16 - 0.2 * up),
+    q = Math.max(0, 1 - ((x - mid) / w) ** 2),
+    k = Math.min(1, up / 6),
+    arch = (Math.sqrt(q) * (1 - k) + q * k) * Math.max(0, 1 - up / 28),
+    long = h < 24 ? h * 0.68 : 16.3 + (h - 24) * 0.9; // the cloth over the head is seen shortened, the twirl stays round
+  return [x * (1.05 - 0.002 * up), -45 - long - 9.8 * arch + 5.4 * Math.max(0, 1 - up / 28), a * 0.96, b * 0.9];
+};
+const form = (f) => {
+  const m = (P) => P.map(f),
+    F = { left: m(LEFT), right: m(RIGHT), curl: m(CURL), seams: SEAMS.map(m), cuff: m(CUFF) };
+  F.cap = [
+    ...F.left,
+    ...F.curl.slice(8).map(([x, y, a, b]) => [x + a, y + b]),
+    ...F.curl.map(([x, y, a, b]) => [x - a, y - b]).reverse(),
+    ...F.right,
+    ...m(BRIM),
+  ];
+  F.wave = m(
+    Array.from({ length: 61 }, (_, i) => {
+      const a = Math.PI * (1 - i / 60);
+      return [Math.cos(a) * 15.2, -45 + 1.5 * Math.sin((i / 60) * TAU * 7) + Math.sin(a) * 4.4];
+    }),
+  );
+  return F;
+};
+const FLAT = form((p) => p),
+  WORN = form(back);
 // a line that grows thinner toward its end
 const taper = (c, P, w0, w1, col) => {
   c.strokeStyle = col;
@@ -255,7 +281,8 @@ export function scarf(c, name = 'ember') {
   c.restore();
 }
 // the hat of cloth
-export function sleepyHat(c, name = 'ember', { cuff = true, pattern } = {}) {
+export function sleepyHat(c, name = 'ember', { cuff = true, pattern, worn } = {}) {
+  const F = worn ? WORN : FLAT;
   const [hi, mid, low, band, thread] = CLOTHS[name];
   c.save();
   c.translate(0, 45);
@@ -269,7 +296,7 @@ export function sleepyHat(c, name = 'ember', { cuff = true, pattern } = {}) {
   };
   const cap = () => {
     c.beginPath();
-    trace(c, CAP);
+    trace(c, F.cap);
     c.closePath();
   };
   cap();
@@ -291,13 +318,13 @@ export function sleepyHat(c, name = 'ember', { cuff = true, pattern } = {}) {
   g.addColorStop(1, low);
   c.fillStyle = g;
   c.beginPath();
-  trace(c, [...SEAMS[1], ...RIGHT]);
+  trace(c, [...F.seams[1], ...F.right]);
   c.closePath();
   c.fill();
   // light along the outer side, from the cap on into the twirl
   taper(
     c,
-    [...LEFT.slice(1).map(([x, y]) => [x + 2.6, y + 1.8]), ...CURL.slice(4).map(([x, y, a, b]) => [x + a * 0.35, y + b * 0.35])],
+    [...F.left.slice(1).map(([x, y]) => [x + 2.6, y + 1.8]), ...F.curl.slice(4).map(([x, y, a, b]) => [x + a * 0.35, y + b * 0.35])],
     2.7,
     0.6,
     hi,
@@ -306,13 +333,13 @@ export function sleepyHat(c, name = 'ember', { cuff = true, pattern } = {}) {
   // where the twirl lies on itself
   taper(
     c,
-    CURL.slice(54).map(([x, y, a, b]) => [x + a, y + b]),
+    F.curl.slice(54).map(([x, y, a, b]) => [x + a, y + b]),
     0.4,
     1.1,
     thread,
   );
   // the seams, sewn with big stitches
-  for (const P of SEAMS) {
+  for (const P of F.seams) {
     taper(c, P, 0.8, 0.15, thread);
     for (let k = 3; k < P.length - 8; k += 4) {
       const f = 1 - (0.5 * k) / P.length;
@@ -328,16 +355,9 @@ export function sleepyHat(c, name = 'ember', { cuff = true, pattern } = {}) {
   }
   // the cuff, soft and round, a wave sewn on it
   if (cuff) {
-    line(CUFF, 9.6, thread);
-    line(CUFF, 7.3, band);
-    line(
-      Array.from({ length: 61 }, (_, i) => {
-        const a = Math.PI * (1 - i / 60);
-        return [Math.cos(a) * 15.2, -45 + 1.5 * Math.sin((i / 60) * TAU * 7) + Math.sin(a) * 4.4];
-      }),
-      0.9,
-      mid,
-    );
+    line(F.cuff, 9.6, thread);
+    line(F.cuff, 7.3, band);
+    line(F.wave, 0.9, mid);
   }
   c.restore();
 }
@@ -348,7 +368,7 @@ export function hatMark(c, col, seam) {
   c.lineJoin = c.lineCap = 'round';
   c.fillStyle = col;
   c.beginPath();
-  trace(c, CAP);
+  trace(c, FLAT.cap);
   c.closePath();
   c.fill();
   c.strokeStyle = col;

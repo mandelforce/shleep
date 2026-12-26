@@ -1,4 +1,4 @@
-// Small things that move: the front rows of grass, birds crossing the sky, smoke from the village chimneys, a boat in the bay.
+// Small things that move: the front rows of grass, waves, a boat in the bay.
 import * as THREE from 'three';
 import { NOISE_GLSL, plainVert } from './shaders.js';
 import { curve, yAt, rnd, mix, hex } from './wilds.js';
@@ -118,77 +118,6 @@ export class Meadowgrass {
     this.m.frustumCulled = false;
     this.m.renderOrder = 60;
     scene.add(this.m);
-  }
-}
-
-// a loose line of geese that crosses the sky now and then, behind the cloud banks' crowns and in front of the moon
-export class Birds {
-  constructor(scene, S, order) {
-    this.n = 7;
-    this.g = new THREE.BufferGeometry();
-    this.g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.n * 8 * 3), 3));
-    const I = [];
-    for (let i = 0; i < this.n; i++) {
-      const b = i * 8;
-      I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2, b, b + 4, b + 5, b + 4, b + 6, b + 5, b, b + 5, b + 7, b, b + 2, b + 7);
-    }
-    this.g.setIndex(I);
-    this.m = new THREE.Mesh(
-      this.g,
-      premult(
-        new THREE.ShaderMaterial({
-          vertexShader: 'void main(){ gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-          fragmentShader: 'uniform float uA; void main(){ gl_FragColor = vec4(vec3(.05, .11, .27) * uA, uA); }',
-          uniforms: { uA: { value: 0.92 } },
-          side: THREE.DoubleSide,
-        }),
-      ),
-    );
-    this.m.frustumCulled = false;
-    this.m.renderOrder = order;
-    this.m.visible = false;
-    scene.add(this.m);
-    this.p = -0.25;
-    this.wait = 5;
-  }
-  update(t, dt, v) {
-    if (this.wait > 0) {
-      this.wait -= dt;
-      this.m.visible = false;
-      return;
-    }
-    this.p += dt / 24;
-    if (this.p > 1.3) {
-      this.p = -0.25;
-      this.wait = 16;
-      this.m.visible = false;
-      return;
-    }
-    this.m.visible = true;
-    const A = this.g.attributes.position,
-      s = v.h * 0.0105,
-      x0 = v.x0 + this.p * v.w,
-      y0 = v.y0 + v.h * (0.2 - 0.07 * this.p + 0.012 * Math.sin(t * 0.7));
-    let k = 0;
-    const put = (x, y) => A.setXYZ(k++, x, -y, 0);
-    for (let i = 0; i < this.n; i++) {
-      const r = Math.ceil(i / 2),
-        sd = i % 2 ? 1 : -1,
-        x = x0 - r * s * 3.3 - (sd > 0 ? s : 0) + Math.sin(t * 0.8 + i) * s * 0.3,
-        y = y0 + r * sd * s * 1.35 + (sd > 0 ? 0 : s * 0.3) + Math.sin(t * 1.1 + i * 2) * s * 0.25,
-        f = Math.sin(t * 5.2 + i * 0.7),
-        u = f * s * 1.25,
-        w = f * s * 0.7;
-      put(x + s * 0.5, y);
-      put(x - s * 0.1, y - u * 0.7 - s * 0.1);
-      put(x - s * 0.55, y + s * 0.05);
-      put(x - s * 0.95, y - u * 1.5 + w * 0.3);
-      put(x + s * 0.12, y - u * 0.45 + s * 0.14);
-      put(x - s * 0.4, y + s * 0.16);
-      put(x - s * 0.5, y - u * 1.1 + s * 0.4);
-      put(x + s * 1.25, y - s * 0.08);
-    }
-    A.needsUpdate = true;
   }
 }
 

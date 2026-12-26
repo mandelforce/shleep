@@ -131,7 +131,7 @@ export const bellPic = () =>
 const nightCap = () =>
   canvas(HATBOX.w * 5, HATBOX.h * 5, (q) => {
     q.setTransform(5, 0, 0, 5, -HATBOX.x * 5, -HATBOX.y * 5);
-    sleepyHat(q, SHOP.worn);
+    sleepyHat(q, SHOP.worn, { worn: true });
   });
 
 // at both ends of the ring its clouds are clear of the rock, so that nobody sees them change from behind to in front
@@ -255,7 +255,7 @@ export class Climb {
       size: 27,
       seed: 71,
       cap: nightCap,
-      capAt: [HATBOX.w * 2.5, HATBOX.h * 2.5, 86 - HATBOX.my * 2.5],
+      capAt: [HATBOX.w * 2.5, HATBOX.h * 2.5, 78.5 - HATBOX.my * 2.5],
       hit: (a, b) => a > HUT.x - 156 * s && a < HUT.x + 96 * s && b < HUT.y + 24 && b > HUT.y - 150 * s,
     });
     this.host.capTex = this.host.cap.material.map;
@@ -269,7 +269,7 @@ export class Climb {
   sameHat() {
     const w = keep.stock && keep.stock.worn,
       m = this.host.cap.material;
-    m.map = w ? giftTex(w) : this.host.capTex;
+    m.map = w ? giftTex(w, true) : this.host.capTex;
     m.premultipliedAlpha = !!w;
     m.needsUpdate = true;
   }

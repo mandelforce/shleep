@@ -19,7 +19,9 @@ Then open <http://localhost:8173/level.html>. It needs a browser with WebGL; ope
 
 `?view=kraken|bay|fence|pond|oak|village|wood|clearing|stream|all` starts somewhere else.
 
-Tap each sheep as it jumps (or press the space bar) to count it. Every one plays the next bar of a lullaby and makes your eyes heavier; after 17 they fall shut. A tap wakes you up.
+The game opens with a title screen in the night sky. The first time it asks for a name (kept in your browser only) and says a few words about sleep and counting sheep; later it greets you by name. The texts are in `meadow3d/level/title.js`. `?open=0` skips it.
+
+Tap each sheep as it jumps (or press the space bar) to count it. Every one plays the next bar of a lullaby and makes your eyes heavier; after a while they fall shut. A tap wakes you up.
 
 On the high mountain is a shop, Naptime. Tap a hat or the folded scarves, take what the shopkeeper tries on, and give it to a sheep outside. It wears it from then on, also tomorrow (kept in your browser).
 
@@ -64,7 +66,7 @@ node tools/bake-sheep.mjs
 
 **The logo.** `node tools/bake-logo.mjs` in `meadow3d/` cuts it from the same sheep and the same hat (`tools/logo.html`) into `logo/`.
 
-**Checking the level.** In `meadow3d/`, `node tools/check.mjs` opens 19 views, compares them with the pictures in `tools/check/` and holds the scene to a budget (draws, triangles, picture memory, download). After a change that is meant to be seen, look at `tools/check/out/`, then run it with `--update`. `npm run lint` (after `npm install`) finds names that don't exist. GitHub runs the lint, the build and the story tests on every push, but not the picture check.
+**Checking the level.** In `meadow3d/`, `node tools/check.mjs` opens 20 views, compares them with the pictures in `tools/check/` and holds the scene to a budget (draws, triangles, picture memory, download). After a change that is meant to be seen, look at `tools/check/out/`, then run it with `--update`. `npm run lint` (after `npm install`) finds names that don't exist. GitHub runs the lint, the build and the story tests on every push, but not the picture check.
 
 **A smaller version for publishing.** In `meadow3d/`, `npm install && npm run build` writes `dist/`: the level in a few code files instead of about ninety. While working, `level.html` runs without it. `ROOT=dist node tools/check.mjs` checks the built one.
 

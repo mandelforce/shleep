@@ -1,0 +1,637 @@
+// The evenings at the fence. What is said and what happens in which order stands in an ink script, shleep/content/dialogue/fence.ink; the
+// story engine (deep/story.js) reads it. Here are the scenes it calls by name (SCENES) and the sheep that play them. Until this part of the
+// story is over the player sees nothing but the fence and does not know that there is a world around it. Which evening it is stays in keep.round.
+// A part of Level (level.js). Scenes are generators: `yield 1.5` waits so many seconds, `yield () => x` until x is true.
+import * as THREE from 'three';
+import { Arm } from './kraken.js';
+import { loadClose, STAND } from '../sheeplife.js';
+import { giftTex } from './gifts.js';
+import { HATBOX } from './hats.js';
+import { keep, save } from './keep.js';
+import { clamp, lerp, smooth } from './util.js';
+import { GATE } from './plan.js';
+import { hoof, knock, murmur, baa, slither, snatch, fling, land } from './sound.js';
+import { quiet } from './audio.js';
+
+const FRONT = -2474; // where the sheep with the nightcap stands (scenery.js)
+const HAT = { x: -2434, y: 850 }; // where the nightcap comes to rest
+// the five that come to the nightcap: round it, in front of the fence
+const ROUND = [
+  [-2582, 822],
+  [-2516, 786],
+  [-2430, 772],
+  [-2344, 794],
+  [-2278, 838],
+];
+// and when they put their heads together
+const CLOSER = [
+  [-2556, 818],
+  [-2506, 776],
+  [-2428, 742],
+  [-2350, 778],
+  [-2300, 822],
+];
+
+// name of a scene in the script -> the method that plays it
+const SCENES = {
+  evening: 'evening',
+  count: 'count',
+  gloom: 'loseHeart',
+  sleep: 'sleep',
+  gate_open: 'gateOpen',
+  colleague: 'colleague',
+  all_look: 'allLook',
+  back_to_work: 'backToWork',
+  arm: 'takenBy',
+  pull: 'pull',
+  nightcap_falls: 'capFalls',
+  five_come: 'gather',
+  look_at_cap: 'lookAtCap',
+  look_left: 'lookLeft',
+  look_at_player: 'lookAtPlayer',
+  huddle: 'huddle',
+  step_forward: 'stepForward',
+  come_close: 'comeClose',
+  knock: 'knocks',
+};
+const NEXT = { type: 'continueDialogue' };
+
+export class Story {
+  constructor(L) {
+    this.L = L;
+    this.round = 0; // 0 = no story: the player is free to look at the whole world
+    this.run = null; // the scene that plays
+    this.wait = 0;
+    this.gloom = 0; // 0 .. 1: how much the sheep have lost heart
+    this.hold = false; // no new sheep set out to jump
+    this.over = false;
+    this.moves = new Set(); // whatever is on its way: functions of dt that return true when they have arrived
+    const px = Math.min(2, ((L.H * L.dpr) / 941) * 1.1);
+    this.front = L.living.find((l) => l.s.x === FRONT);
+    // two more sheep, hidden until they are needed: the one with the news, and one more that hushes
+    this.extra = [
+      [57, 3, 128],
+      [43, 1, 132],
+    ].map(([seed, look, size]) => {
+      const l = L.sheep({ x: FRONT, y: 780, size, seed, face: 0, look, px, calm: true, nap: false, leap: 0.3 });
+      l.m.visible = l.sh.m.visible = false;
+      l.sh.jump = true;
+      return l;
+    });
+    this.arm = new Arm(L.scene, { order: 58.55, near: 58.65, flip: 1 }, L.S, null, null);
+    for (const m of this.arm.all) m.visible = false;
+    this.cap = L.spr(giftTex('hat:night', true), 0, 0, HATBOX.w, HATBOX.h, 58.72, { fine: 0 }).m;
+    this.cap.visible = false;
+    this.capShade = L.shadow(HAT.x, HAT.y, 30, 7, 0);
+    this.capShade.jump = true;
+    this.capShade.m.visible = false;
+  }
+  get talk() {
+    return this.L.talk;
+  }
+  // ---- the script. start = 'first' (nobody has a name yet) or the evening
+  open(engine, start, page) {
+    this.engine = engine;
+    this.page = page; // the start screen (title.js)
+    this.round = +start || 1;
+    engine.subscribe((c) => this.hear(c));
+    engine.dispatch({ type: 'leaveConversation' }); // whatever was going on when the page was closed
+    this.run = this.tell(this.beat({ type: 'goTo', location: `fence_${start}` }));
+  }
+  hear(c) {
+    const b = this.got;
+    if (!b) return;
+    if (c.type === 'playEffect') b.scenes.push(c.effect);
+    if (c.type === 'showDialogueLine')
+      b.line = {
+        who: c.speaker,
+        text: this.fill(c.text),
+        tags: Object.fromEntries(c.tags.map((t) => [...t.split(/:\s*/), '']) /* a tag without a value is still a tag */),
+      };
+    if (c.type === 'showChoices') b.choices = c.choices.map((q) => ({ ...q, text: this.fill(q.text) }));
+    if (c.type === 'actionRejected') console.warn('The story did not go on:', c.reason);
+  }
+  fill(text) {
+    const h = new Date().getHours(),
+      hello =
+        this.slept || (h >= 5 && h < 12) ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : h >= 18 ? 'Good evening' : 'Still awake';
+    return text.replaceAll('@greeting', hello).replaceAll('@name', keep.name);
+  }
+  // one step of the script: scenes, then a line or a question
+  beat(action) {
+    const b = (this.got = { scenes: [], line: null, choices: null });
+    this.engine.dispatch(action);
+    this.got = null;
+    return b;
+  }
+  *tell(b) {
+    let page = [];
+    while (b.line || b.choices) {
+      for (const f of b.scenes) {
+        const [name, ...args] = f.split(' ');
+        if (SCENES[name]) yield* this[SCENES[name]](...args.map(Number));
+        else console.warn('The story asks for an unknown scene:', f);
+      }
+      if (b.choices) {
+        let n = -1;
+        const asked = page.length > 0;
+        if (asked) this.page.show(page, b.choices, (i) => (n = i));
+        else this.talk.ask(b.choices, (i) => (n = i));
+        page = [];
+        yield () => n >= 0;
+        b = this.beat({ type: 'chooseDialogueOption', index: b.choices[n].index });
+        if (asked && b.line?.who !== 'app') this.page.leave();
+        continue;
+      }
+      const { who, text, tags } = b.line;
+      if (who === 'app') page.push(b.line);
+      else if (who !== 'narrator') yield this.say(who, text, tags);
+      b = this.beat(NEXT);
+    }
+  }
+  // how long it takes to read, unless the script knows better
+  say(who, text, { hold, shout, whisper }) {
+    const l = { nightcap: this.front, news: this.extra[0], colleague: this.extra[1] }[who],
+      time = hold == null ? Math.max(1.3, 1.05 + 0.052 * text.length) : +hold;
+    if (shout != null && l === this.extra[0]) l.q.hop();
+    this.talk.say(l, text, { time: hold == null ? time + 1 : time || 9, shout: shout != null, whisper: whisper != null });
+    if (time) baa([l.act ? l.act.x : l.s.x, 800], l.s.seed, shout != null ? 86 : 150);
+    return time + 0.1;
+  }
+
+  // ---- every evening
+  *evening(round, need) {
+    const L = this.L,
+      f = this.front;
+    this.round = keep.round = round;
+    this.slept = keep.slept = false;
+    save();
+    this.hold = false;
+    this.due = this.gloom = 0;
+    this.gloomy = false;
+    L.sleep.need = need;
+    L.sleep.n = 0;
+    L.sleep.keep = true;
+    L.gate.shut();
+    L.dressUp(f, 'hat:night');
+    f.q.murmur = f.q.stare = false;
+    f.q.look = null;
+    for (const l of L.jumpers) l.q.stare = l.q.sad = false;
+  }
+  *count(n) {
+    const Z = this.L.sleep;
+    this.due += n;
+    yield () => Z.asleep || (Z.n >= this.due && Z.n < Z.need);
+    if (Z.asleep) this.front.q.murmur = true;
+  }
+  *sleep() {
+    keep.round = this.round + 1; // whoever sleeps on goes on with the next evening
+    keep.slept = this.slept = true;
+    save();
+    yield () => !this.L.sleep.asleep;
+  }
+  *loseHeart() {
+    this.gloomy = true;
+    loadClose(); // needed at the end of this evening
+    this.gloom = 0.35;
+  }
+  // the n-th sheep of this evening was counted
+  counted(n) {
+    if (!this.gloomy) return;
+    this.gloom = clamp(0.35 + n / 12);
+    if (n === 4) this.front.q.stare = true;
+  }
+  update(t, dt, inView, cast, mx, my) {
+    if (!this.round) return;
+    if (this.hold) this.L.sleep.since = this.L.sleep.blink = 0; // nobody wakes up because of a scene, and nobody misses it
+    if (this.run) {
+      const w = this.wait;
+      if (typeof w === 'function' ? w() : (this.wait -= dt) <= 0) {
+        const n = this.run.next();
+        if (n.done) this.run = null;
+        else this.wait = n.value ?? 0;
+      }
+    }
+    for (const m of this.moves) if (m(dt)) this.moves.delete(m);
+    for (const j of this.L.jumpers) {
+      j.q.sad = this.gloom > 0;
+      j.q.stare = this.gloom > 0.65;
+    }
+    for (const l of this.actors || []) this.draw(l, t, dt, cast, mx, my);
+  }
+  // ---- sheep that act: a = { x, y, up, tilt, sc, step, go }
+  take(l, x, y) {
+    l.act = { x, y, up: 0, tilt: 0, step: 0, go: 0 };
+    l.sh.jump = true;
+    l.q.hopT = l.q.nap = -1;
+    (this.actors ??= []).push(l);
+    return l;
+  }
+  dismiss(l) {
+    l.act = null;
+    l.m.visible = l.sh.m.visible = false;
+    this.actors = this.actors.filter((a) => a !== l);
+  }
+  draw(l, t, dt, cast, mx, my) {
+    const { q, m, s, sh, act: a } = l,
+      sc = a.sc ?? 1;
+    a.step += dt * 13 * a.go;
+    q.p.stride = a.go;
+    q.p.step = a.step;
+    q.update(t, dt);
+    q.draw(this.L.renderer, [mx - a.x, a.y - s.size * 0.45 - my]);
+    const up = a.up + q.up + Math.abs(Math.sin(a.step)) * 6 * a.go;
+    m.visible = sh.m.visible = true;
+    m.material.uniforms.uA.value = 1;
+    m.scale.setScalar(sc);
+    m.position.set(a.x, -(a.y - up - (q.h / 2 - q.foot) * sc), 0);
+    m.rotation.z = a.tilt + q.tilt;
+    // all in front of the fence; whoever is still beyond the gate, behind its near post
+    m.renderOrder = l === this.front ? 58.6 : a.sc > 1.3 ? 70 : a.gate && a.x > GATE.x - 40 ? 58.15 : 58.32 + (a.y - 740) / 600;
+    cast({ ...sh, y: a.y - 1, rx: sh.rx * sc, ry: sh.ry * sc }, a.x, 1 - 0.7 * clamp(up / 120));
+    if (a.go > 0.3 && Math.floor(a.step / Math.PI) !== a.foot) {
+      a.foot = Math.floor(a.step / Math.PI);
+      hoof([a.x, a.y], 0, 0.5);
+    }
+  }
+  walk(l, x, y, speed = 300) {
+    const a = l.act,
+      x0 = a.x,
+      y0 = a.y,
+      time = Math.hypot(x - x0, y - y0) / speed;
+    let u = 0;
+    l.q.look = Math.sign(x - x0) || 0;
+    this.moves.add((dt) => {
+      u = Math.min(1, u + dt / time);
+      a.x = lerp(x0, x, u);
+      a.y = lerp(y0, y, u);
+      a.go = Math.min(1, u * 8, (1 - u) * 8 + 0.02) * clamp(speed / 200, 0.55, 1);
+      if (u >= 1) a.go = 0;
+      return u >= 1;
+    });
+    return time;
+  }
+  // ---- 2: Benjamin
+  // the worried one comes running along the path from the right, and does not wait for anybody to open the gate
+  *gateOpen() {
+    const L = this.L,
+      [news] = this.extra,
+      f = this.front,
+      v = L.view,
+      from = Math.max(v.x0 + v.w + 120, GATE.x + 420),
+      y = L.pathY(GATE.x) + 6;
+    this.hold = true;
+    this.take(news, from, L.pathY(from) + 9);
+    news.act.sc = 1.1;
+    news.act.gate = true;
+    news.q.wide = true;
+    const time = this.walk(news, GATE.x + 34, y, 640);
+    yield Math.max(0, time - 0.55);
+    f.q.look = 1; // it was nearly asleep, and hears the hooves
+    yield Math.min(time, 0.55);
+    L.gate.fling();
+    fling([GATE.x, y]);
+    f.q.hop();
+    f.q.wide = true;
+    yield this.walk(news, -2336, 806, 520);
+    news.q.look = -1;
+    yield 0.25;
+    f.q.wide = false;
+  }
+  *colleague() {
+    const l = this.extra[1],
+      edge = this.L.view.x0 - 110;
+    this.take(l, edge, 742);
+    this.walk(l, Math.max(edge + 165, -2660), 748, 330);
+  }
+  // a silence, and three pairs of eyes
+  *allLook() {
+    for (const l of [...this.extra, this.front]) {
+      l.q.look = 0;
+      l.q.stare = true;
+      l.q.wide = false;
+    }
+    yield 1.5;
+  }
+  *backToWork() {
+    const [news, other] = this.extra,
+      L = this.L;
+    for (const l of [news, other, this.front]) l.q.stare = false;
+    const out = this.walk(news, GATE.x + 34, L.pathY(GATE.x) + 6, 190);
+    this.walk(other, L.view.x0 - 110, 742, 170);
+    yield out;
+    this.front.q.look = null;
+    this.hold = false;
+    const x = L.view.x0 + L.view.w + 120;
+    yield this.walk(news, x, L.pathY(x) + 9, 230);
+    this.dismiss(news);
+    this.dismiss(other);
+  }
+  // ---- 3: the arm
+  *takenBy() {
+    const L = this.L,
+      f = this.front;
+    this.hold = true;
+    this.over = true;
+    yield 4.9; // good night was said, the eyes are falling shut
+    this.take(f, f.s.x, f.s.y);
+    const A = (this.reach = { up: 0, grip: 0, t: 0 });
+    slither([L.view.x0, 850]);
+    this.moves.add((dt) => {
+      A.t += dt;
+      A.up = smooth(0, 1.35, A.t);
+      A.grip = smooth(1.15, 1.45, A.t);
+      this.bend();
+      return A.gone;
+    });
+    yield 0.95;
+    L.sleep.startle();
+    this.onStartle && this.onStartle();
+    f.q.look = -1;
+    f.q.stare = false;
+    f.q.wide = true;
+    yield 0.4;
+    snatch([f.s.x, 800]);
+    f.q.look = 0;
+    f.act.up = 0;
+    let u = 0;
+    this.moves.add((dt) => {
+      u += dt;
+      f.q.p.air = 1; // the legs kick
+      f.act.up = 34 * smooth(0, 0.5, u);
+      f.act.tilt = 0.1 * Math.sin(u * 21) * smooth(0, 0.3, u);
+      return u > 1.05;
+    });
+  }
+  // it is pulled out of the picture so fast that the nightcap does not notice at first
+  *pull() {
+    const L = this.L,
+      A = this.reach,
+      f = this.front;
+    this.capOff();
+    const from = f.act.x;
+    let p = 0;
+    this.moves.add((dt) => {
+      p += dt / 0.62;
+      const k = p * p * (1.6 * p + 0.4);
+      f.act.x = from - k * 330 - k * (from - L.view.x0) * 0.6;
+      f.act.tilt = 0.32 * smooth(0, 0.4, p);
+      f.act.up = 34 + 14 * p;
+      if (f.act.x > L.view.x0 - f.s.size * 2.6) return false;
+      A.gone = true;
+      for (const m of this.arm.all) m.visible = false;
+      this.dismiss(f);
+      f.gone = true;
+      return true;
+    });
+    quiet(0.22, 0.5);
+    yield 0.95; // it hangs in the air ...
+  }
+  *capFalls() {
+    let w = 0;
+    const c = this.cap,
+      [x0, y0] = [c.position.x, -c.position.y],
+      lie = HAT.y - 17;
+    this.moves.add((dt) => {
+      // ... and sails down like a leaf
+      w = Math.min(1, w + dt / 2.7);
+      const k = w * w * (3 - 2 * w) * 0.5 + w * 0.5,
+        sway = Math.sin(w * 9.5) * (1 - w);
+      c.position.set(lerp(x0, HAT.x, k) + 34 * sway, -(lerp(y0, lie, k) - 9 * Math.abs(sway)), 0);
+      c.rotation.z = 0.34 * Math.cos(w * 9.5) * (1 - w) * smooth(0, 0.1, w) - 1.18 * smooth(0.72, 1, w);
+      this.shade(0.6 * w * w);
+      if (w >= 1) land([HAT.x, HAT.y]);
+      return w >= 1;
+    });
+    yield 4.3;
+  }
+  // the others do not jump any more. Five of them come, slowly
+  *gather() {
+    const L = this.L,
+      edge = L.view.x0 - 100,
+      five = (this.five = [this.extra[1], ...L.jumpers, this.extra[0]]),
+      come = [
+        [2, 742, 0],
+        [1, 752, 0.9],
+        [3, 736, 1.5],
+        [0, 800, 2.6],
+        [4, 748, 0.6],
+      ];
+    let longest = 0,
+      gone = 0;
+    for (const [i, y, wait] of come) {
+      yield wait;
+      gone += wait;
+      const l = this.take(five[i], edge, y);
+      l.q.sad = true;
+      l.q.wide = l.q.stare = false;
+      l.act.sc = 1.03;
+      longest = Math.max(longest, gone + this.walk(l, ...ROUND[i], 105 + 14 * i));
+    }
+    yield longest - gone + 0.3;
+  }
+  // nobody says a word. They look ...
+  *lookAtCap() {
+    for (const l of this.five) {
+      l.q.look = Math.abs(l.act.x - HAT.x) < 50 ? 0 : Math.sign(HAT.x - l.act.x);
+      l.q.sad = false;
+      l.q.down = true;
+      yield 0.12;
+    }
+    yield 2.2;
+  }
+  *lookLeft() {
+    for (const i of [0, 2, 1, 3, 4]) {
+      this.five[i].q.down = false;
+      this.five[i].q.look = -1;
+      yield 0.16;
+    }
+    yield 2;
+  }
+  *lookAtPlayer() {
+    for (const i of [2, 0, 4, 1, 3]) {
+      this.five[i].q.look = 0;
+      this.five[i].q.stare = true;
+      yield 0.4;
+    }
+    yield 1.4;
+  }
+  // heads together, and whispering that nobody understands. Now and then somebody looks over
+  *huddle() {
+    const F = this.five,
+      inward = (i) => (F[i].q.look = i < 2 ? 1 : i > 2 ? -1 : 0);
+    let longest = 0;
+    F.forEach((l, i) => {
+      l.q.stare = false;
+      longest = Math.max(longest, this.walk(l, ...CLOSER[i], 60));
+      inward(i);
+    });
+    yield longest + 0.2;
+    for (const [i, turn] of [[1, 1], [3, -1], [0], [4], [2, -1], [3], [1]]) {
+      this.talk.say(F[i], '', { time: 0.5, whisper: true });
+      murmur(F[i].s.seed);
+      if (i === 2) F[2].q.look = turn;
+      if (i === 0) {
+        F[3].q.look = 0;
+        F[3].q.stare = true;
+      }
+      yield 0.72;
+      F[3].q.stare = false;
+      inward(3);
+    }
+    // it is decided who has to go
+    F.slice(0, 4).forEach((l) => (l.q.look = 1));
+    F[4].q.look = -1;
+    yield 0.9;
+    F[4].q.look = 0;
+    yield 0.6;
+  }
+  // toward the screen: everything about it grows evenly, its place too, as when somebody really comes nearer
+  near(l, to, time, ease = smooth) {
+    const a = l.act,
+      N = (this.way ??= this.nearest(l)),
+      from = a.sc;
+    let t = 0;
+    this.moves.add((dt) => {
+      t += dt;
+      a.sc = lerp(from, to, ease(0, time, t));
+      const k = (a.sc - N.s0) / (N.s1 - N.s0);
+      a.x = lerp(N.x0, N.x1, k);
+      a.y = lerp(N.y0, N.y1, k);
+      a.go = t < time ? 0.75 : 0;
+      return t >= time;
+    });
+    return time;
+  }
+  // where it ends up: the face on the right, at eye level, as large as the picture allows
+  nearest(l) {
+    const v = this.L.view,
+      u = l.s.size / 410, // the sheep's own units (sheep2d.js)
+      s1 = Math.min((v.w * 0.52) / (150 * u), (v.h * 0.44) / (200 * u)),
+      face = { x: v.x0 + v.w * 0.69, y: v.y0 + Math.max(v.h * 0.48, v.h - 240 * u * s1), r: 100 * u * s1 };
+    return { s0: l.act.sc, x0: l.act.x, y0: l.act.y, s1, x1: face.x, y1: face.y + STAND * u * s1, face };
+  }
+  *stepForward() {
+    const l = this.five[4],
+      { q } = l;
+    q.nap = -1;
+    q.sad = false;
+    yield this.near(l, 1.26, 1.1);
+    yield 0.5;
+    // shy: to the one side, to the other
+    q.look = -1;
+    yield 0.9;
+    q.look = 1;
+    yield 0.9;
+    q.look = 0;
+    yield 0.4;
+    yield this.near(l, 1.6, 1.2);
+    yield 0.6;
+  }
+  *comeClose() {
+    const L = this.L,
+      l = this.five[4],
+      { q, act: a } = l,
+      N = this.way,
+      big = q.m.sharpen();
+    if (big) L.renderer.initTexture(big);
+    // its picture gets as many pixels as the screen can show
+    if (q.grow()) {
+      l.m.geometry.dispose();
+      l.m.geometry = new THREE.PlaneGeometry(q.w, q.h, 1, 8);
+    }
+    const fine = (sc) => q.detail(Math.min((sc * L.W * L.dpr) / L.view.w, 2048 / q.w));
+    fine(2.6);
+    yield this.near(l, Math.min(2.6, N.s1 * 0.55), 1.9);
+    yield 0.35;
+    fine(N.s1);
+    a.face = N.face;
+    q.stare = true; // eye to eye
+    q.p.paw = [1, 1];
+    q.p.stand = 0.001;
+    const time = this.near(l, N.s1, 1.5);
+    let t = 0;
+    this.moves.add((dt) => {
+      t += dt;
+      q.p.stand = clamp(smooth(0.25, 1.2, t) + 0.05 * Math.sin(Math.max(0, t - 1.2) * 9) * Math.exp(-Math.max(0, t - 1.2) * 4), 0.001, 1.1);
+      q.p.paw[1] = 1 - smooth(1.1, 1.45, t);
+      return t > 2.6;
+    });
+    yield time + 0.7;
+  }
+  // three times with the left hoof on the glass
+  *knocks() {
+    const l = this.five[4],
+      { q } = l,
+      N = this.way,
+      v = this.L.view,
+      k = this.L.W / v.w;
+    for (let i = 0; i < 3; i++) {
+      let t = 0;
+      this.moves.add((dt) => {
+        t += dt;
+        q.p.paw[0] = t < 0.09 ? 1 - smooth(0, 0.09, t) : 0.75 * smooth(0.12, 0.26, t);
+        return t > 0.3;
+      });
+      yield 0.09;
+      knock();
+      const e = document.createElement('div');
+      e.className = 'tok';
+      e.textContent = 'tok';
+      e.style.left = `${(N.face.x - N.face.r * (1.25 + 0.14 * i) - v.x0) * k}px`;
+      e.style.top = `${(N.face.y - N.face.r * (0.55 + 0.3 * i) - v.y0) * k}px`;
+      document.body.append(e);
+      setTimeout(() => e.remove(), 800);
+      yield 0.24;
+    }
+    yield 1.3;
+  }
+  // the arm: along the ground from outside the picture, once and a half round the sheep. The sheep moves, the arm goes with it
+  bend() {
+    const A = this.reach,
+      f = this.front;
+    if (A.gone) return;
+    const a = f.act,
+      base = 1300, // far above the "sea" of the arm's own space
+      cx = a.x,
+      cy = a.y - a.up - f.s.size * 0.4 - base,
+      rx = f.s.size * lerp(0.78, 0.56, A.grip),
+      rz = f.s.size * 0.42,
+      x0 = Math.min(this.L.view.x0 - 170, cx - 330),
+      low = 862 - base,
+      P = [
+        [x0, low + 60, 0],
+        [x0 + 120, low + 8, 6],
+        [lerp(x0 + 120, cx - rx, 0.5), low - 26 - 12 * Math.sin(A.t * 5), 14],
+      ];
+    for (let i = 0; i <= 13; i++) {
+      const th = Math.PI * (0.94 - (i / 13) * 2.85);
+      P.push([cx + rx * Math.cos(th), cy + 26 - 13 * (i / 13), rz * Math.sin(th)]);
+    }
+    this.arm.set(P, null, 0, A.up, 46, { x: 0, y: base });
+  }
+  // the nightcap leaves the head and stays where it was
+  capOff() {
+    const L = this.L,
+      l = this.front,
+      { q, m } = l,
+      h = l.wears.hat,
+      at = new THREE.Vector3(),
+      sc = new THREE.Vector3();
+    q.scene.updateMatrixWorld(true);
+    h.getWorldPosition(at);
+    h.getWorldScale(sc);
+    const c = this.cap,
+      k = (h.geometry.parameters.width / HATBOX.w) * sc.x;
+    c.position.set(m.position.x + at.x, m.position.y - (q.h / 2 - q.foot) + at.y, 0);
+    c.scale.setScalar(k);
+    c.rotation.z = 0;
+    c.visible = true;
+    L.undress(l, 'hat');
+  }
+  shade(a) {
+    const s = this.capShade;
+    s.jump = false;
+    s.a = a;
+  }
+}

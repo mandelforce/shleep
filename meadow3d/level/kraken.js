@@ -81,7 +81,7 @@ function steps(P) {
   for (let i = 0; i < RINGS - 1; i++) dirs.push(V.sub(Q[i + 1], Q[i]));
   return { dirs, len };
 }
-class Arm {
+export class Arm {
   constructor(scene, o, S, X, boat) {
     this.o = o;
     const n = RINGS * (SIDES + 1),
@@ -130,7 +130,7 @@ class Arm {
       sh.material.depthWrite = false;
       this.all.push(sh);
     }
-    if (o.grip || o.near) this.all.push(mesh(armFrag, 42.6, { uNear: { value: 1 } }, true));
+    if (o.grip || o.near) this.all.push(mesh(armFrag, o.near > 1 ? o.near : 42.6, { uNear: { value: 1 } }, true));
   }
   // W = the idle shape, G = the holding one (points in 3D); q = how far it has closed, from the root outward; the arm keeps its length and only bends
   set(W, G, q, up, wid, at) {

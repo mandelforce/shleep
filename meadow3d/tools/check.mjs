@@ -26,6 +26,14 @@ const sleepy = () => {
     M.frame(t, 0.1);
   }
 };
+// the geese in front of the moon
+const geese = () => {
+  M.moonS = { x: 0.45, y: 0.24 };
+  M.birds.wait = 0;
+  M.birds.p = 0.47;
+  M.birds.flock.forEach((o, i) => (o.f = i * 2.4));
+  for (let t = 1; t < 2; t += 0.1) M.frame(t, 0.1);
+};
 const VIEWS = {
   fence: ['view=fence'],
   pond: ['view=pond'],
@@ -45,6 +53,7 @@ const VIEWS = {
   shop: ['view=top', WIDE, 'shop'],
   cave: ['view=fall', WIDE, 'cave'],
   air: ['view=top', WIDE, 'air'],
+  geese: ['view=pond', WIDE, null, geese],
   sleepy: ['view=fence', WIDE, null, sleepy],
 };
 // a view may differ by this much, compared at a third of its size so that the compression of the stored pictures doesn't

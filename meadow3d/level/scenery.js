@@ -14,7 +14,8 @@ import { paperFrag } from './hand.js';
 import { Hollow } from './hollow.js';
 import { Keeper, MILLER } from './keeper.js';
 import { Kraken } from './kraken.js';
-import { Meadowgrass, Birds, Waves, boatCanvas, boatRefl, BOAT } from './life.js';
+import { Geese } from './geese.js';
+import { Meadowgrass, Waves, boatCanvas, boatRefl, BOAT } from './life.js';
 import { vertSway, sprFrag, tileFrag, shadeFrag, ringFrag } from './paints.js';
 import { POND, FENCE, SEAT, PATHS, FENCE_BOX } from './plan.js';
 import { Pond } from './pond.js';
@@ -308,7 +309,7 @@ export class Scenery {
     this.paper = this.mesh(1, 1, paperFrag, { uHand: S.uHand, uStroke: S.uStroke, uDpr: { value: 1 } }, 90);
     this.paper.frustumCulled = false;
     this.grass = new Meadowgrass(scene, S);
-    this.birds = new Birds(scene, S, 4);
+    this.birds = new Geese(scene, 4);
 
     {
       const t = new THREE.CanvasTexture(boatCanvas(5));

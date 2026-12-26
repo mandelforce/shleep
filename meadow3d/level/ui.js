@@ -1,9 +1,9 @@
-// The page's side of sound, counting, sleep and gifts: the loudspeaker button, the numbers that rise from counted sheep, the words when the
-// player falls asleep, and the bag with everything taken from the Naptime shop. The elements stand in level.html.
+// The page's side of sound, counting, sleep and gifts: the loudspeaker button, the star that rises from a counted sheep, what is said when the
+// player falls asleep and wakes up, and the bag with everything taken from the Naptime shop. The elements stand in level.html.
 import { wake, mute, muted, onMute } from './sound.js';
 import { giftCanvas } from './gifts.js';
 import { keep } from './keep.js';
-import { SEAT } from './plan.js';
+import { Talk } from './talk.js';
 
 const $ = (id) => document.getElementById(id);
 const COLOUR = { ember: 'orange', night: 'blue', plum: 'purple', moss: 'green', rose: 'pink', snow: 'white' },
@@ -31,47 +31,53 @@ export function sounds() {
   for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => wake(), { capture: true, passive: true });
 }
 
+// the sheep on the ground that says good night: the nearest one in the picture
+const nearest = (M) => {
+  const v = M.view,
+    side = (l) => Math.max(0, Math.abs(l.s.x - v.x0 - v.w / 2) - v.w * 0.42);
+  return M.living.filter((l) => !l.s.up).sort((a, b) => side(a) - side(b) || b.s.y - a.s.y)[0];
+};
+const named = (s) => (keep.name ? `${s}, ${keep.name}` : s);
+
 export function counting(M) {
-  const tip = $('tip'),
-    night = $('night');
-  let seen = 0;
-  // the number rises from the sheep like a little bubble
+  const talk = (M.talk = new Talk(M)),
+    story = M.story;
+  let who = null;
+  // a little star rises from every sheep that was counted. No number, anywhere: the player counts in the mind
   M.onCounted = (u, v) => {
-    const e = document.createElement('div');
-    e.className = 'num';
-    e.textContent = M.sleep.n;
+    const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    e.setAttribute('class', 'star');
+    e.setAttribute('viewBox', '0 0 24 24');
+    e.setAttribute('aria-hidden', 'true');
+    e.innerHTML = '<path d="M12 1c1 7.4 3.6 10 11 11-7.4 1-10 3.6-11 11-1-7.4-3.6-10-11-11 7.4-1 10-3.6 11-11z"/>';
     e.style.left = Math.max(0.06, Math.min(0.94, u)) * 100 + '%';
     e.style.top = Math.max(0.12, Math.min(0.9, v)) * 100 + '%';
     document.body.append(e);
     setTimeout(() => e.remove(), 2400);
-    tip.classList.remove('on');
-    $('hint').classList.add('quiet');
-    seen = -1;
   };
   M.sleep.onSleep = () => {
     document.body.classList.add('asleep');
-    night.querySelector('b').textContent = `${M.sleep.n} sheep`;
+    if (story.round) return; // the script goes on (fence.ink)
+    who = nearest(M);
+    who.q.murmur = true;
+    talk.say(who, named('Good night') + '.', { time: 9, whisper: true });
   };
   M.sleep.onWake = () => {
     document.body.classList.remove('asleep');
+    talk.hush();
+    if (who) who.q.murmur = false;
   };
+  story.onStartle = () => document.body.classList.remove('asleep');
   addEventListener('keydown', (e) => {
     if ((e.key !== ' ' && e.key !== 'Enter') || e.target.closest('button, input') || e.repeat) return;
     if (M.sleep.asleep) M.sleep.wake();
-    else if (!M.room && !M.busyIn) M.tellNext();
+    else if (!M.room && !M.busyIn && !M.lift) M.tellNext();
     else return;
     e.preventDefault();
   });
-  // whoever watches the sheep for a while without counting is told how
   return (dt) => {
+    talk.update(dt);
     document.body.style.setProperty('--awake', (1 - 0.8 * M.sleep.s).toFixed(2));
-    if (seen < 0 || M.room || M.lift > 0) {
-      tip.classList.remove('on');
-      return;
-    }
-    const at = Math.abs(M.cx - SEAT.x) < M.view.w * 0.5 && M.vh < 1600;
-    seen = at ? seen + dt : 0;
-    tip.classList.toggle('on', seen > 9 && !M.giving);
   };
 }
 
@@ -92,7 +98,7 @@ export function gifts(M) {
   const choose = (id) => {
     M.giving = id;
     for (const b of row.children) b.classList.toggle('on', b.dataset.id === id);
-    speak(id ? 'Tap the sheep that shall have it' : '');
+    speak(id ? 'Tap the sheep that shall have it.' : '');
   };
   const draw = () => {
     const n = keep.bag.length;
@@ -117,7 +123,6 @@ export function gifts(M) {
   };
   const show = (on) => {
     shown = on;
-    $('hint').classList.add('quiet');
     if (!on) choose(null);
     draw();
   };
@@ -137,7 +142,7 @@ export function gifts(M) {
       if (M.shop.take()) {
         draw();
         speak('It is in your bag. Give it to a sheep outside.', 4200);
-      } else if (keep.bag.length >= 24) speak('Your bag is full', 2500);
+      } else if (keep.bag.length >= 24) speak('Your bag is full.', 2500);
     };
   };
   // outside: a sheep that wears something was tapped

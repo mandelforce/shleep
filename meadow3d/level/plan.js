@@ -138,8 +138,20 @@ export const PATHS = [
     [4190, 613, 3.5],
   ],
 ];
+// the far end of the fence: [x, foot, height, how far the foot has sunk behind the top of the hill]
+const FENCE_END = [
+  [-2536, 619.5, 47],
+  [-2552, 612.5, 44.5],
+  [-2572, 606.5, 42],
+  [-2595, 601.5, 40],
+  [-2621, 598.5, 38.5],
+  [-2648, 599.5, 37.5, 5],
+  [-2674, 601, 36.5, 13],
+  [-2698, 603, 35.5, 22],
+  [-2720, 604.5, 34.5, 32],
+];
 // the fence: its posts stand on a line to a point on the horizon; `at` = the height where the sheep cross it
-export const FENCE = { vx: -2648, vy: 545, slope: 1.5, at: 690, far: 606, near: 1230 };
+export const FENCE = { vx: -2648, vy: 545, slope: 1.5, at: 690, turn: 627, near: 1230 };
 export const fenceX = (y) => FENCE.vx + (y - FENCE.vy) * FENCE.slope,
   fenceH = (y) => (y - FENCE.vy) * 0.62;
 export const fencePosts = () => {
@@ -147,9 +159,11 @@ export const fencePosts = () => {
   let i = 0;
   for (let z = 0.965; ; z += 0.62, i++) {
     const y = FENCE.vy + 660 / z;
-    if (y < FENCE.far) break;
+    if (y < FENCE.turn) break;
     L.push({ i, x: fenceX(y), y, h: fenceH(y), gate: false });
   }
+  // far away it swings to the left with the curve of the hill, crosses the top and goes down the other side
+  for (const [x, y, h, sunk] of FENCE_END) L.push({ i: i++, x, y: sunk == null ? y : y + sunk, h, gate: false, over: sunk != null });
   L.reverse();
   return gate(L);
 };

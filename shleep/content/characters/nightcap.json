@@ -1,0 +1,14 @@
+{
+  "id": "nightcap",
+  "name": "Nightcap",
+  "asset": "sheep_nightcap",
+  "personality": "The sheep in front, always in the blue nightcap. A professional: the show goes on, whatever happens.",
+  "traits": ["disciplined", "loyal", "strict"],
+  "initialGoals": [],
+  "initialConcerns": [],
+  "inkFile": "fence",
+  "conversations": [],
+  "dreamAssociations": [],
+  "defaultLocation": null,
+  "meta": { "status": "review", "notes": "Stands at the fence of the wide meadow, not in the village, so there is no default location." }
+}

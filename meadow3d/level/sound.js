@@ -401,7 +401,20 @@ const LULLABY = [
     [0, [0, 0, 3]],
   ],
   KEY = 349.23;
-export const BARS = LULLABY.length;
+// Whatever number of sheep it takes, the last one gets the last bar. A shorter night leaves out whole phrases, so it still sounds like the song;
+// a longer one starts with the end of a verse before
+const ALL = LULLABY.map((_, i) => i),
+  TUNES = [
+    ALL,
+    ALL.filter((i) => i < 3 || i > 5),
+    ALL.filter((i) => i < 9 || i > 12),
+    ALL.filter((i) => (i < 3 || i > 5) && (i < 9 || i > 12)),
+  ];
+export const barOf = (i, need) => {
+  const T = TUNES.find((t) => t.length <= need) || TUNES[3],
+    left = Math.max(1, need - i); // bars to go, this one too
+  return left <= T.length ? T[T.length - left] : ALL.at(-1 - ((left - T.length - 1) % ALL.length));
+};
 const pitch = (h) => KEY * Math.pow(2, h / 12);
 // a music box: a plucked tongue of steel and its two high partials
 const box = (A, to, f, t, v, d = 1.9) => {
@@ -409,8 +422,9 @@ const box = (A, to, f, t, v, d = 1.9) => {
   note(A, to, f * 2.005, t, d * 0.5, v * 0.24, { soft: 0.003 });
   note(A, to, f * 5.4, t, 0.12, v * 0.05, { soft: 0.002 });
 };
-export const lullaby = now((A, t, i, s = 0) => {
-  const [root, ...notes] = LULLABY[((i % BARS) + BARS) % BARS],
+// the i-th of `need` sheep
+export const lullaby = now((A, t, i, need, s = 0) => {
+  const [root, ...notes] = LULLABY[barOf(i, need)],
     beat = lerp(0.92, 1.3, s),
     v = lerp(0.17, 0.1, s);
   for (const [h, b, d] of notes) box(A, hall, pitch(h), t + b * beat, v * (b ? 0.8 : 1), 1.1 + d * beat);
@@ -535,4 +549,44 @@ export const nod = now((A, t) => {
 export const morning = now((A, t) => {
   quiet(1, 0.9);
   [0, 4, 7, 12].forEach((h, i) => box(A, hall, pitch(h), t + i * 0.2, 0.07, 1.8));
+});
+
+// ---- the story: something wet and heavy comes over the grass, closes, and a nightcap lands
+// a gate thrown open: the knock against it, the hinges, and the bang when it hits its stop
+export const fling = now((A, t, where) => {
+  const g = spot(A, where);
+  note(A, g, 150, t, 0.12, 0.4, { bend: 80 });
+  puff(A, g, t, 0.07, 0.3, 900, { rise: 0.04 });
+  for (let i = 0; i < 5; i++) note(A, g, 300 + 60 * i, t + 0.02 + 0.025 * i, 0.04, 0.08, { type: 'triangle' });
+  note(A, g, 104, t + 0.13, 0.2, 0.5, { bend: 60 });
+  puff(A, g, t + 0.13, 0.08, 0.4, 700, { rise: 0.03 });
+});
+export const slither = now((A, t, where) => {
+  const g = spot(A, where);
+  puff(A, g, t, 1.5, 0.5, 240, { bend: 520, rise: 0.75, q: 1.6 });
+  for (let i = 0; i < 7; i++) note(A, g, 150 + 50 * R(), t + 0.35 + i * 0.15 + 0.05 * R(), 0.07, 0.07, { bend: 260 });
+  note(A, g, 46, t, 1.7, 0.3, { soft: 0.6, bend: 62 });
+});
+export const snatch = now((A, t, where) => {
+  const g = spot(A, where);
+  note(A, g, 74, t, 0.32, 0.6, { bend: 38 });
+  puff(A, g, t, 0.16, 0.5, 700, { rise: 0.05, bend: 240 });
+  puff(A, g, t + 0.95, 0.6, 0.55, 500, { bend: 1900, rise: 0.55, q: 0.9 });
+});
+export const land = now((A, t, where) => {
+  puff(A, spot(A, where), t, 0.16, 0.22, 420, { rise: 0.15 });
+  // the last tone of the lullaby, a little too low
+  box(A, hall, pitch(-1), t + 0.7, 0.09, 4);
+});
+// a hoof on the glass
+export const knock = now((A, t) => {
+  const k = 0.95 + 0.1 * R();
+  note(A, fx, 1850 * k, t, 0.05, 0.12, { bend: 1500 });
+  note(A, fx, 520 * k, t, 0.09, 0.26, { bend: 380 });
+  puff(A, fx, t, 0.03, 0.2, 2600, { rise: 0.02 });
+});
+export const murmur = now((A, t, seed) => {
+  const q = dice(seed * 311 + 5);
+  for (let i = 0; i < 4; i++)
+    note(A, fx, 190 + 90 * q() + 30 * R(), t + i * 0.13 + 0.03 * R(), 0.1, 0.045, { type: 'triangle', bend: 170 + 80 * q(), soft: 0.02 });
 });

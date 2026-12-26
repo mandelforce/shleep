@@ -9,7 +9,7 @@ attribute vec3 aP; attribute vec4 aF; uniform float uA; varying vec2 vUv; varyin
 void main(){ float s = sin(uA), c = cos(uA), l = aP.x + 40., h = aP.y, d = aP.z;      // l along the gate, h up, d through it
   float X = ${GATE.X.toFixed(1)} - l * s + d * c, z = (${(GATE.z0 * 1000).toFixed(1)} - l * c - d * s) / 1000.;
   gl_Position = projectionMatrix * viewMatrix * vec4(${FENCE.vx.toFixed(1)} + X / z, -(${FENCE.vy.toFixed(1)} + (${GATE.eye.toFixed(1)} - h) / z), 0., 1.); gl_Position.z = (z - 2.6) * .5;
-  vUv = aF.yz; vIron = aF.w; vL = aF.x; vShade = h / ${GATE.high.toFixed(1)}; }`;
+  vUv = aF.yz; vIron = aF.w; vL = aF.x; vShade = aP.y / ${GATE.high.toFixed(1)}; }`;
 const frag = /* glsl */ `
 uniform float uIl; varying vec2 vUv; varying float vL, vIron, vShade;
 float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
@@ -22,6 +22,7 @@ void main(){ float row = floor(vUv.y * 9.), g = h1(row + 3.), w = sin(vUv.x * .0
   col *= mix(.78, 1.04, smoothstep(0., .5, vShade)) * (.82 + .18 * uIl);
   gl_FragColor = vec4(col, 1.); }`;
 
+const STOP = 1.62; // it opens no farther than this
 export class Gate {
   constructor(scene, S, order) {
     const P = [],
@@ -163,6 +164,15 @@ export class Gate {
     this.touched = true;
     return this.want;
   }
+  // somebody runs into it: it flies open, hits its stop, bounces back and comes to rest
+  fling() {
+    this.want = this.touched = true;
+    this.v = 17;
+  }
+  shut() {
+    this.want = false;
+    this.a.value = this.v = 0;
+  }
   update(dt, blocked) {
     this.wait = !this.want && blocked && this.a.value > 0.3;
     let to = this.want || this.wait ? 1.36 : 0;
@@ -175,6 +185,10 @@ export class Gate {
     for (let i = 0; i < n; i++) {
       this.v += ((to - this.a.value) * 15 - this.v * 4.6) * h;
       this.a.value += this.v * h;
+      if (this.a.value > STOP) {
+        this.a.value = STOP;
+        this.v *= -0.27;
+      }
       if (this.a.value < 0) {
         this.a.value = 0;
         this.v = Math.abs(this.v) > 0.25 ? -this.v * 0.3 : 0;

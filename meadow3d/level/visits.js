@@ -26,6 +26,14 @@ export class Visits {
         return true;
       }
     }
+    if (this.story.round) {
+      // nobody knows yet that there is more than this fence
+      const l = this.story.over ? null : this.sheepAt(x, y);
+      if (!l || !this.living.includes(l)) return false;
+      l.q.hop();
+      baa([x, y], l.s.seed, l.s.size);
+      return true;
+    }
     const deep = this.kraken.rise;
     if (this.kraken.tap(x, y)) {
       if (deep < 0.1) kraken([x, y]);
