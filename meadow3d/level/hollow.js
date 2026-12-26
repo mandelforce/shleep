@@ -666,7 +666,7 @@ export class Hollow {
     put(CW, CH, pic(T.cave0), CW / 2, CH / 2, 0);
     this.front = put(CW * 1.06, CH * 1.03, pic(T.cave1), CW / 2, CH / 2, 40);
     const g = GATE_IN;
-    this.fall = water(S, g.w * 0.96, g.h * 0.94, [g.x, g.y - g.h - 60, g.y - 6], [g.w * 0.62, g.w * 0.64], 0);
+    this.fall = water(S, g.w * 0.96, g.h * 0.94, [g.x, g.y - g.h - 60, g.y - 6], [g.w * 0.62, g.w * 0.64], 0, true);
     this.fall.position.set(g.x, -(g.y - g.h * 0.44), 0);
     this.fall.renderOrder = 1;
     sc.add(this.fall);

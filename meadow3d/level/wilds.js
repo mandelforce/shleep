@@ -10,6 +10,7 @@ import { NOISE_GLSL } from './shaders.js';
 import { bushy, lighthouse, footGrass } from './props.js';
 import { bigTree, TREES } from './bigtree.js';
 import { paintCrag, cragItems } from './crag.js';
+import { knoll } from './colony.js';
 import { FALLS, RUN_FALLS, HILL_LINE, hillWidth, hillStones, hillWater, hillMask, paintHill, FOOT, hillPath } from './cascade.js';
 import { clamp, lerp, smooth } from './util.js';
 export { clamp, lerp, smooth };
@@ -185,6 +186,27 @@ export function soften(c, fn, { blur, melt, size, ink }) {
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.drawImage(L, -pad, -pad);
+  c.restore();
+}
+// what fn paints inside the box [x0, y0, x1, y1], blurred as one: far cheaper than a blur on every fill
+export function softly(c, [x0, y0, x1, y1], blur, fn) {
+  const T = c.getTransform(),
+    k = T.a,
+    pad = Math.ceil(blur * k * 3),
+    // only the part that lies on this canvas
+    l = Math.max(-pad, Math.floor(x0 * k + T.e) - pad),
+    t = Math.max(-pad, Math.floor(y0 * k + T.f) - pad),
+    r = Math.min(c.canvas.width + pad, Math.ceil(x1 * k + T.e) + pad),
+    b = Math.min(c.canvas.height + pad, Math.ceil(y1 * k + T.f) + pad);
+  if (r <= l || b <= t) return;
+  const L = mk(r - l, b - t),
+    x = L.getContext('2d');
+  x.setTransform(k, 0, 0, k, T.e - l, T.f - t);
+  fn(x);
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.filter = `blur(${blur * k}px)`;
+  c.drawImage(L, l, t);
   c.restore();
 }
 export function onLayer(c, fn, after) {
@@ -1733,7 +1755,8 @@ export function paintWood(c, part, view, G) {
   const items = [];
   for (const t of TREES)
     if (seen(t.x, 620)) items.push([t.foot, () => bigTree(c, { ...t, haze: clamp((745 - t.foot) / 105, 0, 0.78), fog: '#2b7a96' }, mask)]);
-  for (const b of BOULDERS) if (b[1] > FOOT && seen(b[0], b[2])) items.push([b[1], () => boulder(c, b, mask)]);
+  for (const b of BOULDERS)
+    if (b[1] > FOOT && seen(b[0], b[2])) items.push([b[1], () => (b[0] > 7800 && !mask ? knoll(c, b) : boulder(c, b, mask))]);
   if (v1 > 4900 && v0 < 6900) items.push(...gladeItems(c, seen, floor, px));
   if (v1 > 8200) items.push(...cragItems(c, seen));
   if (!mask) {

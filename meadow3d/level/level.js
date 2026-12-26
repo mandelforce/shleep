@@ -104,6 +104,7 @@ export class Level {
         'stream',
         'bridges',
         'hut',
+        'hutsign',
         'fencea',
         'fenceb',
         'cloud0',
@@ -305,7 +306,7 @@ export class Level {
     }
     this.fall.update(dt, inView(8860, 170), inView(8652, 70), (f) => inView(f.x, f.foot * 3) && f.pool + 40 > v.y0 && f.lip < v.y0 + v.h);
     if (this.cave.state === 0 && v.x0 + v.w > 7700 && this.vh < 1500) this.cave.load(this.cavePx());
-    this.veil(v);
+    this.veil(v, dt);
     this.miller.shift(this.cx * (1 - PAR.mid));
     this.miller.update(t, dt, this.renderer, inView(MILL.x * PAR.mid + this.cx * (1 - PAR.mid), 160), [mx - MILL.x, 560 - my]);
     this.keeper.update(t, dt, this.renderer, inView(LIGHT.x, 160), [mx - LIGHT.x, LIGHT.y - 20 - my]);

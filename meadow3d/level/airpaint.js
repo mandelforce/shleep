@@ -1,11 +1,13 @@
 // Paints the world of clouds above the mountain and the Luftschloss in it (baking only: x:air0 ... x:air5). Places: airplan.js.
-import { mk, rnd, lerp, clamp, mix, vg, hg, poly, N1, curve, curl } from './wilds.js';
+import { mk, rnd, lerp, clamp, mix, vg, hg, poly, N1, curve, curl, soften } from './wilds.js';
 import { rockBody } from './peak.js';
+import { BELL } from './climbplan.js';
+import { paintHighMountain } from './highpaint.js';
 import { warm } from './night.js';
 import { cloud } from './sky.js';
 import { post, halo, line } from './yard.js';
 import { shelf } from './crag.js';
-import { CASTLE, WINDOWS, BELL2, FENCE2, PICS } from './airplan.js';
+import { CASTLE, WINDOWS, FENCE2, PICS, SUMMIT } from './airplan.js';
 const TAU = 6.2832;
 const P = [
   // the sea of clouds from back to front
@@ -266,10 +268,6 @@ function castle(c, lit) {
   });
   c.restore();
 }
-// small clouds to step on
-const steps = (c, L) => {
-  for (const [x, y, w, sd] of L) cloud(c, x, y, w, w * 0.34, sd, P[3], 1);
-};
 function fence(c, x, y, s) {
   const R = rnd(5),
     pt = (i) => [x + i * 120 * s, y + i * 26 * s],
@@ -312,72 +310,14 @@ function fence(c, x, y, s) {
     bar(a, b, 46 * s, 19 * s);
   });
 }
-// the tip of the sleepy hat: here the path from below comes out
+// the tip of the sleepy hat: the very same summit one has just climbed
 function tip(c) {
-  const k = c.getTransform().a;
-  {
-    const S = 6.4;
-    warm(() => {
-      c.save();
-      c.scale(S, S);
-      const L = [
-        [430, 5, 190],
-        [486, 46, 276],
-        [580, 104, 380],
-        [700, 160, 452],
-        [840, 212, 500],
-        [1060, 270, 530],
-      ];
-      rockBody(
-        c,
-        L.map(([y, r, x], i) => [y / S, r / S, x / S, i * 0.2]),
-        14,
-        [1.1, 0.8, 1.05, 0.78],
-        77,
-        0.4,
-      );
-      c.restore();
-    });
-    shelf(c, 330, 560, 742, 30, 5, k, false);
-    const w = curve(
-      [
-        [620, 1000],
-        [560, 930],
-        [440, 870],
-        [400, 820],
-        [450, 775],
-        [500, 742],
-      ],
-      9,
-    );
-    warm(() => {
-      for (const [col, lw, dy] of [
-        ['#142b63', 34, 10],
-        ['#23785a', 27, 5],
-        ['#c3d2ee', 17, 0],
-      ]) {
-        c.strokeStyle = col;
-        c.lineWidth = lw;
-        c.lineCap = c.lineJoin = 'round';
-        c.beginPath();
-        w.forEach((p, i) => (i ? c.lineTo(p[0], p[1] + dy) : c.moveTo(p[0], p[1] + dy)));
-        c.stroke();
-      }
-      for (let i = 1; i < w.length; i += 1.5) {
-        const p = w[Math.floor(i)];
-        line(c, '#7288bd', 2.4, [p[0] - 10, p[1] + 1], [p[0] + 10, p[1] + 1]);
-      }
-    });
-    post(c, 540, 744, 3.6);
-    warm(() => {
-      const x = 430,
-        y = 740,
-        s = 0.95;
-      for (const q of [-32, 32]) line(c, '#4a3546', 9 * s, [x + q * s, y], [x + q * s, y - 92 * s]);
-      line(c, '#7a5a62', 10 * s, [x - 46 * s, y - 90 * s], [x + 46 * s, y - 94 * s]);
-      halo(c, x, y - 58 * s, 100 * s, 0.5);
-    });
-  }
+  c.save();
+  c.translate(SUMMIT.x, SUMMIT.y);
+  c.scale(SUMMIT.k, SUMMIT.k);
+  c.translate(-BELL.x, -BELL.y);
+  paintHighMountain(c, [7000, 11000]);
+  c.restore();
 }
 const PAINT = {
   air0: (c) =>
@@ -413,12 +353,6 @@ const PAINT = {
     warm(() => {
       row(c, 2, 936, 62, 430, 90, 0.85);
     });
-    warm(() =>
-      steps(c, [
-        [640, 812, 200, 3],
-        [790, 858, 190, 6],
-      ]),
-    );
   },
   air4: (c) => fence(c, FENCE2.x, FENCE2.y, FENCE2.s),
   air5: (c) =>

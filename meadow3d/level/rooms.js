@@ -143,21 +143,28 @@ export class Room {
     const [w, h] = this.wh;
     return [this.cam.left + (px / this.W) * w, -this.cam.top + (py / this.H) * h];
   }
+  // leaving: from when to when it gets dark, and when the player is outside (seconds)
+  get gone() {
+    return [0.1, 0.65, 0.7];
+  }
   // false = the player is outside again
   tick(t, dt, asp, W, H, dpr) {
     this.t += dt;
     Object.assign(this, { W, H, asp });
     if (this.out >= 0) {
       this.out += dt;
-      if (this.out > 0.7) {
+      if (this.out > this.gone[2]) {
         this.on = false;
         this.onOut && this.onOut();
         return false;
       }
     }
     this.S.uTime.value = t;
-    this.shade.material.uniforms.uC.value.w = Math.max(1 - smooth(0.05, 0.8, this.t), this.out >= 0 ? smooth(0.1, 0.65, this.out) : 0);
-    this.zoom = lerp(0.84, 1, smooth(0, 1.6, this.t)) * (this.out >= 0 ? 1 - 0.14 * smooth(0, 0.7, this.out) : 1);
+    this.shade.material.uniforms.uC.value.w = Math.max(
+      1 - smooth(0.05, 0.8, this.t),
+      this.out >= 0 ? smooth(this.gone[0], this.gone[1], this.out) : 0,
+    );
+    this.zoom = lerp(0.84, 1, smooth(0, 1.6, this.t)) * (this.out >= 0 ? 1 - 0.14 * smooth(0, this.gone[2], this.out) : 1);
     if (this.v || this.vy) {
       this.cx += this.v * dt;
       this.cy += this.vy * dt;
@@ -925,7 +932,7 @@ export class Lighthouse extends Room {
       this.falls = P.falls.map(([x0, a, b, w0, w1]) => {
         const x = x0 - P.peakX,
           y = (a + b) / 2,
-          m = water(this.S, (w1 * 6) / K, (b - a) / K + 90, [x / K, a / K, b / K], [w0 / K, w1 / K], 0),
+          m = water(this.S, (w1 * 6) / K, (b - a) / K + 90, [x / K, a / K, b / K], [w0 / K, w1 / K], 0, true),
           q = m.material;
         q.uniforms.uAt = { value: new THREE.Vector2(x / K, -y / K) };
         q.uniforms.uView = { value: T.light6 };

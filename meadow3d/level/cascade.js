@@ -1,5 +1,6 @@
 // The hill behind the mossy stream: the water comes down it from pool to pool, over many small falls, and goes on through the
 // wood as the stream in front (wilds.js). Everything is in world units; the wood floor meets the hill's foot near y 612.
+import { knoll } from './colony.js';
 import { rnd, lerp, smooth, mix, rgba, vg, poly, N1, N2, curve, onLayer, fern, boulder } from './wilds.js';
 import { clamp } from './util.js';
 
@@ -528,7 +529,7 @@ export function paintHill(c, view, px) {
           .map((b) => [b[1], b])
           .filter(([y, b]) => {
             const n = b[0] > 7660 && RUN.some((p) => Math.abs(b[0] - p.x) < p.rx + 10 && Math.abs(y - p.y) < p.ry + 24);
-            if (!n) items.push([y, () => boulder(k, b)]);
+            if (!n) items.push([y, () => (b[0] > 7800 ? knoll : boulder)(k, b)]);
             return n;
           });
       for (let i = 0; i < 44; i++) {
@@ -566,7 +567,7 @@ export function paintHill(c, view, px) {
         k,
         (b) => {
           brook(b, px);
-          late.forEach(([, s]) => boulder(b, s));
+          late.forEach(([, s]) => (s[0] > 7800 ? knoll : boulder)(b, s));
           b.save();
           b.globalCompositeOperation = 'source-atop';
           b.fillStyle = 'rgba(104,188,206,.24)';

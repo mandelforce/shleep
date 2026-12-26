@@ -97,3 +97,37 @@ PANO.falls = [
   [2747, 316, 412, 9.5, 14],
   [2662, 335, 412, 2.2, 3.6],
 ]; // the last two end behind the treetops
+// The souvenir shop in the hut on the high mountain (shop.js paints it, shoproom.js runs it): one room as wide as the mill's floor.
+export const SHOP = {
+  door: { x: 150, y: 716, w: 168, h: 330 },
+  win: { x: 900, y: 296, r: 128 },
+  keeper: [900, 618],
+  counter: { x0: 622, x1: 1182, top: 592, front: 622, foot: 812 },
+  // the pegs for the hats, and which hat hangs there at first; one is empty, its hat sits on the shopkeeper's head
+  pegs: [
+    [372, 208, 'night'],
+    [464, 200, 'plum'],
+    [556, 208, 'moss'],
+    [372, 350, 'rose'],
+    [464, 342, null],
+    [556, 350, 'snow'],
+  ],
+  worn: 'ember',
+  // the lamps that hang from the beam [x, how far down, colour of the light: 0 ember, 1 moon, 2 moss, 3 rose]
+  lamps: [
+    [186, 180, 0],
+    [676, 186, 3],
+    [1122, 186, 1],
+    [1478, 170, 2],
+  ],
+  globe: [1112, 548, 37],
+  till: [716, 592],
+  board: { x: 1306, y: 306, w: 250, h: 196 },
+  rack: { x: 1216, y: 850, h: 300, w: 84 },
+  stove: { x: 1548, y: 742 },
+};
+export const LAMPCELL = { w: 150, h: 190, n: 4 }; // one lamp in the picture x:shop2; its chain is fixed at the middle of the upper edge
+export const CARDCELL = { w: 112, h: 230, n: 4 }; // one side of the postcard rack in x:shop3
+// the glass of its stove, the middle as seen from the stove's place on the hearth; and the kettle's spout
+export const FIRE = { dx: 0, dy: -146, w: 96, h: 78 };
+export const SPOUT = { dx: 85, dy: -298 };

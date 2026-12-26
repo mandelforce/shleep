@@ -3,30 +3,57 @@
 import * as THREE from 'three';
 import { glowFrag, NOISE_GLSL } from './shaders.js';
 import { Keeper } from './keeper.js';
-import { WALKED, BRIDGES, BRIDGE_BOX, POSTS, POST, HUT, BELL, RESTING, nearest, HUT_BOX, CHIMNEY } from './climbplan.js';
+import { ROUTE, STAIRS, BRIDGES, SAG, BRIDGE_BOX, POSTS, LAMP, HUT, BELL, RESTING, nearest, HUT_BOX, CHIMNEY, SIGN } from './climbplan.js';
+import { HATBOX, sleepyHat } from './hats.js';
+import { SHOP } from './homeplan.js';
 import { clamp, lerp, smooth } from './util.js';
 
-const LONG = 34; // seconds from the foot to the tip
-// how far along the way each of its points is
-const ALONG = [0];
-for (let i = 1; i < WALKED.length; i++)
-  ALONG.push(ALONG[i - 1] + Math.hypot(WALKED[i][0] - WALKED[i - 1][0], WALKED[i][1] - WALKED[i - 1][1]));
-const FAR = ALONG[ALONG.length - 1] - 78; // it stops just before the bell
+const PACE = 215, // how fast it walks, units a second
+  UP = 112; // and how fast it gets along on stairs
+const FAR = ROUTE[ROUTE.length - 1].s - 2; // it stops just before the bell
 const pointAt = (s) => {
-  let i = 1;
-  while (i < ALONG.length - 1 && ALONG[i] < s) i++;
-  const a = WALKED[i - 1],
-    b = WALKED[i],
-    t = clamp((s - ALONG[i - 1]) / (ALONG[i] - ALONG[i - 1]));
-  let x = lerp(a[0], b[0], t),
-    y = lerp(a[1], b[1], t);
+  let lo = 0,
+    hi = ROUTE.length - 1;
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    if (ROUTE[m].s <= s) lo = m;
+    else hi = m;
+  }
+  const a = ROUTE[lo],
+    b = ROUTE[hi],
+    t = clamp((s - a.s) / (b.s - a.s || 1));
+  let x = lerp(a.x, b.x, t),
+    y = lerp(a.y, b.y, t);
   for (const [x0, y0, x1, y1] of BRIDGES)
     if (x > x0 && x < x1 && y > Math.min(y0, y1) - 70 && y < Math.max(y0, y1) + 70) {
       const u = (x - x0) / (x1 - x0),
-        d = lerp(y0, y1, u) + 26 * Math.sin(Math.PI * u) - 6;
+        d = lerp(y0, y1, u) + SAG * Math.sin(Math.PI * u) - 6;
       y = lerp(y, d, smooth(0, 0.12, u) * smooth(1, 0.88, u));
     }
-  return [x, y, b[0] >= a[0] ? 1 : -1];
+  return [x, y, a.dir];
+};
+// where it lands on each flight of stairs: on every second step or so [x, y, s]
+const HOPS = STAIRS.map(({ at, dir }) => {
+  const n = at.length - 1,
+    m = Math.max(1, Math.round(n / 2));
+  return Array.from({ length: m + 1 }, (_, j) => {
+    const k = Math.round((j * n) / m),
+      p = at[k];
+    if (j === 0) return [p.x - 12 * dir, p.y, p.s - 14];
+    if (j === m) return [p.x + 8 * dir, p.y, p.s + 9];
+    return [(p.x + at[k - 1].x) / 2, p.y, (p.s + at[k - 1].s) / 2];
+  });
+});
+// on stairs the sheep hops: where it is, how high over the steps, and how far it is through this hop (0 .. 1). null elsewhere
+const hopAt = (s) => {
+  const F = HOPS.find((h) => s > h[0][2] && s < h[h.length - 1][2]);
+  if (!F) return null;
+  const i = F.findIndex((p) => p[2] >= s),
+    [a, b] = [F[i - 1], F[i]],
+    f = (s - a[2]) / (b[2] - a[2]),
+    u = clamp((f - 0.2) / 0.66), // it gathers itself, flies, lands
+    air = 4 * u * (1 - u);
+  return { x: lerp(a[0], b[0], u), y: lerp(a[1], b[1], u), lift: air * 17, f, u };
 };
 // smoke out of the hut's chimney: round puffs leave it one after the other, melt into each other, grow, lean with the wind and thin out
 const PLUME = [250, 360, 0.2]; // width, height, where in the width the chimney stands
@@ -97,47 +124,15 @@ export const bellPic = () =>
     q.quadraticCurveTo(50, 74, 48, 100);
     q.stroke();
   });
-// a night cap for whoever lives in the hut
+// the sleepy hat for whoever keeps the shop in the hut: the one it wears inside too
 const nightCap = () =>
-  canvas(256, 190, (q) => {
-    q.lineJoin = 'round';
-    q.strokeStyle = '#1c2c66';
-    q.lineWidth = 7;
-    const g = q.createLinearGradient(40, 0, 220, 60);
-    g.addColorStop(0, '#8db9f4');
-    g.addColorStop(1, '#3a66b8');
-    q.fillStyle = g;
-    q.beginPath();
-    q.moveTo(50, 146);
-    q.bezierCurveTo(56, 70, 120, 6, 226, 60);
-    q.bezierCurveTo(196, 66, 204, 110, 206, 146);
-    q.closePath();
-    q.fill();
-    q.stroke();
-    q.strokeStyle = 'rgba(236,245,255,.75)';
-    q.lineWidth = 9;
-    for (const [a, b, d, e] of [
-      [70, 116, 206, 112],
-      [94, 78, 202, 82],
-    ]) {
-      q.beginPath();
-      q.moveTo(a, b);
-      q.quadraticCurveTo((a + d) / 2, b + 22, d, e);
-      q.stroke();
-    }
-    q.fillStyle = '#f6f9ff';
-    q.strokeStyle = '#1c2c66';
-    q.lineWidth = 7;
-    q.beginPath();
-    q.roundRect(38, 136, 180, 36, 18);
-    q.fill();
-    q.stroke();
-    q.beginPath();
-    q.arc(230, 66, 21, 0, 7);
-    q.fill();
-    q.stroke();
+  canvas(HATBOX.w * 5, HATBOX.h * 5, (q) => {
+    q.setTransform(5, 0, 0, 5, -HATBOX.x * 5, -HATBOX.y * 5);
+    sleepyHat(q, SHOP.worn);
   });
 
+// at both ends of the ring its clouds are clear of the rock, so that nobody sees them change from behind to in front
+const RING = { x: 8775, y: -2362, rx: 300, ry: 36 };
 export class Climb {
   constructor(L) {
     this.L = L;
@@ -159,7 +154,7 @@ export class Climb {
     // lantern light
     POSTS.forEach(([x, y], i) => {
       for (const [w, h, X0, Y0, a] of [
-        [150, 150, x + (10 * POST) / 2.6, y - 14 * POST, 0.42],
+        [150, 150, x, y + LAMP.light * LAMP.s, 0.42],
         [230, 60, x + 4, y + 2, 0.2],
       ]) {
         const g = L.mesh(w, h, glowFrag, { uA: { value: a }, uC: V3(1, 0.7, 0.26) }, 40.2, { add: true });
@@ -194,13 +189,19 @@ export class Climb {
       [8500, -1690, 1.25, 41.2, 2],
       [9640, -2070, 0.9, 41.2, 3],
     ].map(([x, y, k, o, i]) => ({ m: L.cloudMesh(i, o), x, y, k, ph: x }));
+    // a ring of clouds round the summit, just below the bell: it turns slowly, behind the rock and in front of it
+    this.halo = Array.from({ length: 12 }, (_, i) => {
+      const m = L.cloudMesh(i % 4, 41.3);
+      m.material.uniforms.uA.value = 1;
+      return { m, a: (i / 12) * Math.PI * 2, k: 0.54 + 0.13 * Math.sin(i * 2.3), flip: i % 3 ? 1 : -1 };
+    });
     // who leads the way, and who rests beside it
     const px = Math.min(2, ((L.H * L.dpr) / 941) * 1.1),
       calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.calm = calm;
     this.l = L.sheep({
-      x: WALKED[0][0],
-      y: WALKED[0][1] + 6,
+      x: ROUTE[0].x,
+      y: ROUTE[0].y + 6,
       size: 118,
       seed: 41,
       face: 1,
@@ -211,8 +212,8 @@ export class Climb {
       calm: true,
       nap: false,
     });
-    for (const [i, [yy, size, face]] of RESTING.entries()) {
-      const [x, y] = nearest(yy);
+    for (const [i, [x0, y0, size, face]] of RESTING.entries()) {
+      const [x, y] = nearest(x0, y0);
       L.living.push(L.sheep({ x, y: y + 6, size, seed: 61 + i, face, look: [1, 8, 3, 1, 8][i], up: 1, leap: 0.2, px, calm }));
     }
     // the hut: someone is awake
@@ -221,6 +222,10 @@ export class Climb {
         [x, y, w, h] = HUT_BOX;
       this.hut = L.mesh(w, h, map, { map: { value: X.hut } }, 40.35);
       this.hut.position.set(x + w / 2, -(y + h / 2), 0);
+      // the shop's sign swings on its arm
+      this.sign = L.mesh(SIGN.w * s, SIGN.h * s, map, { map: { value: X.hutsign } }, 40.352);
+      this.sign.geometry.translate(0, (-SIGN.h * s) / 2, 0);
+      this.sign.position.set(HUT.x + SIGN.x * s, -(HUT.y + SIGN.y * s), 0);
       // smoke from the chimney, and the fire inside that flickers in the windows
       const [W, Hh, u0] = PLUME,
         sx = HUT.x + CHIMNEY.x * s,
@@ -233,6 +238,7 @@ export class Climb {
         [-2, -91, 56, 0.15],
         [-48, -35, 56, 0.26],
         [-17, 6, 110, 0.1],
+        [SIGN.x, SIGN.y + 25, 92, 0.24],
       ].map(([a, b, r, u]) => {
         const m = L.mesh(r * s, r * s * (b > 0 ? 0.4 : 1), glowFrag, { uA: { value: u }, uC: V3(1, 0.66, 0.24) }, 40.36, { add: true });
         m.position.set(HUT.x + a * s, -(HUT.y + b * s), 0);
@@ -246,8 +252,8 @@ export class Climb {
       size: 27,
       seed: 71,
       cap: nightCap,
-      capAt: [98, 73, 82],
-      hit: (a, b) => Math.abs(a - HUT.x) < 96 * s && b < HUT.y + 24 && b > HUT.y - 150 * s,
+      capAt: [HATBOX.w * 2.5, HATBOX.h * 2.5, 86 - HATBOX.my * 2.5],
+      hit: (a, b) => a > HUT.x - 156 * s && a < HUT.x + 96 * s && b < HUT.y + 24 && b > HUT.y - 150 * s,
     });
     this.s = 0;
     this.walking = false;
@@ -286,8 +292,7 @@ export class Climb {
       return true;
     }
     if (this.host.hit(x, y)) {
-      if (this.host.k < 0 && this.L.onLook && this.L.onLook('hut')) return true;
-      return this.host.tap(x, y);
+      return this.L.house('shop', this.host, x, y);
     }
     const [sx, sy] = this.at;
     if (Math.hypot((x - sx) / 60, (y - sy + 54) / 66) < 1) {
@@ -297,11 +302,11 @@ export class Climb {
     }
     let best = 1e9,
       at = 0;
-    WALKED.forEach((p, i) => {
-      const d = Math.hypot(p[0] - x, (p[1] - y) * 1.1);
+    ROUTE.forEach((p) => {
+      const d = Math.hypot(p.x - x, (p.y - y) * 1.1);
       if (d < best) {
         best = d;
-        at = ALONG[i];
+        at = p.s;
       }
     });
     if (best > 52) return false;
@@ -328,10 +333,9 @@ export class Climb {
       see = (x, y, r) => x + r > v.x0 && x - r < v.x0 + v.w && y + r > v.y0 && y - r < v.y0 + v.h,
       { q, m, s } = this.l;
     if (this.walking) {
-      this.s = Math.min(
-        FAR,
-        this.s + ((dt * (this.calm ? 3 : 1) * FAR) / LONG) * this.quick * smooth(-60, 160, Math.min(this.s, FAR - this.s) + 40),
-      );
+      this.onStairs = lerp(this.onStairs || 0, hopAt(this.s) ? 1 : 0, Math.min(1, dt * 9));
+      const pace = (this.calm ? 3 * PACE : lerp(PACE, UP, this.onStairs)) * smooth(-60, 160, Math.min(this.s, FAR - this.s) + 40);
+      this.s = Math.min(FAR, this.s + dt * pace * this.quick);
       if (this.s >= FAR - 0.5) {
         this.s = FAR;
         this.walking = false;
@@ -343,7 +347,10 @@ export class Climb {
       }
     } else if (this.s > 0 && !see(...this.at, 200) && v.y0 > -200) this.s = 0; // back at the foot when nobody looks
     {
-      const [x, y, dir] = this.at,
+      const hop = this.calm ? null : hopAt(this.s),
+        [x0, y0, dir] = this.at,
+        x = hop ? hop.x : x0,
+        y = hop ? hop.y : y0,
         on = see(x, y, 160),
         sc = lerp(1, 0.8, clamp((300 - y) / 2700));
       m.visible = on;
@@ -353,15 +360,17 @@ export class Climb {
         q.face = this.walking ? dir : this.where === 'top' ? -1 : 1;
         q.update(t, dt);
         if (this.walking) {
-          q.p.stride = 1;
-          q.p.step = step;
+          // in the air the legs are stretched out, on the ground it is just landing or about to jump
+          q.p.stride = hop ? 0.75 * Math.sin(Math.PI * hop.u) : 1;
+          q.p.step = hop ? Math.PI / 2 : step;
         }
         q.draw(L.renderer, [moon[0] - x, y - 50 - moon[1]]);
         q.p.stride = 0;
-        const lift = this.walking ? Math.abs(Math.sin(step / 2)) * 5 : 0;
-        m.scale.setScalar(sc);
-        m.position.set(x, -(y + 6 - lift - (q.h / 2 - q.foot) * sc) + q.up * sc, 0);
-        m.rotation.z = q.tilt;
+        const lift = hop ? hop.lift : this.walking ? Math.abs(Math.sin(step / 2)) * 5 : 0,
+          squash = hop ? 0.075 * (1 - smooth(0, 0.16, hop.f) * smooth(1, 0.88, hop.f)) - 0.045 * Math.sin(Math.PI * hop.u) : 0;
+        m.scale.set(sc * (1 + squash * 0.7), sc * (1 - squash), 1);
+        m.position.set(x, -(y + 6 - lift - (q.h / 2 - q.foot) * sc * (1 - squash)) + q.up * sc, 0);
+        m.rotation.z = q.tilt + (hop ? 0.09 * dir * Math.cos(Math.PI * hop.u) * smooth(0, 0.2, hop.u) * smooth(1, 0.8, hop.u) : 0);
       }
     }
     if (this.ding >= 0) {
@@ -381,10 +390,23 @@ export class Climb {
       p.m.position.set(x, -y, 0);
       p.m.scale.setScalar(p.k);
     }
+    for (const p of this.halo) {
+      const up = L.cloudK || 0, // it swells when the clouds come up (visits.js)
+        a = p.a + (this.calm ? 0 : t * 0.035),
+        front = Math.sin(a),
+        x = RING.x + Math.cos(a) * RING.rx * (1 + 0.25 * up),
+        y = RING.y + front * RING.ry - 50 * up + (this.calm ? 0 : 4 * Math.sin(t * 0.3 + p.a * 3)),
+        k = p.k * (1 + 0.14 * front) * (1 + 0.5 * up);
+      p.m.visible = see(x, y, 260);
+      p.m.position.set(x, -y, 0);
+      p.m.scale.set(k * p.flip, k, 1);
+      p.m.renderOrder = front > 0 ? 41.3 + front * 0.05 : 28.2 + front * 0.05;
+    }
     {
       const on = see(HUT.x, HUT.y - 200, 330),
         fl = 0.86 + 0.1 * Math.sin(t * 6.1) * Math.sin(t * 2.3) + 0.06 * Math.sin(t * 13.7);
-      this.hut.visible = this.smoke.visible = on;
+      this.hut.visible = this.sign.visible = this.smoke.visible = on;
+      this.sign.rotation.z = (Math.sin(t * 1.3) * 0.045 + Math.sin(t * 0.47) * 0.03) * this.slow;
       for (const m of this.fires) {
         m.visible = on;
         m.material.uniforms.uA.value = m.userData.u * fl;

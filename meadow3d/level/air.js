@@ -1,12 +1,14 @@
 // The world of clouds above the high mountain. The player comes out at the tip of the sleepy hat; sheep walk over the clouds, jump
 // the fence in front of the great moon and go on to the Luftschloss. Tap its gate: bedtime, one window after the other goes dark.
+import { POSTS, LAMP, ROUTE } from './climbplan.js';
+import { Curtain } from './curtain.js';
 import * as THREE from 'three';
 import { LivingSheep } from '../sheeplife.js';
 import { starVert, starFrag } from './shaders.js';
 import { clamp, lerp, smooth, picFrag, glowFrag, flatFrag, mat, prep } from './hollow.js';
 import { Room } from './rooms.js';
 import { bellPic } from './climb.js';
-import { AIR, MOON, CASTLE, WINDOWS, DOOR, BELL2, PICS } from './airplan.js';
+import { AIR, MOON, CASTLE, WINDOWS, DOOR, BELL2, PICS, SUMMIT } from './airplan.js';
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const skyFrag = /* glsl */ `uniform vec2 uM; uniform float uR, uDim; varying vec2 vUv; varying vec2 vW;
 void main(){ float y = (-vW.y + 140.) / 1240.; vec3 a = vec3(.02, .07, .24), b = vec3(.05, .24, .56), c = vec3(.25, .54, .84); vec3 q = y < .5 ? mix(a, b, y / .5) : mix(b, c, clamp((y - .5) / .4, 0., 1.)); q *= 1. - .28 * uDim;
@@ -15,13 +17,17 @@ void main(){ float y = (-vW.y + 140.) / 1240.; vec3 a = vec3(.02, .07, .24), b =
 const lightFrag = /* glsl */ `uniform sampler2D map; uniform vec3 uW[${WINDOWS.length}]; varying vec2 vUv; varying vec2 vW;
 void main(){ float best = 1e9, on = 0.; vec2 p = vec2(vW.x, -vW.y); for (int i = 0; i < ${WINDOWS.length}; i++) { vec2 q = p - uW[i].xy; float d = dot(q, q); if (i == ${WINDOWS.length - 1}) d *= .3; if (d < best) { best = d; on = uW[i].z; } } gl_FragColor = texture2D(map, vUv) * on; }`;
 const streakFrag = /* glsl */ `uniform float uA; varying vec2 vUv; void main(){ float a = vUv.x * vUv.x * smoothstep(.5, .0, abs(vUv.y - .5)) * uA; gl_FragColor = vec4(vec3(.9, .95, 1.) * a, a * .4); }`;
+// where the last flight of stairs is at x
+const stairAt = (x) => {
+  const p = ROUTE.filter((q) => q.y < -2260).reduce((m, q) => (Math.abs(q.x - x) < Math.abs(m.x - x) ? q : m));
+  return [p.x, p.y];
+};
 // the way over the clouds [x, y]; between the two places in LEAP the sheep is in the air
 const LANE = [
-    [470, 746],
-    [560, 762],
-    [640, 800],
-    [790, 846],
-    [930, 876],
+    // beside the bell, down the stairs, out onto the clouds
+    ...[[8748, -2417], ...[8772, 8814, 8856, 8876].map((x) => stairAt(x))].map((p) => SUMMIT.at(...p)),
+    [790, 880],
+    [930, 882],
     [1090, 884],
     [1590, 890],
     [1850, 886],
@@ -143,12 +149,13 @@ export class Air extends Room {
     strip('air3', 6);
     strip('air4', 20);
     strip('air5', 30);
-    this.lamp = this.glow(566, 700, 190, 190, [1, 0.72, 0.3], 0.5, 6.2);
+    const [lx, ly] = POSTS[POSTS.length - 1];
+    this.lamp = this.glow(...SUMMIT.at(lx, ly + LAMP.light * LAMP.s), 190, 190, [1, 0.72, 0.3], 0.5, 6.2);
     yield prep(this.r, this.scene, this.cam);
     {
       const b = BELL2,
-        w = 70 * b.s;
-      this.bell = this.put(w, (w * 170) / 160, this.pic(bellPic()), b.x, b.y - 90 * b.s, 6.3);
+        w = 66 * b.s;
+      this.bell = this.put(w, (w * 170) / 160, this.pic(bellPic()), b.x, b.y - 86 * b.s, 6.3);
       this.bell.geometry.translate(0, -w * 0.44, 0);
       this.shine = this.glow(b.x, b.y - 50 * b.s, 300, 300, [1, 0.82, 0.45], 0.28, 6.25);
       this.ding = -1;
@@ -190,6 +197,7 @@ export class Air extends Room {
     }
     this.q = { dispose: () => this.herd.forEach((h) => h.q.dispose()) };
     this.cover();
+    this.curtain = new Curtain(this.scene, X, 100);
     this.shade.material.uniforms.uC.value.set(0.56, 0.72, 0.94, 1);
     this.cx = 900;
     this.cy = 500;
@@ -216,6 +224,9 @@ export class Air extends Room {
     const [w] = this.size(this.asp || 1);
     this.cx = w / 2 + AIR.x0 + 60;
     this.cy = 1e4;
+  }
+  get gone() {
+    return CALM ? super.gone : [0.6, 1.3, 1.4];
   }
   size(asp) {
     const h = asp < 1 ? 1200 : 1080,
@@ -284,6 +295,8 @@ export class Air extends Room {
       rise = 260 * Math.pow(1 - smooth(0, 2.4, this.t), 2) * (CALM ? 0 : 1),
       y0 = this.cy - h / 2 + Math.min(rise, AIR.y1 - this.cy - h / 2 + 1e-6 > 0 ? AIR.y1 - this.cy - h / 2 : 0);
     this.look(this.cx - w / 2, y0, w, h);
+    // the clouds that carried the player up sink away; they come again when it goes back down
+    if (!CALM) this.curtain.update(this.out >= 0 ? smooth(0, 1.2, this.out) : 1 - smooth(0, 1.9, this.t), this.cx - w / 2, y0, w, h);
     const off = this.cx - AIR.mid;
     for (const [m, x, p] of this.slide) m.position.x = x + off * (1 - p);
     const mx = MOON.x + off * 0.72 + (asp < 1 ? 0 : 0),
@@ -328,7 +341,7 @@ export class Air extends Room {
         air = u > 0 && u < 1,
         base = laneY(x),
         step = o.s * 0.085,
-        lift = air ? 4 * u * (1 - u) * LEAP[2] : Math.abs(Math.sin(step)) * 6,
+        lift = air ? 4 * u * (1 - u) * LEAP[2] : x < LANE[4][0] ? Math.abs(Math.sin(step * 0.5)) * 15 : Math.abs(Math.sin(step)) * 6, // hops down the stairs
         y = (o.y = base - lift),
         k = lerp(1, 0.56, smooth(1640, END, x)),
         { q, m } = o,
@@ -361,7 +374,8 @@ export class Air extends Room {
       o.glow.material.uniforms.uA.value = 0.34 * a;
       o.puff.position.set(x + 4, -(base + 16 * k), 0);
       o.puff.scale.setScalar(k * (air ? 1 - 0.5 * Math.sin(Math.PI * u) : 1));
-      o.puff.material.uniforms.uA.value = 0.85 * a * (air ? 1 - Math.sin(Math.PI * u) : 1);
+      // no cloud under its feet while it is still on the stairs
+      o.puff.material.uniforms.uA.value = 0.85 * a * smooth(LANE[4][0] - 40, LANE[4][0] + 60, x) * (air ? 1 - Math.sin(Math.PI * u) : 1);
     });
     // windows
     {

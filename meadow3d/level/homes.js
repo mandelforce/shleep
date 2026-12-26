@@ -3049,3 +3049,5 @@ const yOf = (P, x) => {
   for (let i = 1; i < P.length; i++) if (x <= P[i][0]) return lerp(P[i - 1][1], P[i][1], (x - P[i - 1][0]) / (P[i][0] - P[i - 1][0] || 1));
   return P[P.length - 1][1];
 };
+// the tools the shop is painted with too (shop.js)
+export { soft, beam, stones, planks, boards, shadow, nightSky };
