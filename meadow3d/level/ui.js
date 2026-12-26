@@ -1,4 +1,4 @@
-// The page's side of sound, counting, sleep and gifts: the tap that lets the sound begin, the star that rises from a counted sheep, what is said when the
+// The page's side of sound, counting, sleep and gifts: the tap that lets the sound begin, what is said when the
 // player falls asleep and wakes up, and the bag with everything taken from the Naptime shop. The elements stand in level.html.
 import { wake } from './sound.js';
 import { giftCanvas } from './gifts.js';
@@ -35,18 +35,6 @@ export function counting(M) {
   const talk = (M.talk = new Talk(M)),
     story = M.story;
   let who = null;
-  // a little star rises from every sheep that was counted. No number, anywhere: the player counts in the mind
-  M.onCounted = (u, v) => {
-    const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    e.setAttribute('class', 'star');
-    e.setAttribute('viewBox', '0 0 24 24');
-    e.setAttribute('aria-hidden', 'true');
-    e.innerHTML = '<path d="M12 1c1 7.4 3.6 10 11 11-7.4 1-10 3.6-11 11-1-7.4-3.6-10-11-11 7.4-1 10-3.6 11-11z"/>';
-    e.style.left = Math.max(0.06, Math.min(0.94, u)) * 100 + '%';
-    e.style.top = Math.max(0.12, Math.min(0.9, v)) * 100 + '%';
-    document.body.append(e);
-    setTimeout(() => e.remove(), 2400);
-  };
   M.sleep.onSleep = () => {
     document.body.classList.add('asleep');
     if (story.round) return; // the script goes on (fence.ink)

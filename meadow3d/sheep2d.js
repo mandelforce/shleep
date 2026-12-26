@@ -196,8 +196,7 @@ export class Sheep2D {
       v = this.v,
       s = Math.sin(p.yaw),
       side = s < -0.35 ? 0 : s > 0.35 ? 2 : 1,
-      turn = [-0.3, 0, 0.45][side],
-      x = turn * TURN_STEP,
+      x = [-0.3, 0, 0.45][side] * TURN_STEP,
       lid = p.shut > 0.85 ? 2 : p.shut > 0.3 ? 1 : 0,
       B = this.begin(p);
     this.mirror = null;
@@ -206,8 +205,9 @@ export class Sheep2D {
         ph = i === 1 || i === 2 ? Math.PI : 0,
         wig = p.t * 24 + i * 1.9,
         a = Math.sin(p.step + ph) * 0.2 * p.stride + Math.sin(wig) * 0.42 * p.air,
-        y = Math.max(0, Math.cos(p.step + ph)) * 12 * p.stride - (16 + 5 * Math.cos(wig)) * p.air;
-      this.put(P.leg, spin(move(this.legs, h[0] - H[0][0], h[1] - H[0][1] + y), H[0], a), 1);
+        y = Math.max(0, Math.cos(p.step + ph)) * 12 * p.stride - (16 + 5 * Math.cos(wig)) * p.air,
+        [turn, dx, dy] = p.legs ? p.legs[i] : [0, 0, 0]; // a pose of its own (level/tricks.js)
+      this.put(P.leg, spin(move(this.legs, h[0] - H[0][0] + dx, h[1] - H[0][1] + y + dy), H[0], a + turn), 1);
     }
     const lift = scale(B, [0, BODY_Y], v.wide, v.tall);
     this.put(P.body, lift, 0);
