@@ -1,13 +1,13 @@
 // The souvenir shop in the hut on the high mountain, painted once while baking (x:shop0 the room, x:shop1 what stands close to the eye,
 // x:shop2 the hanging lamps, x:shop3 the postcards on their rack). Everything here carries the sleepy hat (hats.js). shoproom.js runs it.
-import { rnd, clamp, mix, rgba, vg, hg, poly, curve } from './wilds.js';
-import { warm } from './night.js';
-import { RW, RH, SHOP, LAMPCELL, CARDCELL } from './homeplan.js';
+import { rnd, clamp, mix, rgba, vg, hg, poly, curve } from '../wilds.js';
+import { warm } from '../night.js';
+import { RW, RH, SHOP, LAMPCELL, CARDCELL } from '../homeplan.js';
 import { soft, beam, stones, planks, boards, shadow, nightSky } from './homes.js';
 import { cloud } from './sky.js';
 import { capLamp, iron, sprout } from './caplamp.js';
-import { CLOTHS, sleepyHat, hatMark, twirl } from './hats.js';
-import { footGrass } from './props.js';
+import { CLOTHS, sleepyHat, hatMark, twirl } from '../hats.js';
+import { footGrass } from '../props.js';
 import { stove, masonry } from './stove.js';
 
 const TAU = Math.PI * 2,

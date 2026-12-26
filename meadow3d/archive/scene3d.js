@@ -10,7 +10,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { elementSprite, rng, mix } from './lib/engine.js';
 import { moonKit, MOON_PHASES } from './lib/kits.js';
 import { layout, SCENE_H, HORIZON } from './layout.js';
-import { Extras } from './fx.js';
+import { Extras } from '../fx.js';
 import { Pond } from './pond.js';
 
 export { MOON_PHASES };

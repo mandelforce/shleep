@@ -1,15 +1,15 @@
 // The insides of the two buildings where sheep work: the windmill's grinding floor and the lighthouse, from the keeper's room up
 // the stairs to the lamp. Painted once while baking (x:mill0 ... x:light2); rooms.js brings them to life. Units: y down.
 // Lamplit wood is allowed to be warm here: these rooms are where somebody is at home.
-import { mk, rnd, lerp, mix, rgba, vg, hg, poly, N1, curve, onLayer } from './wilds.js';
+import { mk, rnd, lerp, mix, rgba, vg, hg, poly, N1, curve, onLayer } from '../wilds.js';
 import { cloud, peak, FAR, NEAR } from './sky.js';
-import { windmill } from './props.js';
-import { warm, cool } from './night.js';
+import { windmill } from '../props.js';
+import { warm, cool } from '../night.js';
 import { paintLand } from './view.js';
 import { paintPeak } from './peak.js';
-import { RW, RH, MILLROOM, VIEW, WING, TX0, TX1, TY1, LAMP_H, FLIGHTS, TOWER, PANO, LAMP_W, PILLAR, BAYS } from './homeplan.js';
-import { clamp } from './util.js';
-export * from './homeplan.js';
+import { RW, RH, MILLROOM, VIEW, WING, TX0, TX1, TY1, LAMP_H, FLIGHTS, TOWER, PANO, LAMP_W, PILLAR, BAYS } from '../homeplan.js';
+import { clamp } from '../util.js';
+export * from '../homeplan.js';
 const TAU = 6.2832;
 const INK = '#1a1836';
 // ---- the tools both houses share

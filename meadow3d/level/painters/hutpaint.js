@@ -1,12 +1,12 @@
 // The hut half way up the high mountain (baking only: x:hut). Its own picture, so that the sheep can walk round behind it.
 // Everything in units of the hut: 0,0 = middle of its sill. Door and window are where climb.js expects them.
-import { mk, rnd, lerp, clamp, mix, vg, hg, poly, curve } from './wilds.js';
-import { HUT, HUT_BOX, CHIMNEY, SIGN } from './climbplan.js';
+import { mk, rnd, lerp, clamp, mix, vg, hg, poly, curve } from '../wilds.js';
+import { HUT, HUT_BOX, CHIMNEY, SIGN } from '../climbplan.js';
 import { iron, sprout } from './caplamp.js';
-import { sleepyHat, twirl } from './hats.js';
-import { warm } from './night.js';
-import { line, halo } from './yard.js';
-import { footGrass, bushy } from './props.js';
+import { sleepyHat, twirl } from '../hats.js';
+import { warm } from '../night.js';
+import { line, halo } from '../yard.js';
+import { footGrass, bushy } from '../props.js';
 const TAU = 6.2832,
   dot = (c, x, y, a, b = a, r = 0) => {
     c.beginPath();

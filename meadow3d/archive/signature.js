@@ -12,8 +12,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { NL, LIGHTS_GLSL, NOISE_GLSL, itemVert, mistFrag, plainVert, glowFrag, starVert, starFrag, flyVert, flyFrag, finishFrag } from './scene3d.js';
-import { Extras } from './fx.js';
-import { renderElement, docBounds, mix } from './treekit/engine.js';
+import { Extras } from '../fx.js';
+import { renderElement, docBounds, mix } from '../treekit/engine.js';
 // The big oak, softened for this scene: each clump gets one soft radial light (no hard inner ring), quieter rims and
 // shadows between clumps, and clumps toward the top left (the moon side) are lifted toward lime.
 function softenOak(doc) {
@@ -49,8 +49,8 @@ function dressFoot(c, box, k, seed) {
 }
 // the size and offset of an element's sprite at scale 1 (as elementSprite makes it), without painting it
 const spriteBox = (doc) => { const b = docBounds(doc, 0); return { ox: -Math.floor(b.x0) + 2, oy: -Math.floor(b.y0) + 2, canvas: { width: Math.ceil(b.x1 - b.x0) + 5, height: Math.ceil(b.y1 - b.y0) + 5 } }; };
-import { roundTree, flatTopTree, tallMeadowGrass, meadowTuft, leafPlant, sheep as kitSheep, moon as kitMoon, village as kitVillage, daisy as kitDaisy } from './treekit/elements.js';
-import { LivingSheep, loadSheep } from './sheeplife.js';
+import { roundTree, flatTopTree, tallMeadowGrass, meadowTuft, leafPlant, sheep as kitSheep, moon as kitMoon, village as kitVillage, daisy as kitDaisy } from '../treekit/elements.js';
+import { LivingSheep, loadSheep } from '../sheeplife.js';
 // APPROVED VERSIONS (see project memory meadow3d.md): sheep, moon, village and daisies come from the drawing kit
 // (treekit/ = snapshot of drawkit/), NOT from the old night-meadow scene code in signature/scene.js, which predates
 // Christian's later fixes (e.g. sheep legs must be short stubs behind the wool, never reaching the head).
@@ -416,8 +416,8 @@ export class Signature3D {
     }
     this.bakedImgs = {};
     if (new URLSearchParams(location.search).get('livetrees') !== '1') {
-      const names = await fetch('./treekit/baked/index.json').then((r) => r.json()).catch(() => []);
-      await Promise.all(names.map((n) => new Promise((res) => { const im = new Image(); im.onload = () => { this.bakedImgs[n] = im; res(); }; im.onerror = res; im.src = './treekit/baked/' + n + '.webp'; })));
+      const names = await fetch('../treekit/baked/index.json').then((r) => r.json()).catch(() => []);
+      await Promise.all(names.map((n) => new Promise((res) => { const im = new Image(); im.onload = () => { this.bakedImgs[n] = im; res(); }; im.onerror = res; im.src = '../treekit/baked/' + n + '.webp'; })));
     }
     const crowns = BG.canopies;
     const bgC = this.baked('background', 0, 0, DW, DH, (c) => { BG.canopies = null; M.drawTracedBackground(c); BG.canopies = crowns; mendHill(c); mendPeek(c); }, 2);
@@ -432,7 +432,7 @@ export class Signature3D {
     }
     // the trees: drawing-kit trees (refined oak, round tree, side tree) fitted to the width of the painting's crowns,
     // each on its own plane. Placement is in design units; box = the tree's full rect.
-    const oak = await fetch('./treekit/elements/oak.json').then((r) => r.json());
+    const oak = await fetch('../treekit/elements/oak.json').then((r) => r.json());
     const fit = (doc, name, baseY) => {
       const cb = this.bbox(crowns[name].base[1]), sp = spriteBox(doc), an = doc.anchor || [doc.w / 2, doc.h];
       const size = (cb[2] - cb[0]) * 1.04 / sp.canvas.width, cx = (cb[0] + cb[2]) / 2 - ((sp.canvas.width / 2 - sp.ox) - an[0]) * size;

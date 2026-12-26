@@ -1,9 +1,9 @@
 // The high mountain as it is seen from the lighthouse (baking only): the level's mountain with its grassy ledges, its falls from ledge
 // to ledge and the cave behind the water, drawn as one bold shape. A few great planes, pale toward the moon, deep blue away from it;
 // its ridges wind upward like a ram's horn and the tip leans to the moon. Built as a small solid body, so that the light is true.
-import { rnd, lerp, mix, vg, poly, N1, curve } from './wilds.js';
-import { PANO } from './homeplan.js';
-import { clamp } from './util.js';
+import { rnd, lerp, mix, vg, poly, N1, curve } from '../wilds.js';
+import { PANO } from '../homeplan.js';
+import { clamp } from '../util.js';
 const TAU = 6.2832;
 const RAMP = ['#10265c', '#1a3879', '#2b549d', '#4674bd', '#6a99d9', '#93bdee', '#c4dffa'];
 const tone = (t) => {

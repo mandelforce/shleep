@@ -1,5 +1,5 @@
 // Bakes every static sprite the signature scene lists in M.bakeable (trees lit left and right, plants, sheep, moon,
-// village, daisies) to treekit/baked/<name>.webp at 2.5x design scale, plus index.json. Run with the meadow3d folder served on :8173:  node tools/bake-trees.mjs
+// village, daisies) to treekit/baked/<name>.webp at 2.5x design scale, plus index.json. Run with the meadow3d folder served on :8173:  node archive/bake-trees.mjs
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { writeFileSync } from 'fs';
 const b = await chromium.launch({
@@ -7,7 +7,7 @@ const b = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
-await p.goto('http://localhost:8173/' + (process.argv[2] || 'wide.html') + '?ui=0&livetrees=1'); // wide.html also builds the whole painting
+await p.goto('http://localhost:8173/archive/' + (process.argv[2] || 'wide.html') + '?ui=0&livetrees=1'); // wide.html also builds the whole painting
 await p.waitForFunction('window.perf && window.perf.build > 0', null, { timeout: 120000 });
 const out = await p.evaluate(async () => {
   const K = 2.5,

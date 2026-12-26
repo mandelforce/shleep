@@ -1,18 +1,18 @@
 // The whole mountain, a night cap whose tip droops toward the moon, more than three screens high, with the way up (baking only: layer
 // "peak"). It stands behind the wood and the hill of the main layer and carries the ground on to the right end of the level.
-import { mk, rnd, lerp, clamp, smooth, mix, vg, hg, poly, N1, curve, fern, soften } from './wilds.js';
-import { vine, cragItems } from './crag.js';
+import { mk, rnd, lerp, clamp, smooth, mix, vg, hg, poly, N1, curve, fern, soften } from '../wilds.js';
+import { vine, cragItems } from '../crag.js';
 import { rockBody } from './peak.js';
 import { ledge, struts, offRock } from './ledge.js';
 import { shelf } from './shelf.js';
-import { colony, crevice, fringe, knoll, outcrop } from './colony.js';
+import { colony, crevice, fringe, knoll, outcrop } from '../colony.js';
 import { capLamp } from './caplamp.js';
-import { warm } from './night.js';
-import { clumps } from './wilds.js';
-import { halo, line, drift } from './yard.js';
-import { cleft, rim } from './cleft.js';
-import { bigTree } from './bigtree.js';
-import { footGrass, bushy } from './props.js';
+import { warm } from '../night.js';
+import { clumps } from '../wilds.js';
+import { halo, line, drift } from '../yard.js';
+import { cleft, rim } from '../cleft.js';
+import { bigTree } from '../bigtree.js';
+import { footGrass, bushy } from '../props.js';
 import {
   FL,
   WALKED as P0,
@@ -28,7 +28,7 @@ import {
   RESTING,
   nearest,
   beside,
-} from './climbplan.js';
+} from '../climbplan.js';
 const TAU = 6.2832,
   U = 6.4;
 const RINGS = [

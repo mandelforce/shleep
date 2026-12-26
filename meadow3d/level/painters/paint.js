@@ -32,18 +32,18 @@ import {
   canopy,
   CX,
   LIGHT,
-} from './wilds.js';
+} from '../wilds.js';
 import { paintHigh, paintLow, paintMountains } from './sky.js';
-import { bushy, windmill, footGrass } from './props.js';
-import { glade } from './clearing.js';
+import { bushy, windmill, footGrass } from '../props.js';
+import { glade } from '../clearing.js';
 import { paintHighMountain } from './highpaint.js';
-import { night, lamplit } from './night.js';
-import { bigTree, GREAT } from './bigtree.js';
-import { renderElement } from '../treekit/engine.js';
-import { village as kitVillage, daisy as kitDaisy } from '../treekit/elements.js';
-import { millYard, millTrim } from './yard.js';
-import { PAR, CREST, FOLD, PATHS, FENCE, POND, fenceX, fenceH, fencePosts, pondEdge, MILL, VILLAGE_AT, midLine } from './plan.js';
-import { clamp } from './util.js';
+import { night, lamplit } from '../night.js';
+import { bigTree, GREAT } from '../bigtree.js';
+import { renderElement } from '../../treekit/engine.js';
+import { village as kitVillage, daisy as kitDaisy } from '../../treekit/elements.js';
+import { millYard, millTrim } from '../yard.js';
+import { PAR, CREST, FOLD, PATHS, FENCE, POND, fenceX, fenceH, fencePosts, pondEdge, MILL, VILLAGE_AT, midLine } from '../plan.js';
+import { clamp } from '../util.js';
 
 export const L0 = -5016,
   R1 = 9196;

@@ -1,7 +1,7 @@
 // The meadow's trees with real foliage (bake page only): the approved kit trees, their round crowns grown over with painted
 // leaves. Every leaf takes its colour from the crown beneath it, so shape, light and shade stay the kit's.
-import { duskPixels } from './night.js';
-import { mk, rnd } from './wilds.js';
+import { duskPixels } from '../night.js';
+import { mk, rnd } from '../wilds.js';
 export const PAD = 16; // extra room around the kit picture, in its units
 export const KITS = {
   big: { box: [565.9, 70.775, 637.2, 548.98], foot: [889.3, 586, 112], leaf: 9.5 },
@@ -12,7 +12,7 @@ export async function leafTree(file) {
   const name = file.replace('-r', ''),
     K = KITS[name],
     im = new Image();
-  im.src = '../treekit/baked/' + file + '.webp';
+  im.src = '../../treekit/baked/' + file + '.webp';
   await im.decode();
   const k = im.width / K.box[2],
     w = im.width,

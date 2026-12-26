@@ -10,11 +10,11 @@
 // elements; the screens next to the painting melt into its edge. The view scrolls; the moon stays put on screen.
 import * as THREE from 'three';
 import { Signature3D, DW, DH, LOOKS, mk, texOf, premult, depthAt } from './signature.js';
-import { renderElement } from './treekit/engine.js';
-import { village as kitVillage, daisy as kitDaisy } from './treekit/elements.js';
+import { renderElement } from '../treekit/engine.js';
+import { village as kitVillage, daisy as kitDaisy } from '../treekit/elements.js';
 import { elementSprite } from './lib/engine.js';
 import { cloudKit } from './lib/kits.js';
-import { LivingSheep } from './sheeplife.js';
+import { LivingSheep } from '../sheeplife.js';
 import { Pond } from './pond.js';
 import { plainVert, glowFrag } from './scene3d.js';
 import { paintCoast, paintWood, trunk, canopy, seaMask, streamMask, seaFrag, streamFrag, beamFrag, lampFrag, COAST_CREST, WOOD_FLOOR, WOOD0, LIGHT, SEA, CX } from './wilds.js';

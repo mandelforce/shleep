@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Signature meadow in three.js</title>
-<meta name="claude:search" content="The signature storybook night meadow, traced from the original painting, brought to life in three.js (WebGL): three sheep that look around, blink, doze and breathe (tap one and it hops with wiggling legs), trees swaying in a breeze, a draggable moon, twinkling stars, glowing lantern plants and village windows, fireflies, drifting mist, an owl, seeds and shooting stars, with a greeting dialog. Toggle depth haze, palette, focal glow, paper grain, dew, Milky Way and the dialog.">
+<title>Wide meadow in three.js</title>
+<meta name="claude:search" content="The signature storybook night meadow as the middle of a world seven screens wide, in three.js (WebGL): to the left a moonlit pond with a shy koi, a hedge that sheep jump over and are counted (the start screen) and a coast of tall chalk cliffs with surf, a beach and a lighthouse; to the right a second hamlet, a bluebell wood with a winding path and a stream running over mossy rocks between tall trees. Sheep that look around, blink, doze and hop, swaying trees, a moon that arcs across the sky and lights the scene, drifting clouds, stars, glowing lantern plants, fireflies, mist, an owl, seeds and shooting stars.">
 <style>
   html,body{margin:0;height:100%;background:#040b22;color:#e6ecff;font:15px/1.3 -apple-system,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
   #c{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none;display:block}
@@ -38,14 +38,27 @@
   #err{display:none;position:fixed;inset:0;align-items:center;justify-content:center;text-align:center;padding:24px;background:#040b22}
   #perf{position:fixed;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));z-index:5;display:none;background:rgba(4,11,34,.78);border:1px solid rgba(160,190,255,.25);border-radius:10px;padding:7px 10px;font:12px/1.45 ui-monospace,Menlo,monospace;color:#e6ecff;pointer-events:none;white-space:pre}
   #perf.on{display:block} #perf b{font-size:20px;font-weight:600}
+  .edge{position:fixed;top:50%;transform:translateY(-50%);width:42px;height:64px;border-radius:14px;border:1px solid rgba(160,190,255,.22);background:rgba(8,20,52,.4);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#e6ecff;font-size:26px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;transition:opacity .3s}
+  #goL{left:calc(8px + env(safe-area-inset-left))} #goR{right:calc(8px + env(safe-area-inset-right))}
+  .edge.off{opacity:0;pointer-events:none} body.full .edge{opacity:.15}
+  #where{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:7px;pointer-events:none}
+  #where i{width:7px;height:7px;border-radius:50%;background:rgba(230,236,255,.3);transition:background .3s}#where i.on{background:#fde14a}
+  body.full #where{display:none}
+  #count{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));pointer-events:none;padding:6px 14px 7px;border-radius:22px;background:rgba(8,26,58,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:600 30px/1 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;color:#fff6dc;text-shadow:0 0 12px rgba(255,236,170,.6);opacity:0;transition:opacity .6s;transform-origin:30% 50%}
+  #count small{font-size:13px;font-weight:500;opacity:.75;margin-left:6px;letter-spacing:.02em;text-shadow:none}
+  #count.on{opacity:.95}
 </style>
 <script src="signature/scene.js"></script>
 <script src="signature/background.js"></script>
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js", "three/addons/": "../vendor/addons/" } }</script>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="hint" id="hint"><b>The signature meadow</b><br>Drag the moon · tap a sheep</div>
+<div class="hint" id="hint"><b>The wide meadow</b><br>Swipe to wander · drag the moon · tap a sheep</div>
+<button class="edge" id="goL" aria-label="Look left">‹</button><button class="edge" id="goR" aria-label="Look right">›</button>
+<div id="count" aria-live="polite"></div>
+<div id="where" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <button id="fs" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <button id="tog" aria-label="Show or hide controls" aria-expanded="true" title="Controls (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
 <div class="hud" id="hud">
@@ -67,11 +80,11 @@
 <div id="load"><div>Painting the meadow…</div><div id="bar"><i></i></div></div>
 <div id="err">This needs WebGL, which this browser has turned off.</div>
 <script type="module">
-import { Signature3D } from './signature.js';
+import { WideMeadow } from './wide.js';
 {
 const c = document.getElementById('c'), load = document.getElementById('load'), bar = document.querySelector('#bar i');
 let M;
-try { M = window.M = new Signature3D(c); } catch (e) { document.getElementById('err').style.display = 'flex'; load.remove(); throw e; }
+try { M = window.M = new WideMeadow(c); } catch (e) { document.getElementById('err').style.display = 'flex'; load.remove(); throw e; }
 const q = new URLSearchParams(location.search);
 if (q.has('moon')) { const [mx, my] = q.get('moon').split(',').map(Number); M.moon = { x: mx, y: my }; }   // e.g. ?moon=1400,120
 if (q.has('phase')) M.phase = +q.get('phase'); if (q.has('seed')) M.seed = +q.get('seed');
@@ -122,25 +135,57 @@ addEventListener('keydown', (e) => { if ((e.key === 'f' || e.key === 'F') && !e.
 const onFsChange = () => { if (!realFull() && document.body.classList.contains('full') && wasReal) setFullUI(false); wasReal = !!realFull(); };
 let wasReal = false; document.addEventListener('fullscreenchange', onFsChange); document.addEventListener('webkitfullscreenchange', onFsChange);
 
-// pointer: drag the moon, or just look around (parallax)
-let drag = null;
-const clampMoon = () => { M.moon.x = Math.max(40, Math.min(M.W - 40, M.moon.x)); M.moon.y = Math.max(110, Math.min(560, M.moon.y)); };
+// pointer: drag the moon, swipe the meadow sideways (it glides on), tap a sheep to make it hop
+let drag = null, glide = 0, glideTo = null;
+const pxToDesign = () => M.view.w / c.getBoundingClientRect().width;
+const clampScroll = () => { M.scroll = Math.max(M.scrollMin, Math.min(M.scrollMax, M.scroll)); };
+const clampMoon = () => { const v = M.view0; M.moon.x = Math.max(v.x0 + 40, Math.min(v.x0 + v.w - 40, M.moon.x)); M.moon.y = Math.max(110, Math.min(560, M.moon.y)); };
 c.addEventListener('pointerdown', (e) => {
-  if (!M.scene) return; const [x, y] = M.toScene(e);
-  if (Math.hypot(x - M.moon.x, y - M.moon.y) >= 110 && M.tapSheep(x, y)) { document.getElementById('hint').classList.add('quiet'); return; }
-  if (Math.hypot(x - M.moon.x, y - M.moon.y) < 110 || y < 520) {
-    M.arc.held = true; c.setPointerCapture(e.pointerId); drag = Math.hypot(x - M.moon.x, y - M.moon.y) < 110 ? [M.moon.x - x, M.moon.y - y] : [0, 0];
-    if (!drag[0] && !drag[1]) { M.moon.x = x; M.moon.y = y; clampMoon(); }
-  }
+  if (!M.scene) return; const [x, y] = M.toScene(e); c.setPointerCapture(e.pointerId); glideTo = null; glide = 0;
+  const onMoon = Math.hypot(x - M.mw.x, y - M.mw.y) < 110;
+  drag = onMoon ? { moon: [M.moon.x - x + M.scroll, M.moon.y - y] } : { x0: e.clientX, y0: e.clientY, s0: M.scroll, moved: false, last: e.clientX, lt: performance.now(), v: 0, wx: x, wy: y };
+  if (onMoon) M.arc.held = true;
   document.getElementById('hint').classList.add('quiet');
 });
 c.addEventListener('pointermove', (e) => {
-  if (!M.scene) return; const [x, y] = M.toScene(e);
-  if (drag) { M.moon.x = x + drag[0]; M.moon.y = y + drag[1]; clampMoon(); return; }
-  if (e.pointerType === 'mouse') M.pointerT = (x / M.W - 0.5) * 2;
+  if (!M.scene) return;
+  if (drag && drag.moon) { const [x, y] = M.toScene(e); M.moon.x = x + drag.moon[0] - M.scroll; M.moon.y = y + drag.moon[1]; clampMoon(); return; }
+  if (drag) {
+    if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) > 8) drag.moved = true;
+    if (drag.moved) { const now = performance.now(), k = pxToDesign(); M.scroll = drag.s0 - (e.clientX - drag.x0) * k; clampScroll();
+      const dtm = Math.max(1, now - drag.lt); drag.v = drag.v * 0.6 + (-(e.clientX - drag.last) * k / dtm * 1000) * 0.4; drag.last = e.clientX; drag.lt = now; }
+    return;
+  }
+  if (e.pointerType === 'mouse') { const [x] = M.toScene(e); M.pointerT = ((x - M.view.x0) / M.view.w - 0.5) * 2; }
 });
 c.addEventListener('pointerleave', () => { M.pointerT = null; });
-const up = () => { if (drag) { M.arc.held = false; M.arcFrom(M.moon.x); } drag = null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+const up = () => {
+  if (drag && drag.moon) { M.arc.held = false; M.arcFrom(M.moon.x); }
+  else if (drag && !drag.moved) M.tapSheep(drag.wx, drag.wy);
+  else if (drag) glide = performance.now() - drag.lt < 120 ? drag.v : 0;
+  drag = null;
+};
+c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+c.addEventListener('wheel', (e) => { if (!M.scene) return; e.preventDefault(); glideTo = null; glide = 0; M.scroll += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * pxToDesign(); clampScroll(); }, { passive: false });
+const go = (dir) => { glide = 0; glideTo = Math.max(M.scrollMin, Math.min(M.scrollMax, (glideTo ?? M.scroll) + dir * M.view.w * 0.8)); document.getElementById('hint').classList.add('quiet'); };
+document.getElementById('goL').onclick = () => go(-1); document.getElementById('goR').onclick = () => go(1);
+addEventListener('keydown', (e) => { if (e.target.closest('input')) return; if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); });
+// glide and keep the edge buttons and screen dots up to date (called every frame)
+const countEl = document.getElementById('count'); let shownCount = 0;
+const dots = [...document.querySelectorAll('#where i')], goL = document.getElementById('goL'), goR = document.getElementById('goR');
+function steer(dt) {
+  if (!drag) {
+    if (glideTo != null) { M.scroll += (glideTo - M.scroll) * Math.min(1, dt * 4.5); if (Math.abs(glideTo - M.scroll) < 0.5) { M.scroll = glideTo; glideTo = null; } }
+    else if (glide) { M.scroll += glide * dt; glide *= Math.exp(-dt * 3.2); if (Math.abs(glide) < 4) glide = 0; }
+    clampScroll();
+  }
+  goL.classList.toggle('off', M.scroll <= M.scrollMin + 1); goR.classList.toggle('off', M.scroll >= M.scrollMax - 1);
+  // the hedge's sheep count, shown while the hedge is on screen; it pops when a sheep clears the hedge
+  const hx = -1.5 * M.W, near = Math.abs(M.view.x0 + M.view.w / 2 - hx) < M.view.w * 0.6;
+  countEl.classList.toggle('on', near && M.count > 0);
+  if (M.count !== shownCount) { shownCount = M.count; countEl.innerHTML = M.count ? M.count + '<small>' + (M.count === 1 ? 'sheep' : 'sheep') + ' counted</small>' : ''; countEl.animate([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' }); }
+  const mid = M.view.x0 + M.view.w / 2, scr = Math.max(0, Math.min(dots.length - 1, Math.floor((mid - M.WX0) / M.W))); dots.forEach((d, i) => d.classList.toggle('on', i === scr));
+}
 
 // moon arc on/off (?arc=0 starts with it off, ?arcp=0..1 sets where on the arc it starts, ?arcs=seconds per crossing)
 const arcBtn = document.getElementById('arcb');
@@ -148,6 +193,8 @@ if (q.get('arc') === '0') M.arc.on = false;
 if (q.has('arcp')) M.arc.p = +q.get('arcp');
 if (q.has('arcs')) M.arc.period = +q.get('arcs');
 if (q.has('moon') || q.has('mx')) M.arc.on = false;
+// starts on the hedge (the app's start screen); ?view=bay|hedge|pond|meadow|village|forest|deep or -3..3 picks another screen; ?scroll=<design units> for tests
+const startView = q.get('view'), startScroll = q.has('scroll') ? +q.get('scroll') : null;
 arcBtn.classList.toggle('on', M.arc.on);
 arcBtn.onclick = () => { M.arc.on = !M.arc.on; arcBtn.classList.toggle('on', M.arc.on); if (M.arc.on) M.arcFrom(M.moon.x); };
 
@@ -161,6 +208,8 @@ async function rebuild() {
   await M.build((p) => { bar.style.width = Math.round(p * 100) + '%'; });
   perf.build = (performance.now() - t0) / 1000;
   M.dialog = M.fx.dialog !== false; M.applySettings();
+  if (startScroll != null) M.scroll = startScroll; else { const names = { bay: -3, hedge: -2, pond: -1, left: -1, meadow: 0, middle: 0, village: 1, right: 1, forest: 2, deep: 3 }; const v = startView == null ? -2 : (startView in names ? names[startView] : +startView || 0); M.scroll = v * M.W + (v ? M.W / 2 - (M.view0.x0 + M.view0.w / 2) : 0); }   // a side screen is centred (on a phone too)
+  clampScroll();
   load.style.opacity = 0; setTimeout(() => { load.style.display = 'none'; }, 400);
   building = false;
 }
@@ -189,7 +238,7 @@ let t = 0, last = performance.now();
 const still = q.has('still') ? +q.get('still') : null;
 function loop(now) {
   const ms = now - last, dt = Math.min(0.1, ms / 1000) * slow; last = now; t += dt;
-  if (M.scene && !building) { M.renderer.info.autoReset = false; M.renderer.info.reset(); M.frame(t, dt); perfTick(ms); }
+  if (M.scene && !building) { M.renderer.info.autoReset = false; M.renderer.info.reset(); steer(dt); M.frame(t, dt); perfTick(ms); }
   requestAnimationFrame(loop);
 }
 await rebuild();

@@ -2,11 +2,11 @@
 // tower's top. x = along the level, d = how far behind the walking path (minus: in front of it), h = height. Each fold of the level
 // is a ridge here: the slope below the tower, the fence hill, the pond's hollow, the oak hill, the village dip, the last knoll before
 // the wood, and behind them the three ranges mid, hillsa, hillsb. Nearer ground hides what lies behind it, as it does outside.
-import { mk, rnd, lerp, mix, vg, hg, poly, N1, N2, curve, yAt } from './wilds.js';
-import { CREST, FOLD, POND, PATHS, FENCE, pondEdge, midLine, PAR } from './plan.js';
-import { windmill } from './props.js';
-import { PANO, EYE } from './homeplan.js';
-import { clamp, smooth } from './util.js';
+import { mk, rnd, lerp, mix, vg, hg, poly, N1, N2, curve, yAt } from '../wilds.js';
+import { CREST, FOLD, POND, PATHS, FENCE, pondEdge, midLine, PAR } from '../plan.js';
+import { windmill } from '../props.js';
+import { PANO, EYE } from '../homeplan.js';
+import { clamp, smooth } from '../util.js';
 const TAU = 6.2832;
 const table = (f, a, b, s) => {
   const T = new Float32Array(Math.ceil((b - a) / s) + 2);
