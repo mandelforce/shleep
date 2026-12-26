@@ -25,7 +25,7 @@ Tap each sheep as it jumps (or press the space bar) to count it. Every one plays
 
 On the high mountain is a shop, Naptime. Tap a hat or the folded scarves, take what the shopkeeper tries on, and give it to a sheep outside. It wears it from then on, also tomorrow (kept in your browser).
 
-All sound is made in the code. It begins with the first tap; in the meadow, the button in the top right corner turns it off.
+All sound is made in the code. It begins with the first tap.
 
 ## What is where
 

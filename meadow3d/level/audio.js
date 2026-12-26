@@ -1,27 +1,23 @@
 // The one place that makes sound: the level (sound.js) and the deep wood (deep/sound.js) both play through it.
 // No sound files anywhere. A page may only make sound after a tap, so everything waits for wake().
-import { keep, save } from './keep.js';
 
 let A = null,
   master,
   hush, // follows the player into sleep (see quiet)
   echo;
-const VOLUME = 0.8,
-  followers = [];
-export const muted = () => !!keep.mute;
+const VOLUME = 0.8;
 export const ctx = () => A;
 // call it from a tap or a key. given: an OfflineAudioContext, to look at the sound without hearing it
 export function wake(given) {
   if (A) {
-    if (A.state === 'suspended' && !muted() && !document.hidden && !A.startRendering) A.resume();
+    if (A.state === 'suspended' && !document.hidden && !A.startRendering) A.resume();
     return A;
   }
-  if (muted() && !given) return null;
   const C = window.AudioContext || window.webkitAudioContext;
   if (!given && !C) return null;
   A = given || new C();
   master = A.createGain();
-  master.gain.value = muted() ? 0 : VOLUME;
+  master.gain.value = VOLUME;
   const c = A.createDynamicsCompressor();
   c.threshold.value = -16;
   c.ratio.value = 5;
@@ -64,22 +60,6 @@ export function bus(v = 1, wet = 0) {
   }
   return g;
 }
-export function mute(m) {
-  keep.mute = m;
-  save();
-  if (m && A) {
-    master.gain.setTargetAtTime(0, A.currentTime, 0.05);
-    setTimeout(() => muted() && A.suspend?.(), 400); // costs nothing while it is off
-  } else if (!m) {
-    wake();
-    if (A) {
-      A.resume?.();
-      master.gain.setTargetAtTime(VOLUME, A.currentTime, 0.15);
-    }
-  }
-  for (const f of followers) f(m);
-}
-export const onMute = (f) => followers.push(f);
 // 1 = awake, 0 = nothing more to be heard
 export const quiet = (v, t = 1) => {
   if (A) hush.gain.setTargetAtTime(v, A.currentTime, t);
@@ -87,5 +67,5 @@ export const quiet = (v, t = 1) => {
 document.addEventListener('visibilitychange', () => {
   if (!A || A.startRendering) return;
   if (document.hidden) A.suspend();
-  else if (!muted()) A.resume();
+  else A.resume();
 });

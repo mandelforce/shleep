@@ -1,6 +1,10 @@
-// The sheep of the start screen (title.js): the 3D model itself, in a small picture of its own, lit by the moon behind it. It is half asleep:
-// it blinks, looks about, its lids sink and it starts up again. A touch makes it wiggle. Its hat can be pulled off: then it is wide awake and
-// follows the hat with its eyes and its head until it has it back. The hat is an element of the page, so it can go anywhere on the screen.
+// The sheep of the start screen (title.js): the 3D model itself, in a small picture of its own, lit by the moon behind it. How it is
+// depends on the page (# sheep in the ink script):
+//   leap  in the air, half asleep: it blinks, looks about, its lids sink and it starts up again
+//   lie   lies before you, drowsy, and asks for your name: it watches the field while you write, then looks up at you
+//   nap   sound asleep, breathing slowly. Now and then one eye checks whether you are still there; a touch wakes it for a moment
+// A touch makes it wiggle. Its hat can be pulled off: then it is wide awake and follows the hat with its eyes and its head until it has it
+// back. The hat is an element of the page, so it can go anywhere on the screen.
 import * as THREE from 'three';
 import { RoundSheep } from '../sheepround.js';
 import { giftCanvas } from './gifts.js';
@@ -13,6 +17,7 @@ const ROOM = 1.8, // the canvas is this much larger than its box (level.html: #t
   HAT = 2.5, // units of the head for one of the hat
   WAIT = 5; // seconds a hat hangs in the sky before it comes back by itself
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+  smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v)),
   between = (a, b) => a + Math.random() * (b - a);
 
 export class TitleSheep {
@@ -29,7 +34,7 @@ export class TitleSheep {
     const h = (TALL * ROOM) / 2;
     this.cam = new THREE.OrthographicCamera(-h, h, h, -h, -2000, 2000);
     this.box = document.createElement('div');
-    this.box.className = 'sheep leap live';
+    this.box.className = 'sheep live';
     this.box.setAttribute('aria-hidden', 'true');
     this.box.append(r.domElement);
     this.box.onclick = () => {
@@ -43,10 +48,21 @@ export class TitleSheep {
     this.#drag();
     this.p = { yaw: 0, tip: 0, roll: 0, squash: 0, step: 0, stride: 0, air: 0, headYaw: 0, headTip: 0, look: [0, 0], shut: 0.6, ears: 0, t: 0 };
     this.v = new THREE.Vector3();
+    page.addEventListener('input', () => {
+      this.reads = 1.3;
+      this.twitch = 1;
+    });
     this.t = 0;
   }
-  // a page with this sheep begins: the hat is on its head
-  start() {
+  // a page with this sheep begins: the hat is on its head. how = leap, lie or nap
+  start(how = 'leap') {
+    this.how = how;
+    this.reads = 0; // seconds it still looks at the field with the name
+    this.twitch = 0; // its ears, at each letter
+    this.up = 0; // seconds a sleeper stays awake
+    this.peek = -1; // seconds since one eye opened
+    this.nextPeek = 4.5;
+    this.wink = 0;
     this.on = true; // the hat is on
     this.held = null; // the finger that holds it
     this.x = this.y = 0; // where the hat is when it is off
@@ -56,10 +72,10 @@ export class TitleSheep {
     this.eyes = [0, 0];
     this.head = [0, 0];
     this.goal = [0, 0]; // where it looks of its own accord
-    this.lid = 0.6;
+    this.lid = this.open = how === 'nap' ? 1 : 0.6;
     this.drowse = 0.6; // how far the lids hang
     this.blink = -1;
-    this.nextLook = 1.6;
+    this.nextLook = how === 'lie' ? 3.2 : 1.6;
     this.nextBlink = 1;
     this.nextDoze = between(9, 14);
     this.doze = -1;
@@ -75,6 +91,9 @@ export class TitleSheep {
   wiggle(v) {
     this.shake = Math.max(this.shake, v);
     this.wt = 0;
+    this.up = 3.4;
+    this.peek = -1;
+    this.nextPeek = between(6, 10);
     this.doze = -1;
     this.nextDoze = between(9, 14);
     this.goal = [0, 0];
@@ -114,14 +133,13 @@ export class TitleSheep {
         return;
       }
       this.away = 0;
-      // near the head it goes on again, and it does not stay on the button
-      const g = this.page.querySelector('.go')?.getBoundingClientRect(),
-        w = this.hat.offsetWidth / 2;
-      if (
-        Math.hypot(this.x - this.hx, this.y - this.hy) < this.size * 0.3 ||
-        (g && this.x > g.left - w && this.x < g.right + w && this.y > g.top && this.y < g.bottom + w * 2.4)
-      )
-        this.#home();
+      // near the head it goes on again, and it does not stay on a button or the field
+      const w = this.hat.offsetWidth / 2,
+        covers = [...this.page.querySelectorAll('button,input')].some((q) => {
+          const g = q.getBoundingClientRect();
+          return this.x > g.left - w && this.x < g.right + w && this.y > g.top && this.y < g.bottom + w * 2.4;
+        });
+      if (covers || Math.hypot(this.x - this.hx, this.y - this.hy) < this.size * 0.3) this.#home();
     };
     h.onpointerup = h.onpointercancel = drop;
   }
@@ -134,6 +152,7 @@ export class TitleSheep {
     const size = this.box.offsetHeight,
       px = Math.min(devicePixelRatio || 1, 2.5),
       p = this.p;
+    this.hat.style.visibility = size ? '' : 'hidden'; // a low screen has no room for the sheep
     if (!size) return;
     if (size !== this.size || px !== this.px) {
       this.size = size;
@@ -158,28 +177,46 @@ export class TitleSheep {
       squash = Math.sin(this.wt * 17 + 0.6) * k * 0.09;
       if (k < 0.004) this.shake = 0;
     }
-    // it floats in a leap to the right, the head turned to us
+    const leaps = this.how === 'leap',
+      sleeps = this.how === 'nap' && this.on ? smooth(0.7, 1, this.open) : 0,
+      breath = Math.sin(t * 1.25);
+    this.twitch *= Math.exp(-dt * 7);
     p.t = t;
-    p.yaw = 0.34 + sway * 0.12;
-    p.roll = sway * 0.13;
-    p.squash = squash;
-    p.air = 0.62 + Math.sin(t * 1.25) * 0.06 + sway * 0.45;
-    p.ears = Math.sin(t * 0.9) * 0.06 + sway * 0.7;
-    p.headYaw = -0.16 + this.head[0] * 0.32 - sway * 0.07;
-    p.headTip = this.head[1] * 0.26 - (this.lid > 0.7 ? (this.lid - 0.7) * 0.35 : 0);
     p.look[0] = this.eyes[0];
     p.look[1] = this.eyes[1];
     p.shut = this.lid;
+    p.headTip = this.head[1] * 0.26 - (this.lid > 0.7 ? (this.lid - 0.7) * 0.35 : 0) + sleeps * breath * 0.035;
+    p.ears = Math.sin(t * 0.9) * 0.06 + sway * 0.7 + this.twitch * 0.45 - sleeps * 0.12;
+    p.squash = squash;
     const m = this.m;
+    if (leaps) {
+      // it floats in a leap to the right, the head turned to us
+      p.yaw = 0.34 + sway * 0.12;
+      p.roll = sway * 0.13;
+      p.air = 0.62 + breath * 0.06 + sway * 0.45;
+      p.headYaw = -0.16 + this.head[0] * 0.32 - sway * 0.07;
+    } else {
+      // it lies there and faces us
+      p.yaw = sway * 0.1;
+      p.roll = sway * 0.1;
+      p.air = 0;
+      p.squash += breath * (0.012 + 0.012 * sleeps);
+      p.headYaw = this.head[0] * 0.34 - sway * 0.07;
+    }
     m.pose(p);
     m.headG.position.z += 22; // clear of the wool
     m.eyes.forEach((e, i) => (e.g.position.x = e.s * 22.15 * m.v.eyes[i]));
-    // the legs fly out to both sides
-    m.legs.forEach((q, i) => (q.hip.rotation.z = [0.35, 0.75, -0.85, -0.5][i] * (1 + Math.sin(t * 1.25 + i) * 0.12) + sway * (i % 2 ? 0.4 : -0.4)));
+    if (this.wink > 0.01) m.eyes[1].m.uniforms.uShut.value = this.lid - this.wink;
+    m.legs.forEach((q, i) => {
+      q.hip.scale.y = leaps ? 1 : 0.38; // folded under it
+      // in the leap they fly out to both sides
+      q.hip.rotation.z = leaps ? [0.35, 0.75, -0.85, -0.5][i] * (1 + Math.sin(t * 1.25 + i) * 0.12) + sway * (i % 2 ? 0.4 : -0.4) : 0;
+    });
     // the head keeps facing us while it only dozes
-    m.headG.rotation.y = -0.16 * (1 - Math.min(1, Math.abs(this.head[0])));
-    m.root.rotation.z = 0.1 + Math.sin(t * 1.25) * 0.025 + sway * 0.05;
-    m.root.position.set(-14, -190 + Math.sin(t * 1.25) * 11, 0);
+    m.headG.rotation.y = leaps ? -0.16 * (1 - Math.min(1, Math.abs(this.head[0]))) : 0;
+    m.root.rotation.z = leaps ? 0.1 + breath * 0.025 + sway * 0.05 : sway * 0.03;
+    if (leaps) m.root.position.set(-14, -190 + breath * 11, 0);
+    else m.root.position.set(0, -244, 0);
     // the light comes from the moon, and always a little from the front
     const lx = moonX - cx,
       ly = cy - size * 0.9 - moonY,
@@ -192,22 +229,59 @@ export class TitleSheep {
   #unit() {
     return (this.size / TALL) * this.m.headG.scale.x;
   }
+  // the way its eyes go to a place on the screen
+  #toward(x, y, cx, cy) {
+    const dx = x - (this.ex ?? cx),
+      dy = (this.ey ?? cy) - y,
+      l = Math.hypot(dx, dy) || 1,
+      k = Math.min(1, l / (this.size * 0.55));
+    return [(dx / l) * k, (dy / l) * k];
+  }
   // what goes on in its head: where it looks and how heavy its lids are
   #mind(dt, cx, cy) {
-    let look, lids;
+    let look,
+      lids,
+      wink = 0;
+    const field = this.reads > 0 && this.page.querySelector('input');
+    this.reads -= dt;
+    this.up -= dt;
     const ease = (v) => 1 - Math.exp(-dt * v);
     if (!this.on) {
       // the hat! (the middle of it, as seen from the eyes)
-      const x = this.x - (this.ex ?? cx),
-        y = (this.ey ?? cy) - (this.y - this.size * 0.12),
-        l = Math.hypot(x, y) || 1,
-        k = Math.min(1, l / (this.size * 0.55));
-      look = [(x / l) * k, (y / l) * k];
+      look = this.#toward(this.x, this.y - this.size * 0.12, cx, cy);
       lids = 0.06;
       this.doze = -1;
       this.nextDoze = between(6, 10);
       this.goal = [0, 0];
       this.nextLook = 1.5;
+    } else if (field) {
+      // a name is being written: it reads along, letter by letter
+      const r = field.getBoundingClientRect();
+      look = this.#toward(r.left + r.width / 2 + Math.min(r.width / 2, field.value.length * 7), r.top + r.height / 2, cx, cy);
+      lids = 0.3;
+      this.doze = -1;
+      this.goal = [0, 0.1]; // and then it looks up: so that is you
+      this.drowse = 0.42;
+      this.nextLook = 3;
+    } else if (this.how === 'nap') {
+      if (this.up > 0) {
+        look = [0, 0];
+        lids = this.up > 1.8 ? 0.12 : 0.66;
+      } else {
+        look = [0, -0.4];
+        lids = 1;
+        // one eye: still there?
+        if (this.peek < 0 && (this.nextPeek -= dt) < 0) this.peek = 0;
+        if (this.peek >= 0) {
+          this.peek += dt;
+          look = [this.peek < 1.1 ? -0.5 : 0.3, 0];
+          if (this.peek < 2) wink = 0.55;
+          else {
+            this.peek = -1;
+            this.nextPeek = between(6, 11);
+          }
+        }
+      }
     } else {
       if ((this.nextLook -= dt) < 0) {
         const far = Math.random() < 0.65;
@@ -235,7 +309,8 @@ export class TitleSheep {
       this.eyes[i] += (look[i] - this.eyes[i]) * ease(this.on ? 7 : 16);
       this.head[i] += (look[i] - this.head[i]) * ease(this.on ? 2.6 : 5);
     }
-    this.open = (this.open ?? 0.6) + (lids - (this.open ?? 0.6)) * ease(lids < (this.open ?? 0.6) ? 9 : 3);
+    this.open += (lids - this.open) * ease(lids < this.open ? 9 : this.how === 'nap' ? 1.7 : 3);
+    this.wink += (wink - this.wink) * ease(8);
     let shut = 0;
     if (this.blink < 0 && (this.nextBlink -= dt) < 0) this.blink = 0;
     if (this.blink >= 0) {

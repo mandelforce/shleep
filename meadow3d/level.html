@@ -55,9 +55,6 @@
   #caveout,#stairs{position:fixed;left:calc(14px + env(safe-area-inset-left));white-space:nowrap;bottom:calc(14px + env(safe-area-inset-bottom));display:none;align-items:center;gap:8px;min-height:46px;padding:0 20px 0 16px;border-radius:23px;border:1px solid var(--line);background:rgba(8,26,58,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#e6ecff;font:600 16px/1 var(--round);cursor:pointer}#caveout svg,#stairs svg{width:18px;height:18px}#stairs{left:auto;right:calc(14px + env(safe-area-inset-right))}#stairs.down svg{transform:scaleY(-1)}body.inlight #stairs{display:flex}@media (max-width:384px){#caveout,#stairs{padding:0 13px 0 10px;font-size:15px}}body.incave #fs{top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));bottom:auto}
   #deeper,.deeper{position:fixed;left:50%;transform:translateX(-50%) translateY(10px);bottom:calc(84px + env(safe-area-inset-bottom));min-height:48px;padding:0 24px;border-radius:24px;border:1px solid var(--line);background:rgba(8,26,58,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff6dc;font:600 18px/1 var(--round);cursor:pointer;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .4s,transform .4s,visibility .4s}#deeper.on,.deeper.on{opacity:1;visibility:visible;transform:translateX(-50%)}
   body.incave #caveout{display:flex}body.incave:not(.attop) .edge,body.incave #tog,body.incave #hud,body.incave #zoom,body.incave #where{display:none}
-  #snd{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);color:#e6ecff;cursor:pointer;display:grid;place-items:center;padding:0;z-index:3}
-  #snd svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#snd[aria-pressed=true] .x,#snd[aria-pressed=false] .w{display:none}
-  body.incave #snd{right:calc(70px + env(safe-area-inset-right))}body.indeep #snd{display:none}body.full #snd{opacity:.18}
   .star{position:fixed;transform:translate(-50%,-50%);pointer-events:none;width:clamp(30px,5vw,44px);overflow:visible;fill:#ffd977;stroke:#14265f;stroke-width:3;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 0 9px rgba(255,232,160,.75));animation:rise 2.3s ease-out both;z-index:2}
   @keyframes rise{0%{opacity:0;transform:translate(-50%,-20%) scale(.5)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}24%{transform:translate(-50%,-56%) scale(1)}65%{opacity:.9}100%{opacity:0;transform:translate(-50%,-150%) scale(.95)}}
   @media (prefers-reduced-motion:reduce){.star{animation:fade 2.3s both}@keyframes fade{0%,100%{opacity:0}15%,70%{opacity:1}}}
@@ -80,8 +77,8 @@
   .bubble .line{position:absolute;left:-30px;top:-30px;filter:drop-shadow(0 5px 9px rgba(4,12,40,.35))}.bubble .line path{fill:#fffdf6;stroke:#14265f;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.bubble.shout p{font-weight:700;font-size:22px}.bubble.whisper .line path{stroke:#4a5f9c;stroke-width:2.4;stroke-dasharray:5 6.5}
   .bubble :is(.line,p){animation:pop .35s cubic-bezier(.3,1.5,.5,1) both;transform-origin:var(--tx) 100%}@keyframes pop{from{opacity:0;transform:scale(.4)}}.bubble.off{opacity:0!important;transition:opacity .35s}
   @media (prefers-reduced-motion:reduce){.bubble :is(.line,p),.reply button,.tok{animation:none}}
-  #zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud{filter:opacity(var(--awake,1))}
-  body.asleep :is(#zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud,#bagsay){visibility:hidden}
+  #zoom,#tog,#fs,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud{filter:opacity(var(--awake,1))}
+  body.asleep :is(#zoom,#tog,#fs,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud,#bagsay){visibility:hidden}
   /* the title screen: words in front of the moon, before the view sinks to the meadow (level/title.js) */
   #title{position:fixed;left:0;right:0;top:0;height:100%;z-index:6;overflow:auto;display:flex;color:#e6ecff;transition:opacity .8s;-webkit-overflow-scrolling:touch}#title[hidden]{display:none}#title.off{opacity:0;pointer-events:none}
   #title::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgba(4,14,48,0) 30%,rgba(4,14,48,.62) 62%,rgba(4,14,48,.72))}
@@ -99,9 +96,9 @@
   #title input{-webkit-user-select:text;user-select:text;width:min(100%,300px);box-sizing:border-box;margin:6px 0 4px;padding:13px 18px;border-radius:18px;border:2px solid rgba(196,214,255,.4);background:rgba(8,26,68,.8);color:#fff6dc;font:600 20px/1.2 var(--round);text-align:center}#title input::placeholder{color:#9fb2e4;font-weight:500}
   #title .go{margin-top:12px;min-width:210px;padding:14px 28px;border:0;border-radius:999px;background:#ffeec4;color:#14265f;font:600 19px/1.2 var(--round);cursor:pointer;box-shadow:0 4px 0 #c99f62,0 10px 30px rgba(4,12,40,.45);transition:transform .15s,box-shadow .15s,opacity .3s}#title .go:active{transform:translateY(3px);box-shadow:0 1px 0 #c99f62}#title .go:disabled{opacity:.45;cursor:default}
   #title .other{margin-top:12px;padding:12px 16px;border:0;background:none;color:#c9d6f8;font:500 15px/1.2 var(--round);text-decoration:underline;text-underline-offset:3px;cursor:pointer}#title :is(button,input):focus-visible{outline:3px solid #9cc0ff;outline-offset:3px}
-  #title.low .sheep{height:clamp(64px,24vh,110px)}#title.low h1 img{width:220px}#title.low[data-page=name] .art{display:none}#title.low .art{margin-bottom:6px}#title.low form{padding-top:12px;padding-bottom:12px}
+  #title.low .sheep{height:clamp(64px,24vh,110px)}#title.low h1 img{width:220px}#title.tiny[data-page=name] .art{display:none}#title.low .art{margin-bottom:6px}#title.low form{padding-top:12px;padding-bottom:12px}
   @media (orientation:landscape) and (max-height:520px){#title form{width:min(100%,600px)}#title p{margin-bottom:8px;font-size:16px}}
-  body.titled :is(#snd,#zoom,#tog,#fs,#where,.edge,#bag,.hud,#hud,#bagsay,#climbb){visibility:hidden}
+  body.titled :is(#zoom,#tog,#fs,#where,.edge,#bag,.hud,#hud,#bagsay,#climbb){visibility:hidden}
   @media (prefers-reduced-motion:reduce){#title form,#title .sheep{animation:none}}
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
@@ -109,7 +106,6 @@
 <body>
 <canvas id="c"></canvas><div id="vig"></div>
 <button class="edge" id="goL" aria-label="Look left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg></button><button class="edge" id="goR" aria-label="Look right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5 16 12l-6.5 7"/></svg></button>
-<button id="snd" aria-pressed="true" aria-label="Mute the sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
 <div id="bag" hidden><button id="bagb" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5h12l1.4 10.2a2 2 0 0 1-2 2.3H6.6a2 2 0 0 1-2-2.3z"/><path d="M8.6 11V7.2a3.4 3.4 0 0 1 6.8 0V11"/></svg><i></i></button><div id="bagrow"></div></div>
 <div id="bagsay" role="status"></div><button id="take" class="deeper"></button>
 <div id="title" role="dialog" aria-label="Welcome to shleep" hidden><form novalidate></form></div>

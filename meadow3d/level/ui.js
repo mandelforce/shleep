@@ -1,6 +1,6 @@
-// The page's side of sound, counting, sleep and gifts: the loudspeaker button, the star that rises from a counted sheep, what is said when the
+// The page's side of sound, counting, sleep and gifts: the tap that lets the sound begin, the star that rises from a counted sheep, what is said when the
 // player falls asleep and wakes up, and the bag with everything taken from the Naptime shop. The elements stand in level.html.
-import { wake, mute, muted, onMute } from './sound.js';
+import { wake } from './sound.js';
 import { giftCanvas } from './gifts.js';
 import { keep } from './keep.js';
 import { Talk } from './talk.js';
@@ -19,14 +19,6 @@ const picture = (id) => {
 };
 
 export function sounds() {
-  const b = $('snd'),
-    show = (m) => {
-      b.setAttribute('aria-pressed', !m);
-      b.setAttribute('aria-label', m ? 'Turn the sound on' : 'Mute the sound');
-    };
-  onMute(show);
-  show(muted());
-  b.onclick = () => mute(!muted());
   // a page may only make sound once it has been touched. Phones count the end of a touch, not its beginning
   for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => wake(), { capture: true, passive: true });
 }

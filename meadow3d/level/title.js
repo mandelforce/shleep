@@ -24,7 +24,7 @@ export function title(M, { open, close }) {
   // the moon goes over in a wide arc that passes behind the sheep, wherever the page puts it, and comes up again on the other side.
   // Without a sheep it waits above; who wants less motion has it stand behind the sheep
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let live = null, // the 3D sheep of the pages with the logo; made once, kept for the next evening
+  let live = null, // the 3D sheep of the pages; made once, kept for the next evening
     at = null, // the top of the arc, 0..1 of the screen
     way = 0.36, // how far the moon has come
     last = 0;
@@ -47,10 +47,10 @@ export function title(M, { open, close }) {
     requestAnimationFrame(moon);
   };
   // the sheep that looks about; a browser that cannot draw it gets the picture
-  const alive = () => {
+  const alive = (how) => {
     try {
       live ??= new TitleSheep(el);
-      live.start();
+      live.start(how);
       return live.box;
     } catch (e) {
       console.warn('the title sheep stays a picture:', e);
@@ -72,6 +72,7 @@ export function title(M, { open, close }) {
       el.style.height = h + 'px';
       el.style.top = (vv ? vv.offsetTop : 0) + 'px';
       el.classList.toggle('low', h < 600);
+      el.classList.toggle('tiny', h < 430); // the field and the button need all of it
     };
   const enter = () => {
     leaving = false;
@@ -115,7 +116,7 @@ export function title(M, { open, close }) {
       art = make('div', 'art'),
       go = make('button', 'go', choices[0].text);
     live?.stop();
-    const own = logo && name === 'leap' ? alive() : null,
+    const own = alive(name),
       sheep = own || make('img', 'sheep ' + name);
     if (leaving) enter();
     el.dataset.page = tag('ask') ? 'name' : logo ? 'title' : 'text';
@@ -190,7 +191,5 @@ export function title(M, { open, close }) {
     void box.offsetWidth;
     box.style.animation = '';
   };
-  // the pictures of the pages to come are fetched meanwhile
-  if (!keep.name) for (const n of ['lie', 'nap']) new Image().src = pic(n);
   return { show, leave };
 }
