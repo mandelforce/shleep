@@ -88,7 +88,10 @@
   #title form{position:relative;margin:auto;box-sizing:border-box;width:min(100%,460px);padding:calc(20px + env(safe-area-inset-top)) 28px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;text-align:center;animation:page .7s ease both}@keyframes page{from{opacity:0;transform:translateY(10px)}}
   #title :is(h2,p,small,.other){text-shadow:0 0 5px #06143f,0 0 12px #06143f,0 0 20px #06143f}#title.low::before{background:linear-gradient(rgba(4,14,48,0) 8%,rgba(4,14,48,.7) 42%)}
   #title .art{display:flex;flex-direction:column;align-items:center;margin-bottom:14px}#title .art img{display:block}
-  #title .sheep{height:clamp(120px,25vh,230px);animation:bob 5s ease-in-out infinite}#title .sheep.leap{animation-name:leap}@keyframes bob{50%{transform:scale(1.015,.985)}}@keyframes leap{50%{transform:translateY(-10px) rotate(-1.5deg)}}
+  #title .sheep{height:clamp(120px,25vh,230px);animation:bob 5s ease-in-out infinite}#title .sheep.leap{animation-name:leap}
+  /* the live one (level/titlesheep.js): the box takes the place of the picture, its canvas reaches further; the hat lies over the page */
+  #title .sheep.live{position:relative;aspect-ratio:1.03;animation:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}#title .live canvas{position:absolute;left:-40%;top:-40%;width:180%;height:180%;pointer-events:none}
+  #title .hat{position:fixed;left:0;top:0;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}#title .hat.held{cursor:grabbing}#title .hat canvas{display:block;width:100%;height:100%;pointer-events:none;animation:fade .7s ease both}@keyframes fade{from{opacity:0}}@keyframes bob{50%{transform:scale(1.015,.985)}}@keyframes leap{50%{transform:translateY(-10px) rotate(-1.5deg)}}
   #title h1{margin:12px 0 4px}#title h1 img{width:min(74vw,330px);height:auto}
   #title h2{margin:0 0 8px;font:600 clamp(24px,6.6vw,30px)/1.2 var(--round);color:#fff6dc;outline:none;overflow-wrap:anywhere;text-wrap:balance}
   #title p{margin:0 0 12px;font-size:17px;line-height:1.45;text-wrap:balance}#title small{margin-top:14px;font-size:14px;line-height:1.4;color:#b9c8f0}
@@ -98,7 +101,7 @@
   #title .other{margin-top:12px;padding:12px 16px;border:0;background:none;color:#c9d6f8;font:500 15px/1.2 var(--round);text-decoration:underline;text-underline-offset:3px;cursor:pointer}#title :is(button,input):focus-visible{outline:3px solid #9cc0ff;outline-offset:3px}
   #title.low .sheep{height:clamp(64px,24vh,110px)}#title.low h1 img{width:220px}#title.low[data-page=name] .art{display:none}#title.low .art{margin-bottom:6px}#title.low form{padding-top:12px;padding-bottom:12px}
   @media (orientation:landscape) and (max-height:520px){#title form{width:min(100%,600px)}#title p{margin-bottom:8px;font-size:16px}}
-  body.titled :is(#zoom,#tog,#fs,#where,.edge,#bag,.hud,#hud,#bagsay,#climbb){visibility:hidden}body.titled #snd{z-index:7}
+  body.titled :is(#snd,#zoom,#tog,#fs,#where,.edge,#bag,.hud,#hud,#bagsay,#climbb){visibility:hidden}
   @media (prefers-reduced-motion:reduce){#title form,#title .sheep{animation:none}}
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
