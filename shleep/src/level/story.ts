@@ -27,8 +27,11 @@ function safeStore(): SaveStore | undefined {
   }
 }
 
-/** The narrative engine for the wide meadow, which draws everything itself (meadow3d/level/deep/deep.js). */
+let opened: Engine | null = null;
+
+/** The narrative engine for the wide meadow, which draws everything itself (meadow3d/level/story.js, level/deep/deep.js). One for all. */
 export function openStory(): Engine {
+  if (opened) return opened;
   const saveStore = safeStore();
   let save: SaveFile | null = null;
   try {
@@ -38,5 +41,6 @@ export function openStory(): Engine {
   }
   const engine = createEngine(content, { save, saveStore, autosaveSlot: SLOT, compiledInk, onWarning: (m) => console.warn(m) });
   engine.dispatch({ type: 'start' });
+  opened = engine;
   return engine;
 }

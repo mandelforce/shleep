@@ -235,11 +235,13 @@ if (q.has('hut')) M.hostAt = +q.get('hut'); if (q.has('kraken')) M.krakenAt = +q
 const places = { kraken: -6230, sea: -6230, bay: -4130, fence: SEAT.x + 30, hedge: SEAT.x, pond: -800, oak: 760, meadow: 760, village: 1700, wood: 4190, forest: 4190, clearing: 5850, glade: 5850, stream: 7552, deep: 7552, fall: 8860, cave: 8860, mountain: 9400, top: 8700 };
 if (q.has('view') && q.get('view') !== 'all') M.cx = places[q.get('view')] ?? SEAT.x; else M.cx = places.fence; if (q.has('x')) M.cx = +q.get('x');
 const t0 = performance.now(); M.resize(); if (q.get('view') === 'all') M.vh = M.maxVh; if (M.asp < 1 && !q.has('x') && (!q.has('view') || q.get('view') === 'fence')) { M.cx = -2382; M.vh = 880; } if (q.has('vh')) M.vh = +q.get('vh'); if (q.has('cy')) M.cy = +q.get('cy'); else if (q.get('view') === 'top') M.cy = 2600; M.clampCam(); M.setView();
-await M.build((p) => { bar.style.width = Math.round(p * 100) + '%'; }); sounds(); counts = counting(M); const bag = gifts(M); perf.build = (performance.now() - t0) / 1000; ready = true;
 // the game opens with the story: only the fence. ?world=1 (or any ?view=, ?x=, ?vh=) opens the whole world for us instead; ?round=1|2|3 starts with that evening
 const opening = still == null && !['x', 'view', 'vh', 'world'].some((k) => q.has(k)) && q.get('open') !== '0'; let waiting = opening;
-function evening() { waiting = true; hurry = keep.round > 1 ? 0.6 : 0; rose = 0; M.lift = 760; title(M, () => { waiting = false; M.story.begin(keep.round); if (slow < 1) M.lift = 0; }); }
-let rose = 0; if (opening) { if (+q.get('round') in { 1: 1, 2: 1, 3: 1 }) { keep.round = +q.get('round'); keep.slept = keep.round > 1; } document.body.classList.add('story'); M.onMorning = evening; M.story.round = keep.round; evening(); M.tiles(); }
+const tale = opening && import('./level/deep/story.js'); // the words, fetched while the meadow is built
+await M.build((p) => { bar.style.width = Math.round(p * 100) + '%'; }); sounds(); counts = counting(M); const bag = gifts(M); perf.build = (performance.now() - t0) / 1000; ready = true;
+let rose = 0; if (opening) {
+  if (+q.get('round') in { 1: 1, 2: 1, 3: 1 }) { keep.round = +q.get('round'); keep.slept = keep.round > 1; } document.body.classList.add('story'); M.story.slept = keep.slept;
+  M.story.open((await tale).openStory(), keep.name ? keep.round : 'first', title(M, { open() { waiting = true; hurry = keep.round > 1 ? 0.6 : 0; rose = 0; M.lift = 760; }, close() { waiting = false; if (slow < 1) M.lift = 0; } })); M.lift = 760; M.tiles(); }
 load.style.opacity = 0; setTimeout(() => { load.style.display = 'none'; }, 400);
 function loop(now) { const ms = now - last, slack = calm(now); if (ms < (M.sleep.dark ? (M.sleep.deep > 80 ? 900 : 60) : slack ? 30 : 10.5)) { requestAnimationFrame(loop); return; } const dt = Math.min(0.1, ms / 1000) * slow; last = now; t += dt; steer(dt); counts(dt); if (M.lift > 0 && !waiting) { rose += dt * (1 + 3 * hurry); const u = Math.min(1, rose / 5.2), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; M.lift = u >= 1 ? 0 : 760 * (1 - e); } if (!slack && !M.sleep.dark) keepPace(ms); M.frame(t, dt); perfTick(ms); requestAnimationFrame(loop); }
 if (still == null) requestAnimationFrame(loop);

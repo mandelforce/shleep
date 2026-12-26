@@ -1,0 +1,14 @@
+{
+  "id": "news",
+  "name": "News",
+  "asset": "sheep_news",
+  "personality": "The worried one. A friend of Benjamin, too honest for this job.",
+  "traits": ["worried", "honest", "loud"],
+  "initialGoals": [],
+  "initialConcerns": [],
+  "inkFile": "fence",
+  "conversations": [],
+  "dreamAssociations": [],
+  "defaultLocation": null,
+  "meta": { "status": "review", "notes": "Stands at the fence of the wide meadow, not in the village, so there is no default location." }
+}

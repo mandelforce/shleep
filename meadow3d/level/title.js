@@ -1,80 +1,14 @@
-// The title screen. The game opens in the night sky: here the name of the game floats in front of the moon, and only when the player is
-// ready does the view sink to the fence. The first time it asks for a name and says what the night is for. After every sleep the player
-// comes back here, and the app has something else to say (AGAIN).
+// The start screen. The game opens in the night sky: here the name of the game floats in front of the moon, and only when the player is
+// ready does the view sink to the fence. It returns after every sleep. What it says stands in the ink script (shleep/content/dialogue/
+// fence.ink): all lines of the App up to a question make one page, the answers are its buttons.
 import { keep, save } from './keep.js';
 
 const LOGO = new URL(import.meta.url.includes('/level/title.js') ? '../logo/' : './logo/', import.meta.url).href;
 const pic = (n) => `${LOGO}title-${n}.webp`;
+const LABEL = { tip: 'Tip: ', fact: 'Fun fact: ' };
 
-// one of these greets whoever comes back; the later ones only after some nights
-const WELCOME = [
-  'The sheep are already lining up.',
-  'Put the day down. The meadow has kept your place.',
-  'Nothing left to do today, only sheep to count.',
-  'No hurry. The night is long and the grass is soft.',
-  'Somebody has been waiting for you by the fence.',
-  'Everyone is here tonight. We counted twice.',
-];
-const BY_DAY = ['Time for a nap? The sheep are ready.', 'A little rest counts, too.'];
-const welcome = (h) => (h >= 5 && h < 18 ? BY_DAY[keep.visits % 2] : WELCOME[(keep.visits - 1) % (keep.nights > 2 ? 6 : 4)]);
-const greeting = (h) =>
-  h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : h >= 18 ? 'Good evening' : 'Still awake';
-
-// what the app says before each evening of the story (story.js); the facts are true
-const AGAIN = {
-  2: { text: 'You slept. That was all we wanted.', fact: 'Sheep get by on about four hours of sleep a night.', go: 'Once more' },
-  3: {
-    text: 'You may have noticed small glitches last night. Everything is okay and working as intended.',
-    fact: 'Octopuses change colour in their sleep.',
-    go: 'Continue',
-  },
-};
-
-// the pages: which sheep, headline, words, small print, button. Keep them short
-const pages = {
-  title: (slept) => {
-    const h = new Date().getHours(),
-      a = AGAIN[keep.round];
-    return {
-      sheep: 'leap',
-      word: true,
-      head: !keep.name ? '' : slept ? `Good morning, ${keep.name}.` : `${greeting(h)}, ${keep.name}${h < 5 ? '?' : '.'}`,
-      text: [!keep.name ? 'If you can’t sleep, just count the sheep.' : a ? a.text : welcome(h)],
-      fact: keep.name && a?.fact,
-      go: !keep.name ? 'Begin' : a ? a.go : 'Count the sheep',
-      next: keep.name ? null : 'name',
-      other: keep.name ? `Not ${keep.name}?` : '',
-    };
-  },
-  name: () => ({
-    sheep: 'lie',
-    head: 'Oh. Hello there.',
-    text: ['Who can’t sleep tonight?'],
-    ask: true,
-    small: 'It stays on this device.',
-    go: 'That’s me',
-    next: 'sleep',
-  }),
-  sleep: () => ({
-    sheep: 'nap',
-    head: `Good to have you, ${keep.name}.`,
-    text: ['Sleep mends the body and tidies the mind. Most adults need at least seven hours a night.'],
-    small: 'Awake for weeks? Please talk to a doctor.',
-    go: 'Go on',
-    next: 'sheep',
-  }),
-  sheep: () => ({
-    sheep: 'leap',
-    head: 'We do it the old way.',
-    text: ['For centuries, people have counted sheep to fall asleep. Tap each one as it jumps.'],
-    tip: 'Count along in your mind. It works better that way.',
-    go: 'Count the sheep',
-    next: null,
-  }),
-};
-
-// shows the title until the player goes to the sheep; done() then lets the view sink
-export function title(M, done) {
+// open() = the page takes the screen, close() = the view may sink
+export function title(M, { open, close }) {
   const el = document.getElementById('title'),
     box = el.querySelector('form'),
     make = (tag, cls, txt) => {
@@ -83,16 +17,8 @@ export function title(M, done) {
       if (txt) e.textContent = txt;
       return e;
     };
-  // whoever has slept is wished a good morning, whatever the clock says
-  const slept = keep.slept;
-  keep.slept = false;
   let first = true,
-    leaving = false;
-  keep.visits++;
-  save();
-  document.body.classList.add('titled');
-  el.hidden = false;
-  el.classList.remove('off');
+    leaving = true;
   // the moon stands behind the sheep, wherever the page puts it; without a sheep it waits above
   const moon = () => {
     if (leaving) return;
@@ -111,9 +37,7 @@ export function title(M, done) {
     if (e.key === 'Enter' || e.key === ' ') box.querySelector('.go')?.focus();
     e.preventDefault();
   };
-  addEventListener('keydown', hold, true);
-  const inside = (e) => e.stopPropagation();
-  el.addEventListener('keydown', inside);
+  el.addEventListener('keydown', (e) => e.stopPropagation());
   // a phone's keyboard takes half of the screen: the page keeps to the other half
   const vv = window.visualViewport,
     fit = () => {
@@ -122,11 +46,19 @@ export function title(M, done) {
       el.style.top = (vv ? vv.offsetTop : 0) + 'px';
       el.classList.toggle('low', h < 600);
     };
-  fit();
-  vv?.addEventListener('resize', fit);
-  vv?.addEventListener('scroll', fit);
-  addEventListener('resize', fit);
-
+  const enter = () => {
+    leaving = false;
+    el.hidden = false;
+    el.classList.remove('off');
+    document.body.classList.add('titled');
+    fit();
+    vv?.addEventListener('resize', fit);
+    vv?.addEventListener('scroll', fit);
+    addEventListener('resize', fit);
+    addEventListener('keydown', hold, true);
+    open();
+    moon();
+  };
   const leave = () => {
     if (leaving) return;
     leaving = true;
@@ -138,21 +70,23 @@ export function title(M, done) {
     vv?.removeEventListener('scroll', fit);
     document.body.classList.remove('titled');
     M.moonS = null;
-    el.removeEventListener('keydown', inside);
     setTimeout(() => leaving && el.classList.contains('off') && (el.hidden = true), 900);
-    done();
+    close();
   };
-  const show = (name) => {
-    const p = pages[name](slept),
+  // lines = [{ text, tags }], choices = [{ text }]; picked(i) says which button it was
+  const show = (lines, choices, picked) => {
+    const tag = (k) => lines.find((l) => k in l.tags)?.tags[k],
+      logo = tag('logo') != null,
+      name = tag('sheep') || 'leap',
       art = make('div', 'art'),
-      sheep = make('img', 'sheep ' + p.sheep),
-      head = make('h2', '', p.head),
-      go = make('button', 'go', p.go);
-    el.dataset.page = name;
-    sheep.src = pic(p.sheep);
+      sheep = make('img', 'sheep ' + name),
+      go = make('button', 'go', choices[0].text);
+    if (leaving) enter();
+    el.dataset.page = tag('ask') ? 'name' : logo ? 'title' : 'text';
+    sheep.src = pic(name);
     sheep.alt = '';
     art.append(sheep);
-    if (p.word) {
+    if (logo) {
       const h1 = make('h1'),
         w = make('img');
       w.src = pic('word');
@@ -161,18 +95,22 @@ export function title(M, done) {
       art.append(h1);
     }
     box.replaceChildren(art);
-    if (p.head) {
-      head.tabIndex = -1;
-      box.append(head);
+    let head = null,
+      ask = null;
+    const small = [];
+    for (const { text, tags } of lines) {
+      const as = tags.as;
+      if (as === 'small') small.push(make('small', '', text));
+      else if (as === 'head') {
+        box.append((head = make('h2', '', text)));
+        head.tabIndex = -1;
+      } else if (LABEL[as]) {
+        const e = make('p', 'tip');
+        e.append(make('b', '', LABEL[as]), text);
+        box.append(e);
+      } else box.append(make('p', '', text));
     }
-    for (const s of p.text) box.append(make('p', '', s));
-    if (p.tip || p.fact) {
-      const e = make('p', 'tip');
-      e.append(make('b', '', p.tip ? 'Tip: ' : 'Fun fact: '), p.tip || p.fact);
-      box.append(e);
-    }
-    let ask = null;
-    if (p.ask) {
+    if (tag('ask')) {
       ask = make('input');
       Object.assign(ask, {
         type: 'text',
@@ -190,32 +128,25 @@ export function title(M, done) {
       box.append(ask);
     }
     go.type = 'submit';
-    box.append(go);
-    if (p.small) box.append(make('small', '', p.small));
-    if (p.other) {
-      const o = make('button', 'other', p.other);
+    box.append(go, ...small);
+    choices.slice(1).forEach((c, i) => {
+      const o = make('button', 'other', c.text);
       o.type = 'button';
-      o.onclick = () => show('name');
+      o.onclick = () => picked(i + 1);
       box.append(o);
-    }
+    });
     box.onsubmit = (e) => {
       e.preventDefault();
       if (ask) {
         const n = ask.value.trim().replace(/\s+/g, ' ');
         if (!n) return;
-        const known = keep.name;
         keep.name = n;
         save();
-        // somebody new hears it all; a corrected name does not
-        if (known && known.toLowerCase() === n.toLowerCase()) return show('title');
-        keep.round = 1;
-        save();
       }
-      if (p.next) show(p.next);
-      else leave();
+      picked(0);
     };
     // the next page is read out, and the keyboard goes on from there
-    if (!first) (ask || head).focus({ preventScroll: true });
+    if (!first) (ask || head || go).focus({ preventScroll: true });
     first = false;
     box.style.animation = 'none';
     void box.offsetWidth;
@@ -223,6 +154,5 @@ export function title(M, done) {
   };
   // the pictures of the pages to come are fetched meanwhile
   if (!keep.name) for (const n of ['lie', 'nap']) new Image().src = pic(n);
-  show('title');
-  moon();
+  return { show, leave };
 }

@@ -1,19 +1,18 @@
-// The story, as far as it goes: three evenings at the fence. Until it is over the player sees nothing but the fence and does not know that
-// there is a world around it. Which evening it is stays in keep.round; what the app says before each stands in title.js.
-//   1  counting works, the player falls asleep
-//   2  in the middle somebody comes running: Benjamin is missing. The others hush them: The Client is present
-//   3  it takes longer than it should, the sheep stare, and just as the eyes fall shut something takes the sheep with the nightcap
-// A part of Level (level.js). Scenes are written as generators: `yield 1.5` waits so many seconds.
+// The evenings at the fence. What is said and what happens in which order stands in an ink script, shleep/content/dialogue/fence.ink; the
+// story engine (deep/story.js) reads it. Here are the scenes it calls by name (SCENES) and the sheep that play them. Until this part of the
+// story is over the player sees nothing but the fence and does not know that there is a world around it. Which evening it is stays in keep.round.
+// A part of Level (level.js). Scenes are generators: `yield 1.5` waits so many seconds, `yield () => x` until x is true.
 import * as THREE from 'three';
 import { Arm } from './kraken.js';
 import { giftTex } from './gifts.js';
 import { HATBOX } from './hats.js';
 import { keep, save } from './keep.js';
+import { CALM } from './bounds.js';
 import { clamp, lerp, smooth } from './util.js';
-import { hoof, baa, slither, snatch, land } from './sound.js';
+import { GATE } from './plan.js';
+import { hoof, baa, slither, snatch, smash, land } from './sound.js';
 import { quiet } from './audio.js';
 
-const NEED = { 1: 10, 2: 10, 3: 14 }; // sheep until the player sleeps
 const FRONT = -2474; // where the sheep with the nightcap stands (scenery.js)
 const HAT = { x: -2434, y: 850 }; // where the nightcap comes to rest
 // the five that come to the nightcap: round it, in front of the fence
@@ -24,6 +23,23 @@ const ROUND = [
   [-2344, 794],
   [-2278, 838],
 ];
+
+// name of a scene in the script -> the method that plays it
+const SCENES = {
+  evening: 'evening',
+  count: 'count',
+  gloom: 'loseHeart',
+  sleep: 'sleep',
+  gate_smash: 'gateSmash',
+  colleague: 'colleague',
+  all_look: 'allLook',
+  back_to_work: 'backToWork',
+  arm: 'takenBy',
+  pull: 'pull',
+  nightcap_falls: 'capFalls',
+  five_come: 'gather',
+};
+const NEXT = { type: 'continueDialogue' };
 
 export class Story {
   constructor(L) {
@@ -51,6 +67,27 @@ export class Story {
     for (const m of this.arm.all) m.visible = false;
     this.cap = L.spr(giftTex('hat:night', true), 0, 0, HATBOX.w, HATBOX.h, 58.72, { fine: 0 }).m;
     this.cap.visible = false;
+    // pieces of the gate
+    this.bits = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const w = 26 + ((i * 13) % 22),
+        q = new THREE.Shape(
+          [
+            [-w, -4],
+            [w - 9, -5],
+            [w, 0],
+            [w - 6, 5],
+            [-w + 7, 5],
+          ].map(([x, y]) => new THREE.Vector2(x * 0.6, y * 0.9)),
+        ),
+        m = new THREE.Mesh(
+          new THREE.ShapeGeometry(q),
+          new THREE.MeshBasicMaterial({ color: [0x7f97c4, 0x5d74a4, 0x9db4dc][i % 3], transparent: true, depthTest: false }),
+        );
+      m.renderOrder = 58.68;
+      m.visible = m.frustumCulled = false;
+      L.scene.add(m);
+      return m;
+    });
     this.capShade = L.shadow(HAT.x, HAT.y, 30, 7, 0);
     this.capShade.jump = true;
     this.capShade.m.visible = false;
@@ -58,44 +95,125 @@ export class Story {
   get talk() {
     return this.L.talk;
   }
-  begin(round) {
+  // ---- the script. start = 'first' (nobody has a name yet) or the evening
+  open(engine, start, page) {
+    this.engine = engine;
+    this.page = page; // the start screen (title.js)
+    this.round = +start || 1;
+    engine.subscribe((c) => this.hear(c));
+    engine.dispatch({ type: 'leaveConversation' }); // whatever was going on when the page was closed
+    this.run = this.tell(this.beat({ type: 'goTo', location: `fence_${start}` }));
+  }
+  hear(c) {
+    const b = this.got;
+    if (!b) return;
+    if (c.type === 'playEffect') b.scenes.push(c.effect);
+    if (c.type === 'showDialogueLine')
+      b.line = {
+        who: c.speaker,
+        text: this.fill(c.text),
+        tags: Object.fromEntries(c.tags.map((t) => [...t.split(/:\s*/), '']) /* a tag without a value is still a tag */),
+      };
+    if (c.type === 'showChoices') b.choices = c.choices.map((q) => ({ ...q, text: this.fill(q.text) }));
+    if (c.type === 'actionRejected') console.warn('The story did not go on:', c.reason);
+  }
+  fill(text) {
+    const h = new Date().getHours(),
+      hello =
+        this.slept || (h >= 5 && h < 12) ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : h >= 18 ? 'Good evening' : 'Still awake';
+    return text.replaceAll('@greeting', hello).replaceAll('@name', keep.name);
+  }
+  // one step of the script: scenes, then a line or a question
+  beat(action) {
+    const b = (this.got = { scenes: [], line: null, choices: null });
+    this.engine.dispatch(action);
+    this.got = null;
+    return b;
+  }
+  *tell(b) {
+    let page = [];
+    while (b.line || b.choices) {
+      for (const f of b.scenes) {
+        const [name, ...args] = f.split(' ');
+        if (SCENES[name]) yield* this[SCENES[name]](...args.map(Number));
+        else console.warn('The story asks for an unknown scene:', f);
+      }
+      if (b.choices) {
+        let n = -1;
+        this.page.show(page, b.choices, (i) => (n = i));
+        page = [];
+        yield () => n >= 0;
+        b = this.beat({ type: 'chooseDialogueOption', index: b.choices[n].index });
+        if (b.line?.who !== 'app') this.page.leave();
+        continue;
+      }
+      const { who, text, tags } = b.line;
+      if (who === 'app') page.push(b.line);
+      else if (who !== 'narrator') yield this.say(who, text, tags);
+      b = this.beat(NEXT);
+    }
+  }
+  // how long it takes to read, unless the script knows better
+  say(who, text, { hold, shout, whisper }) {
+    const l = { nightcap: this.front, news: this.extra[0], colleague: this.extra[1] }[who],
+      time = hold == null ? Math.max(1.3, 1.05 + 0.052 * text.length) : +hold;
+    if (shout != null && l === this.extra[0]) l.q.hop();
+    this.talk.say(l, text, { time: time || 9, shout: shout != null, whisper: whisper != null });
+    if (time) baa([l.act ? l.act.x : l.s.x, 800], l.s.seed, shout != null ? 86 : 150);
+    return time + 0.1;
+  }
+
+  // ---- every evening
+  *evening(round, need) {
     const L = this.L,
       f = this.front;
-    this.round = round;
-    this.run = null;
+    this.round = keep.round = round;
+    this.slept = keep.slept = false;
+    save();
     this.hold = false;
-    this.gloom = round === 3 ? 0.35 : 0;
-    L.sleep.need = NEED[round];
+    this.due = this.gloom = 0;
+    this.gloomy = false;
+    L.sleep.need = need;
     L.sleep.n = 0;
+    L.sleep.keep = true;
+    L.gate.mend();
     L.dressUp(f, 'hat:night');
-    f.q.murmur = false;
-    f.q.stare = false;
+    f.q.murmur = f.q.stare = false;
+    f.q.look = null;
     for (const l of L.jumpers) l.q.stare = l.q.sad = false;
+  }
+  *count(n) {
+    const Z = this.L.sleep;
+    this.due += n;
+    yield () => Z.asleep || (Z.n >= this.due && Z.n < Z.need);
+    if (Z.asleep) this.front.q.murmur = true;
+  }
+  *sleep() {
+    keep.round = this.round + 1; // whoever sleeps on goes on with the next evening
+    keep.slept = this.slept = true;
+    save();
+    yield () => !this.L.sleep.asleep;
+  }
+  *loseHeart() {
+    this.gloomy = true;
+    this.gloom = 0.35;
   }
   // the n-th sheep of this evening was counted
   counted(n) {
-    if (this.round === 2 && n === 5) this.play(this.benjamin());
-    if (this.round === 3) {
-      this.gloom = clamp(0.35 + n / 12);
-      if (n === 4) this.front.q.stare = true;
-    }
-  }
-  slept() {
-    if (this.round === 3) return this.play(this.taken());
-    keep.round = this.round + 1; // whoever sleeps on goes on with the next evening
-    save();
-  }
-  play(scene) {
-    this.run = scene;
-    this.wait = 0;
+    if (!this.gloomy) return;
+    this.gloom = clamp(0.35 + n / 12);
+    if (n === 4) this.front.q.stare = true;
   }
   update(t, dt, inView, cast, mx, my) {
     if (!this.round) return;
-    if (this.run) this.L.sleep.since = this.L.sleep.blink = 0; // nobody wakes up because of a scene, and nobody misses it
-    if (this.run && (this.wait -= dt) <= 0) {
-      const n = this.run.next();
-      if (n.done) this.run = null;
-      else this.wait = n.value || 0;
+    if (this.hold) this.L.sleep.since = this.L.sleep.blink = 0; // nobody wakes up because of a scene, and nobody misses it
+    if (this.run) {
+      const w = this.wait;
+      if (typeof w === 'function' ? w() : (this.wait -= dt) <= 0) {
+        const n = this.run.next();
+        if (n.done) this.run = null;
+        else this.wait = n.value ?? 0;
+      }
     }
     for (const m of this.moves) if (m(dt)) this.moves.delete(m);
     for (const j of this.L.jumpers) {
@@ -131,7 +249,8 @@ export class Story {
     m.scale.setScalar(sc);
     m.position.set(a.x, -(a.y - up - (q.h / 2 - q.foot) * sc), 0);
     m.rotation.z = a.tilt + q.tilt;
-    m.renderOrder = l === this.front ? 58.6 : 58.32 + (a.y - 740) / 600; // all in front of the fence
+    // all in front of the fence; whoever is still beyond the gate, behind its near post
+    m.renderOrder = l === this.front ? 58.6 : a.gate && a.x > GATE.x - 40 ? 58.15 : 58.32 + (a.y - 740) / 600;
     cast({ ...sh, y: a.y - 1 }, a.x, 1 - 0.7 * clamp(up / 120));
     if (a.go > 0.3 && Math.floor(a.step / Math.PI) !== a.foot) {
       a.foot = Math.floor(a.step / Math.PI);
@@ -156,55 +275,107 @@ export class Story {
     return time;
   }
   // ---- 2: Benjamin
-  *benjamin() {
-    const [news, other] = this.extra,
+  // the worried one comes running along the path from the right, and does not wait for anybody to open the gate
+  *gateSmash() {
+    const L = this.L,
+      [news] = this.extra,
       f = this.front,
-      edge = this.L.view.x0 - 110,
-      say = (l, s, time, how) => {
-        this.talk.say(l, s, { time, ...how });
-        baa([l.act ? l.act.x : l.s.x, 800], l.s.seed, how?.shout ? 86 : 150);
-        return time + 0.15;
-      };
+      v = L.view,
+      from = Math.max(v.x0 + v.w + 120, GATE.x + 420),
+      y = L.pathY(GATE.x) + 6;
     this.hold = true;
-    this.take(news, edge, 778);
+    this.take(news, from, L.pathY(from) + 9);
+    news.act.sc = 1.1;
+    news.act.gate = true;
     news.q.wide = true;
-    const time = this.walk(news, -2330, 800, 460);
-    yield time * 0.6;
-    f.q.stir = 30; // it was nearly asleep
-    f.q.look = 1;
-    yield time * 0.4;
+    const time = this.walk(news, GATE.x + 34, y, 640);
+    yield Math.max(0, time - 0.55);
+    f.q.look = 1; // it was nearly asleep, and hears the hooves
+    yield Math.min(time, 0.55);
+    L.gate.smash();
+    smash([GATE.x, y]);
+    this.splinters(GATE.x, y - 60);
+    this.jolt();
+    f.q.hop();
+    f.q.wide = true;
+    yield this.walk(news, -2336, 806, 520);
     news.q.look = -1;
-    news.q.hop();
-    yield say(news, 'Benjamin is missing!', 2.3, { shout: true });
-    this.take(other, edge, 742);
-    this.walk(other, Math.max(edge + 165, -2660), 748, 330);
-    yield say(f, 'Shh! We’re working.', 2.2, { whisper: true });
-    news.q.hop();
-    yield say(news, 'But Benjamin is GONE!', 2.2, { shout: true });
-    yield say(other, 'Shhh!', 1.2, { whisper: true });
-    yield say(f, 'Not in front of The Client.', 2.6, { whisper: true });
-    // and only now do they all look at the player
-    news.q.look = f.q.look = other.q.look = 0;
-    news.q.stare = other.q.stare = f.q.stare = true;
-    news.q.wide = false;
+    yield 0.25;
+    f.q.wide = false;
+  }
+  // bits of wood fly off and lie in the grass until they fade
+  splinters(x, y) {
+    this.bits.forEach((b, i) => {
+      const a = -0.5 - 0.33 * i,
+        p = { x: x - 10 + 6 * (i % 3), y: y - 14 * (i % 4), vx: 330 * Math.cos(a) - 200, vy: 420 * Math.sin(a) - 60, w: 9 - 2.3 * i, t: 0 },
+        floor = 838 + ((i * 17) % 34);
+      b.visible = true;
+      this.moves.add((dt) => {
+        p.t += dt;
+        if (p.y < floor) {
+          p.vy += 1500 * dt;
+          p.x += p.vx * dt;
+          p.y = Math.min(floor, p.y + p.vy * dt);
+          b.rotation.z += p.w * dt;
+          if (p.y >= floor && p.vy > 260) {
+            p.vy *= -0.32;
+            p.vx *= 0.5;
+            p.y = floor - 1;
+          }
+        }
+        b.position.set(p.x, -p.y, 0);
+        b.material.opacity = 1 - smooth(6, 8, p.t);
+        return (b.visible = p.t < 8) === false;
+      });
+    });
+  }
+  // the picture shakes for a moment
+  jolt() {
+    if (CALM) return;
+    const el = this.L.renderer.domElement;
+    let t = 0;
+    this.moves.add((dt) => {
+      t += dt;
+      const k = Math.max(0, 1 - t / 0.42);
+      el.style.transform = k
+        ? `translate(${(Math.sin(t * 71) * 7 * k * k).toFixed(1)}px,${(Math.cos(t * 58) * 5 * k * k).toFixed(1)}px) scale(${1 + 0.03 * k})`
+        : '';
+      return !k;
+    });
+  }
+  *colleague() {
+    const l = this.extra[1],
+      edge = this.L.view.x0 - 110;
+    this.take(l, edge, 742);
+    this.walk(l, Math.max(edge + 165, -2660), 748, 330);
+  }
+  // a silence, and three pairs of eyes
+  *allLook() {
+    for (const l of [...this.extra, this.front]) {
+      l.q.look = 0;
+      l.q.stare = true;
+      l.q.wide = false;
+    }
     yield 1.5;
-    yield say(news, 'Baa.', 1.7);
-    f.q.stare = other.q.stare = news.q.stare = false;
-    yield say(f, 'Never break character.', 2.1, { whisper: true });
-    const back = this.walk(news, edge, 778, 210);
-    this.walk(other, edge, 742, 170);
-    yield 0.8;
-    f.q.look = null;
+  }
+  *backToWork() {
+    const [news, other] = this.extra,
+      L = this.L;
+    for (const l of [news, other, this.front]) l.q.stare = false;
+    const out = this.walk(news, GATE.x + 34, L.pathY(GATE.x) + 6, 190);
+    this.walk(other, L.view.x0 - 110, 742, 170);
+    yield out;
+    this.front.q.look = null;
     this.hold = false;
-    yield back;
+    const x = L.view.x0 + L.view.w + 120;
+    yield this.walk(news, x, L.pathY(x) + 9, 230);
     this.dismiss(news);
     this.dismiss(other);
   }
   // ---- 3: the arm
-  *taken() {
+  *takenBy() {
     const L = this.L,
-      f = this.front,
-      size = f.s.size;
+      f = this.front;
     this.hold = true;
     this.over = true;
     yield 4.9; // good night was said, the eyes are falling shut
@@ -227,8 +398,6 @@ export class Story {
     yield 0.4;
     snatch([f.s.x, 800]);
     f.q.look = 0;
-    this.talk.say(f, 'Baa!', { time: 0.95, shout: true });
-    baa([f.s.x, 800], f.s.seed, 86);
     f.act.up = 0;
     let u = 0;
     this.moves.add((dt) => {
@@ -236,10 +405,14 @@ export class Story {
       f.q.p.air = 1; // the legs kick
       f.act.up = 34 * smooth(0, 0.5, u);
       f.act.tilt = 0.1 * Math.sin(u * 21) * smooth(0, 0.3, u);
-      return u > 0.95;
+      return u > 1.05;
     });
-    yield 0.95;
-    // it is pulled out of the picture so fast that the nightcap does not notice at first
+  }
+  // it is pulled out of the picture so fast that the nightcap does not notice at first
+  *pull() {
+    const L = this.L,
+      A = this.reach,
+      f = this.front;
     this.capOff();
     const from = f.act.x;
     let p = 0;
@@ -249,7 +422,7 @@ export class Story {
       f.act.x = from - k * 330 - k * (from - L.view.x0) * 0.6;
       f.act.tilt = 0.32 * smooth(0, 0.4, p);
       f.act.up = 34 + 14 * p;
-      if (f.act.x > L.view.x0 - size * 2.6) return false;
+      if (f.act.x > L.view.x0 - f.s.size * 2.6) return false;
       A.gone = true;
       for (const m of this.arm.all) m.visible = false;
       this.dismiss(f);
@@ -258,6 +431,8 @@ export class Story {
     });
     quiet(0.22, 0.5);
     yield 0.95; // it hangs in the air ...
+  }
+  *capFalls() {
     let w = 0;
     const c = this.cap,
       [x0, y0] = [c.position.x, -c.position.y],
@@ -274,7 +449,6 @@ export class Story {
       return w >= 1;
     });
     yield 4.3;
-    yield* this.gather();
   }
   // the others do not jump any more. Five of them come, slowly
   *gather() {
@@ -308,8 +482,7 @@ export class Story {
       five[i].q.stare = true;
       yield 0.45;
     }
-    // what happens next is not written yet
-    this.onEnd && this.onEnd();
+    yield 1;
   }
   // the arm: along the ground from outside the picture, once and a half round the sheep. The sheep moves, the arm goes with it
   bend() {

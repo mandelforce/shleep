@@ -72,6 +72,12 @@ knots and Ink errors are listed on screen with the file, and the game doesn't st
 doesn't move. An event marked `"leavable": true` can be broken off with `leaveConversation`; what happened
 so far stays, but the event's `effects` are not applied.
 
+## The evenings at the fence (wide meadow)
+
+The meadow opens with `content/dialogue/fence.ink`: the start screens, the sheep's words, how many sheep it takes and the order of the
+scenes. It reads like a play; its head explains the speakers, tags and scene names. The scenes themselves are drawn in
+`meadow3d/level/story.js` (`SCENES`). After a change, the same commands as for the deep wood below.
+
 ## The deep wood (wide meadow)
 
 The walk behind the bluebell path runs on this engine. `content/dialogue/deepwood.ink` holds every word,

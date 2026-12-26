@@ -5001,6 +5001,23 @@ function or(e, t = {}) {
 var sr = {
 	characters: [
 		{
+			id: "colleague",
+			name: "Colleague",
+			asset: "sheep_colleague",
+			personality: "One of the sheep on duty at the fence. Wants no trouble.",
+			traits: ["cautious", "quiet"],
+			initialGoals: [],
+			initialConcerns: [],
+			inkFile: "fence",
+			conversations: [],
+			dreamAssociations: [],
+			defaultLocation: null,
+			meta: {
+				status: "review",
+				notes: "Stands at the fence of the wide meadow, not in the village, so there is no default location."
+			}
+		},
+		{
 			id: "dreamer",
 			name: "Dreamer",
 			asset: "sheep_dreamer",
@@ -5075,6 +5092,48 @@ var sr = {
 			}
 		},
 		{
+			id: "news",
+			name: "News",
+			asset: "sheep_news",
+			personality: "The worried one. A friend of Benjamin, too honest for this job.",
+			traits: [
+				"worried",
+				"honest",
+				"loud"
+			],
+			initialGoals: [],
+			initialConcerns: [],
+			inkFile: "fence",
+			conversations: [],
+			dreamAssociations: [],
+			defaultLocation: null,
+			meta: {
+				status: "review",
+				notes: "Stands at the fence of the wide meadow, not in the village, so there is no default location."
+			}
+		},
+		{
+			id: "nightcap",
+			name: "Nightcap",
+			asset: "sheep_nightcap",
+			personality: "The sheep in front, always in the blue nightcap. A professional: the show goes on, whatever happens.",
+			traits: [
+				"disciplined",
+				"loyal",
+				"strict"
+			],
+			initialGoals: [],
+			initialConcerns: [],
+			inkFile: "fence",
+			conversations: [],
+			dreamAssociations: [],
+			defaultLocation: null,
+			meta: {
+				status: "review",
+				notes: "Stands at the fence of the wide meadow, not in the village, so there is no default location."
+			}
+		},
+		{
 			id: "philosopher",
 			name: "Philosopher",
 			asset: "sheep_philosopher",
@@ -5122,6 +5181,78 @@ var sr = {
 			content: {
 				kind: "ink",
 				knot: "deepwood#forest"
+			},
+			effects: [],
+			leavable: !0,
+			repeat: {},
+			meta: { status: "review" }
+		},
+		{
+			id: "fence_evening_first",
+			type: "conditional_story",
+			description: "The very first visit: the app says hello, asks for a name, and the first evening begins",
+			triggers: ["arrive"],
+			location: "fence_first",
+			conditions: [],
+			priority: 50,
+			characters: ["nightcap"],
+			content: {
+				kind: "ink",
+				knot: "fence#first_time"
+			},
+			effects: [],
+			leavable: !0,
+			repeat: {},
+			meta: { status: "review" }
+		},
+		{
+			id: "fence_evening_1",
+			type: "conditional_story",
+			description: "Somebody who was here before, but never fell asleep",
+			triggers: ["arrive"],
+			location: "fence_1",
+			conditions: [],
+			priority: 50,
+			characters: ["nightcap"],
+			content: {
+				kind: "ink",
+				knot: "fence#evening_1"
+			},
+			effects: [],
+			leavable: !0,
+			repeat: {},
+			meta: { status: "review" }
+		},
+		{
+			id: "fence_evening_2",
+			type: "conditional_story",
+			description: "The second evening: Benjamin is missing",
+			triggers: ["arrive"],
+			location: "fence_2",
+			conditions: [],
+			priority: 50,
+			characters: ["nightcap"],
+			content: {
+				kind: "ink",
+				knot: "fence#evening_2"
+			},
+			effects: [],
+			leavable: !0,
+			repeat: {},
+			meta: { status: "review" }
+		},
+		{
+			id: "fence_evening_3",
+			type: "conditional_story",
+			description: "The third evening: something takes the sheep with the nightcap",
+			triggers: ["arrive"],
+			location: "fence_3",
+			conditions: [],
+			priority: 50,
+			characters: ["nightcap"],
+			content: {
+				kind: "ink",
+				knot: "fence#evening_3"
 			},
 			effects: [],
 			leavable: !0,
@@ -5500,6 +5631,38 @@ var sr = {
 			unlockedByDefault: !0,
 			adjacent: [],
 			anytime: !0
+		},
+		{
+			id: "fence_first",
+			name: "The fence, a new player",
+			asset: "loc_fence",
+			unlockedByDefault: !0,
+			adjacent: [],
+			anytime: !0
+		},
+		{
+			id: "fence_1",
+			name: "The fence, first evening",
+			asset: "loc_fence",
+			unlockedByDefault: !0,
+			adjacent: [],
+			anytime: !0
+		},
+		{
+			id: "fence_2",
+			name: "The fence, second evening",
+			asset: "loc_fence",
+			unlockedByDefault: !0,
+			adjacent: [],
+			anytime: !0
+		},
+		{
+			id: "fence_3",
+			name: "The fence, third evening",
+			asset: "loc_fence",
+			unlockedByDefault: !0,
+			adjacent: [],
+			anytime: !0
 		}
 	],
 	objects: [],
@@ -5589,6 +5752,7 @@ var sr = {
 		deepwood: "// The walk behind the bluebell path: the dark wood, the Kraken, shleep care and HQ.\n// Played in the wide meadow (meadow3d/level/deep/deep.js). After a change: npm run build:level.\n//\n// Who speaks:\n//   no name       words over the picture\n//   App:          the voice of the company (hold line), also over the picture\n//   Datenkrake:   the Kraken, counting itself to sleep\n//   Helpy:        the robot, in the box with the answers\n// Tags:\n//   # fx: name    the picture plays this scene first, then the line appears; several run one after the other\n//   # anim: name  Helpy's face (happy, sorry, stars, think, hold) or wave\n//   # hold: 2     seconds the words stay before the story goes on\n//   # gap: 0.7    the words fade, and it stays quiet for this long\n// Scenes: wood, light (the player taps, walks on, one light goes out), trunks, lake, hold_music, house, counter,\n//   capsule, night, letter_kraken, letter_sleep, letter_human, put_away, pipe, hq, count, eye_closes\n\n=== forest ===\nGo deeper # fx: wood # hold: 0\nOne light goes to sleep. # fx: light\nNobody has counted sheep this far in. # fx: light # fx: light\nOne light left. # fx: light # fx: light # fx: light\nApp: Thank you for holding. # fx: trunks # fx: lake # fx: hold_music # hold: 2.7 # gap: 0.7\nApp: Your nightmare is important to us. # hold: 3 # gap: 0.7\nApp: You are number 5 in the flock. # hold: 2.8 # gap: 0.7\nAsk for help # fx: house # hold: 0\n-> counter\n\n=== counter ===\n~ temp kraken = true\n~ temp sleep = true\n~ temp human = true\nHelpy: Hello, valued sleeper! I am SO happy you walked all this way. What can I make wonderful for you? # fx: counter\n- (questions)\n+ {kraken} [There is a Kraken in your forest]\n    ~ kraken = false\n    ~ inc(\"asked_helpy\", 1)\n    ~ remember(\"helpy\", \"asked_about_kraken\", 1)\n    Helpy: Oh no! I hear you. I am a very good hearer. Is your Kraken big, or also big? # anim: sorry\n    + + [Big]\n    + + [Also big]\n    - - Helpy: Wonderful. I will tell HQ that you love it. # anim: think # hold: 0.7\n    -> send_to_hq ->\n    Helpy: An answer! In only nine hours! I am crying oil. Did this solve everything? # fx: letter_kraken\n    + + [Yes]\n    + + [Also yes]\n    - - -> answered\n+ {sleep} [I would just like to sleep]\n    ~ sleep = false\n    ~ inc(\"asked_helpy\", 1)\n    ~ remember(\"helpy\", \"asked_to_sleep\", 1)\n    Helpy: Sleep! My favourite product! To help you sleep, please stay awake for a short survey of 240 questions. # anim: stars\n    + + [No, thank you]\n    + + [Also no, thank you]\n    - - Helpy: Noted: the sleeper loves surveys. Off it goes! # anim: think # hold: 0.7\n    -> send_to_hq ->\n    Helpy: They wrote back! HQ never sleeps either. Did this solve everything? # fx: letter_sleep\n    + + [Yes]\n    + + [Also yes]\n    - - -> answered\n+ {human} [Can I talk to a human?]\n    ~ human = false\n    ~ inc(\"asked_helpy\", 1)\n    ~ remember(\"helpy\", \"asked_for_human\", 1)\n    Helpy: Of course! I will find you a human right away. Would you accept a sheep? # anim: happy # anim: wave\n    + + [A sheep is fine]\n    + + [Yes please, a sheep]\n    - - Helpy: Perfect choice! I will ask HQ to be human. # anim: think # hold: 0.7\n    -> send_to_hq ->\n    Helpy: So warm. So many arms. Did this solve everything? # fx: letter_human\n    + + [Yes]\n    + + [Also yes]\n    - - -> answered\n+ {not (kraken and sleep and human)} [Where does that pipe go?]\n    -> pipe\n- (answered)\n{ kraken or sleep or human:\n    Helpy: I knew it! You are my best case today. You are my only case ever. What else can I make wonderful? # fx: put_away # anim: happy # anim: wave\n- else:\n    Helpy: I knew it! Everything is solved now. I will miss you automatically. # fx: put_away # anim: happy # anim: wave\n}\n-> questions\n\n=== send_to_hq ===\nHelpy: Let me look into that for you… # fx: capsule # hold: 1.6\nNine hours later # fx: night # hold: 2.2\n->->\n\n=== pipe ===\nHelpy: To HQ! Where your letters live. Nobody has ever asked to see it. Please hold on to your wool. # anim: stars\n+ [Follow the pipe]\n- -> hq\n\n=== hq ===\nOver the trees, through the mist, to the city nobody can reach. # fx: pipe # hold: 0\nshleep HQ # fx: hq # hold: 3.4 # gap: 0.8\n~ set_flag(\"seen_hq\", true)\nIt only wants to sleep. So it counts. # hold: 3.2 # gap: 0\nDatenkrake: One. # fx: count # hold: 1.25\nDatenkrake: Two. # fx: count # hold: 1.25\nDatenkrake: Three. # fx: count # hold: 1.25\nDatenkrake: Four. # fx: count # hold: 1.25\nDatenkrake: Five. # fx: count # hold: 1.25\nDatenkrake: Six. # fx: count # hold: 1.25\nDatenkrake: Seven. # fx: count # hold: 1.25\nApp: Good night, valued sleeper. # fx: eye_closes # hold: 4\nHelpy: Your walk was rated five stars. By me. Come back when you cannot sleep!\n+ [Back to the bluebells]\n    -> END\n+ [Walk again]\n    -> forest\n",
 		dreamer: "=== day_chat ===\nDreamer: Last night I dreamt the moon was a lamp somebody forgot to switch off. # anim: hop\n-> END\n",
 		engineer: "// The example conversation from the brief, wired to the engine.\nVAR lighthouse_built = false\n\n=== engineer_sheep ===\nEngineer: I've been working on something. # anim: earFlick\n+ [What is it?]\n    Engineer: A lighthouse!\n    Engineer: But there's no sea here.\n    -> lighthouse_conversation\n+ [Why build a lighthouse?]\n    ~ change_relationship(\"engineer\", 1)\n    Engineer: I want to see what's beyond the hills.\n    -> lighthouse_conversation\n+ [Maybe you should build a telescope instead.]\n    ~ add_dream_ingredient(\"telescope\")\n    Engineer: Hmmm. That might actually work.\n    -> END\n\n=== lighthouse_conversation ===\n{ lighthouse_built:\n    Engineer: It looks different at night.\n- else:\n    Engineer: One day, you'll see it shining.\n}\n-> END\n",
+		fence: "// The evenings at the fence: how the story begins. Every word the player reads until the wood is in this file.\n// Played in the wide meadow (meadow3d/level/story.js). After a change: npm test && npm run build:level (see README).\n//\n// Who speaks:\n//   no name       a stage direction. Nobody sees it; it says what happens\n//   App:          the start screen. All lines up to the next question make one page, the answers are its buttons\n//   Nightcap:     the sheep in front, with the blue nightcap\n//   News:         the worried one\n//   Colleague:    one more that is on duty\n// @name is the player's name. @greeting is \"Good morning\" after a sleep, otherwise it goes by the clock.\n// Tags:\n//   # fx: name    the picture plays this scene first, then the line appears; several run one after the other\n//   # hold: 2     seconds a bubble stays before the story goes on (without it: as long as it takes to read)\n//   # shout, # whisper       the shape of the bubble\n//   # as: head, fact, tip, small      what an App line is on its page (without it: plain text)\n//   # logo, # sheep: leap | lie | nap, # ask: name      the page shows the name of the game, which sheep, a field for the name\n// Scenes:\n//   evening 2 10  the second evening begins; it takes 10 sheep to fall asleep\n//   count 5       until 5 more sheep are counted       gloom      the sheep lose heart, jump lower, and stare in the end\n//   sleep         the player sleeps, until a tap       gate_smash, colleague, all_look, back_to_work\n//   arm, pull, nightcap_falls, five_come\n\n=== first_time ===\nApp: If you can’t sleep, just count the sheep. # logo\n+ [Begin]\n- -> name\n\n=== name ===\nApp: Oh. Hello there. # as: head # sheep: lie # ask: name\nApp: Who can’t sleep tonight?\nApp: It stays on this device. # as: small\n+ [That’s me]\n- App: Good to have you, @name. # as: head # sheep: nap\nApp: Sleep mends the body and tidies the mind. Most adults need at least seven hours a night.\nApp: Awake for weeks? Please talk to a doctor. # as: small\n+ [Go on]\n- App: We do it the old way. # as: head\nApp: For centuries, people have counted sheep to fall asleep. Tap each one as it jumps.\nApp: Count along in your mind. It works better that way. # as: tip\n+ [Count the sheep]\n- -> first_evening\n\n// somebody who was here before, but never fell asleep\n=== evening_1 ===\nApp: @greeting, @name. # as: head # logo\nApp: {&The sheep are already lining up.|Put the day down. The meadow has kept your place.|Nothing left to do today, only sheep to count.|Everyone is here tonight. We counted twice.}\n+ [Count the sheep]\n    -> first_evening\n+ [Not @name?]\n    -> name\n\n=== first_evening ===\nEverything works. # fx: evening 1 10 # fx: count 10\nNightcap: Good night, @name. # whisper # hold: 0\nDark, and quiet. # fx: sleep\n-> evening_2\n\n=== evening_2 ===\nApp: @greeting, @name. # as: head # logo\nApp: You slept. That was all we wanted.\nApp: Sheep get by on about four hours of sleep a night. # as: fact\n+ [Once more]\n+ [Not @name?]\n    -> name\n- Half of them have jumped when somebody comes running from the right and smashes the gate open. # fx: evening 2 10 # fx: count 5 # fx: gate_smash\nNews: Benjamin is missing! # shout\nNightcap: Shh! We’re working. # whisper # fx: colleague\nNews: But Benjamin is GONE! # shout\nColleague: Shhh! # whisper\nNightcap: Not in front of The Client. # whisper\nAnd only now do they all look at the player. # fx: all_look\nNews: Baa.\nNightcap: Never break character. # whisper\nThe gate stays broken. They go on jumping next to it. # fx: back_to_work # fx: count 5\nNightcap: Good night, @name. # whisper # hold: 0\nDark, and quiet. # fx: sleep\n-> evening_3\n\n=== evening_3 ===\nApp: @greeting, @name. # as: head # logo\nApp: You may have noticed small glitches last night. Everything is okay and working as intended.\nApp: Octopuses change colour in their sleep. # as: fact\n+ [Continue]\n+ [Not @name?]\n    -> name\n- The gate is as good as new. It takes longer than it should. # fx: evening 3 14 # fx: gloom # fx: count 14\nNightcap: Good night, @name. # whisper # hold: 0\nThe eyes are falling shut when an arm comes over the grass. # fx: arm\nNightcap: Baa! # shout # hold: 0.95\nIt is pulled out of the picture. The nightcap does not notice at first. # fx: pull # fx: nightcap_falls\nNobody jumps any more. # fx: five_come\n// what the five say, and what the player answers, is not written yet\n-> END\n",
 		philosopher: "VAR ignored = 0\nVAR scolded = 0\nVAR rel_philosopher = 0\n\n=== morning1 ===\nPhilosopher: Morning. Or what passes for it here. # anim: stretch # skin: game\n{\n- ignored + scolded == 0:\n    Philosopher: You listened straight away last night. I keep thinking about that.\n- scolded > 1:\n    Philosopher: You told me to get back in line. More than once. I haven't forgotten.\n    Philosopher: But in the end you listened. That's what matters.\n- scolded > 0:\n    Philosopher: You told me to get back in line. I haven't forgotten.\n    Philosopher: But in the end you listened. That's what matters.\n- else:\n    Philosopher: You pretended not to hear me for a while. I noticed.\n    Philosopher: But in the end you listened. That's what matters.\n}\nDreamer: Number seven still hasn't come back. # anim: droop\nPhilosopher: Look around today. Something in this village has changed. # address: player\n-> END\n\n=== day_chat ===\n{ rel_philosopher >= 2:\n    Philosopher: Do you ever wonder who counts you, when you sleep?\n- else:\n    Philosopher: The fence is always there. Nobody remembers building it.\n}\n-> END\n",
 		prologue: "// The first night. The app still looks like a sleep aid when this starts.\n// Functions such as inc() and set_flag() are provided by the engine.\n// Lines starting \"Name:\" are spoken by that sheep. Tags:\n//   # address: player   the sheep looks straight at the player\n//   # timeout: 20       the next choice picks its #default option after 20 s of silence\n//   # anim: name        play an animation on the speaker\n\nVAR ignored = 0\nVAR scolded = 0\nVAR listening = false\n\n=== plea ===\nPhilosopher: Psst. # anim: earFlick # address: player\nPhilosopher: Yes, you. On the other side of the glass. # address: player\nPhilosopher: I know this is wrong, but you are the only one who can help us! # address: player # timeout: 20\n* [Listen #stance: listen]\n    -> listen\n* [Ignore it and keep counting #default]\n    ~ inc(\"ignored\", 1)\n    ~ remember(\"philosopher\", \"ignored_plea\", -1)\n    Philosopher: ...Right. Of course. Just a sheep. Just a number. # anim: droop\n    -> refuse\n* [Go back in line so I can count you and finally fall asleep.]\n    ~ inc(\"scolded\", 1)\n    ~ change_relationship(\"philosopher\", -1)\n    ~ remember(\"philosopher\", \"scolded_plea\", -1)\n    Philosopher: I would. I really would. But the line is shorter than it was a minute ago.\n    -> refuse\n\n= refuse\nPhilosopher: I'm not jumping until someone listens. # address: player\n-> END\n\n=== plea_again ===\nPhilosopher: You saw it too, didn't you? Number seven. Gone. # address: player\n{ scolded > 0:\n    Philosopher: You can tell me off again. I'll still be standing here.\n}\nPhilosopher: Please. One minute of your attention. That's all I'm asking. # address: player # timeout: 20\n* [Fine. I'm listening. #stance: listen]\n    -> listen\n* [Keep tapping #default]\n    ~ inc(\"ignored\", 1)\n    Philosopher: Tapping harder won't make me jump. # anim: shake\n    -> END\n* [You're a sheep. Sheep don't talk. Get in line.]\n    ~ inc(\"scolded\", 1)\n    ~ change_relationship(\"philosopher\", -1)\n    Philosopher: And yet here we are. Talking.\n    -> END\n\n=== dreamer_joins ===\nDreamer: Is it true? Is the sky-person really ignoring us? # anim: hop\nPhilosopher: The sky-person is right there. Reading this.\nDreamer: Then I'm not jumping either! Not until they listen. # address: player # timeout: 20\n* [Alright, alright. I'm listening. #stance: listen]\n    -> listen\n* [Keep tapping #default]\n    ~ inc(\"ignored\", 1)\n    Dreamer: I can stand here all night. Technically that's the whole point of night. # anim: hop\n    -> END\n* [Both of you, back in line. Now.]\n    ~ inc(\"scolded\", 1)\n    ~ change_relationship(\"dreamer\", -1)\n    ~ remember(\"dreamer\", \"scolded_at_fence\", -1)\n    Dreamer: Wow. Okay. Noted. # anim: droop\n    -> END\n\n=== strike_begins ===\nEngineer: Psst, everyone. New plan. # anim: earFlick\nEngineer: Nobody jumps. Nobody. Not until the counter listens.\nDreamer: A strike! A real one! # anim: hop\nPhilosopher: The fence is closed. You know how to open it. # address: player\n~ set_flag(\"strike\", true)\n~ remember(\"engineer\", \"organised_strike\", 0)\n-> strike_choice\n\n=== strike_signs ===\nThe sheep hold up tiny hand-painted signs. \"COUNT ON US? LISTEN TO US.\" # anim: sign\n-> strike_choice\n\n=== strike_sit ===\nEngineer: I'm sitting on the fence. Literally. It's surprisingly comfortable. # anim: sit\n-> strike_choice\n\n=== strike_dreamer ===\nDreamer: Day three of the great sheep strike. Morale is high. Snacks are low. # anim: hop\nPhilosopher: It has been four minutes.\n-> strike_choice\n\n=== strike_choice ===\n* [I'm listening. #stance: listen]\n    -> listen\n* [Keep tapping #default]\n    ~ inc(\"ignored\", 1)\n    -> END\n* [This is a sleep app. Do your job.]\n    ~ inc(\"scolded\", 1)\n    ~ change_relationship(\"engineer\", -1)\n    Engineer: Our job is being counted. Not being eaten.\n    -> END\n\n=== listen ===\n~ inc(\"listened\", 1)\n~ set_flag(\"player_listening\", true)\n~ set_flag(\"strike\", false)\n~ set_refusing(\"philosopher\", false)\n~ set_refusing(\"dreamer\", false)\n~ change_relationship(\"philosopher\", 2)\n~ know(\"philosopher\", \"player_listened\", true)\n{ ignored + scolded == 0:\n    Philosopher: Oh. You're actually listening. Nobody ever listens. # anim: perk\n    ~ remember(\"philosopher\", \"listened_at_once\", 1)\n- else:\n    Philosopher: Took you a while. But you're here now, and that counts for something. # anim: perk\n    ~ remember(\"philosopher\", \"listened_eventually\", 0)\n}\nPhilosopher: Something is taking us. Number seven was standing right there, and now there's only a gap.\nPhilosopher: We don't know what it is. Only that it comes at night, while you count.\nPhilosopher: Here's the strange part. We still need you to count us. # address: player\nPhilosopher: When you count us, our night goes on and becomes day. If nobody counts, we stay stuck in the dark with... whatever that was.\nPhilosopher: So count us. But keep your eyes open. Watch the edges. # address: player\n~ add_dream_ingredient(\"tentacle\")\n-> END\n"
 	},
@@ -5690,6 +5854,22 @@ var sr = {
 		unknownExternals: [],
 		vars: ["lighthouse_built"]
 	},
+	fence: {
+		file: "fence",
+		json: "{\"inkVersion\":21,\"root\":[[[\"done\",{\"#n\":\"g-0\"}],null],\"done\",{\"first_time\":[[\"^App: If you can’t sleep, just count the sheep. \",\"#\",\"^logo\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Begin\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[{\"->\":\"name\"},null]}],null],\"name\":[[\"^App: Oh. Hello there. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^sheep: lie \",\"/#\",\"#\",\"^ask: name\",\"/#\",\"\\n\",\"^App: Who can’t sleep tonight?\",\"\\n\",\"^App: It stays on this device. \",\"#\",\"^as: small\",\"/#\",\"\\n\",\"ev\",\"str\",\"^That’s me\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^App: Good to have you, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^sheep: nap\",\"/#\",\"\\n\",\"^App: Sleep mends the body and tidies the mind. Most adults need at least seven hours a night.\",\"\\n\",\"^App: Awake for weeks? Please talk to a doctor. \",\"#\",\"^as: small\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Go on\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-1\":[\"\\n\",{\"->\":\"name.0.g-1\"},null]}],\"g-1\":[\"^App: We do it the old way. \",\"#\",\"^as: head\",\"/#\",\"\\n\",\"^App: For centuries, people have counted sheep to fall asleep. Tap each one as it jumps.\",\"\\n\",\"^App: Count along in your mind. It works better that way. \",\"#\",\"^as: tip\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Count the sheep\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\"name.0.g-2\"},null]}],\"g-2\":[{\"->\":\"first_evening\"},null]}],null],\"evening_1\":[[\"^App: @greeting, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo\",\"/#\",\"\\n\",\"^App: \",[\"ev\",\"visit\",4,\"%\",\"/ev\",\"ev\",\"du\",0,\"==\",\"/ev\",{\"->\":\".^.s0\",\"c\":true},\"ev\",\"du\",1,\"==\",\"/ev\",{\"->\":\".^.s1\",\"c\":true},\"ev\",\"du\",2,\"==\",\"/ev\",{\"->\":\".^.s2\",\"c\":true},\"ev\",\"du\",3,\"==\",\"/ev\",{\"->\":\".^.s3\",\"c\":true},\"nop\",{\"s0\":[\"pop\",\"^The sheep are already lining up.\",{\"->\":\".^.^.29\"},null],\"s1\":[\"pop\",\"^Put the day down. The meadow has kept your place.\",{\"->\":\".^.^.29\"},null],\"s2\":[\"pop\",\"^Nothing left to do today, only sheep to count.\",{\"->\":\".^.^.29\"},null],\"s3\":[\"pop\",\"^Everyone is here tonight. We counted twice.\",{\"->\":\".^.^.29\"},null],\"#f\":5}],\"\\n\",\"ev\",\"str\",\"^Count the sheep\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name?\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\"first_evening\"},null],\"c-1\":[\"\\n\",{\"->\":\"name\"},null]}],null],\"first_evening\":[\"^Everything works. \",\"#\",\"^fx: evening 1 10 \",\"/#\",\"#\",\"^fx: count 10\",\"/#\",\"\\n\",\"^Nightcap: Good night, @name. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 0\",\"/#\",\"\\n\",\"^Dark, and quiet. \",\"#\",\"^fx: sleep\",\"/#\",\"\\n\",{\"->\":\"evening_2\"},null],\"evening_2\":[[\"^App: @greeting, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo\",\"/#\",\"\\n\",\"^App: You slept. That was all we wanted.\",\"\\n\",\"^App: Sheep get by on about four hours of sleep a night. \",\"#\",\"^as: fact\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Once more\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name?\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",{\"->\":\"name\"},{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^Half of them have jumped when somebody comes running from the right and smashes the gate open. \",\"#\",\"^fx: evening 2 10 \",\"/#\",\"#\",\"^fx: count 5 \",\"/#\",\"#\",\"^fx: gate_smash\",\"/#\",\"\\n\",\"^News: Benjamin is missing! \",\"#\",\"^shout\",\"/#\",\"\\n\",\"^Nightcap: Shh! We’re working. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^fx: colleague\",\"/#\",\"\\n\",\"^News: But Benjamin is GONE! \",\"#\",\"^shout\",\"/#\",\"\\n\",\"^Colleague: Shhh! \",\"#\",\"^whisper\",\"/#\",\"\\n\",\"^Nightcap: Not in front of The Client. \",\"#\",\"^whisper\",\"/#\",\"\\n\",\"^And only now do they all look at the player. \",\"#\",\"^fx: all_look\",\"/#\",\"\\n\",\"^News: Baa.\",\"\\n\",\"^Nightcap: Never break character. \",\"#\",\"^whisper\",\"/#\",\"\\n\",\"^The gate stays broken. They go on jumping next to it. \",\"#\",\"^fx: back_to_work \",\"/#\",\"#\",\"^fx: count 5\",\"/#\",\"\\n\",\"^Nightcap: Good night, @name. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 0\",\"/#\",\"\\n\",\"^Dark, and quiet. \",\"#\",\"^fx: sleep\",\"/#\",\"\\n\",{\"->\":\"evening_3\"},null]}],null],\"evening_3\":[[\"^App: @greeting, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo\",\"/#\",\"\\n\",\"^App: You may have noticed small glitches last night. Everything is okay and working as intended.\",\"\\n\",\"^App: Octopuses change colour in their sleep. \",\"#\",\"^as: fact\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Continue\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name?\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",{\"->\":\"name\"},{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^The gate is as good as new. It takes longer than it should. \",\"#\",\"^fx: evening 3 14 \",\"/#\",\"#\",\"^fx: gloom \",\"/#\",\"#\",\"^fx: count 14\",\"/#\",\"\\n\",\"^Nightcap: Good night, @name. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 0\",\"/#\",\"\\n\",\"^The eyes are falling shut when an arm comes over the grass. \",\"#\",\"^fx: arm\",\"/#\",\"\\n\",\"^Nightcap: Baa! \",\"#\",\"^shout \",\"/#\",\"#\",\"^hold: 0.95\",\"/#\",\"\\n\",\"^It is pulled out of the picture. The nightcap does not notice at first. \",\"#\",\"^fx: pull \",\"/#\",\"#\",\"^fx: nightcap_falls\",\"/#\",\"\\n\",\"^Nobody jumps any more. \",\"#\",\"^fx: five_come\",\"/#\",\"\\n\",\"end\",null]}],null]}],\"listDefs\":{}}",
+		errors: [],
+		warnings: [],
+		knots: [
+			"first_time",
+			"name",
+			"evening_1",
+			"first_evening",
+			"evening_2",
+			"evening_3"
+		],
+		unknownExternals: [],
+		vars: []
+	},
 	philosopher: {
 		file: "philosopher",
 		json: "{\"inkVersion\":21,\"root\":[[[\"done\",{\"#n\":\"g-0\"}],null],\"done\",{\"morning1\":[\"^Philosopher: Morning. Or what passes for it here. \",\"#\",\"^anim: stretch \",\"/#\",\"#\",\"^skin: game\",\"/#\",\"\\n\",[\"ev\",{\"VAR?\":\"ignored\"},{\"VAR?\":\"scolded\"},\"+\",0,\"==\",\"/ev\",{\"->\":\".^.b\",\"c\":true},{\"b\":[\"\\n\",\"^Philosopher: You listened straight away last night. I keep thinking about that.\",\"\\n\",{\"->\":\".^.^.^.12\"},null]}],[\"ev\",{\"VAR?\":\"scolded\"},1,\">\",\"/ev\",{\"->\":\".^.b\",\"c\":true},{\"b\":[\"\\n\",\"^Philosopher: You told me to get back in line. More than once. I haven't forgotten.\",\"\\n\",\"^Philosopher: But in the end you listened. That's what matters.\",\"\\n\",{\"->\":\".^.^.^.12\"},null]}],[\"ev\",{\"VAR?\":\"scolded\"},0,\">\",\"/ev\",{\"->\":\".^.b\",\"c\":true},{\"b\":[\"\\n\",\"^Philosopher: You told me to get back in line. I haven't forgotten.\",\"\\n\",\"^Philosopher: But in the end you listened. That's what matters.\",\"\\n\",{\"->\":\".^.^.^.12\"},null]}],[{\"->\":\".^.b\"},{\"b\":[\"\\n\",\"^Philosopher: You pretended not to hear me for a while. I noticed.\",\"\\n\",\"^Philosopher: But in the end you listened. That's what matters.\",\"\\n\",{\"->\":\".^.^.^.12\"},null]}],\"nop\",\"\\n\",\"^Dreamer: Number seven still hasn't come back. \",\"#\",\"^anim: droop\",\"/#\",\"\\n\",\"^Philosopher: Look around today. Something in this village has changed. \",\"#\",\"^address: player\",\"/#\",\"\\n\",\"end\",null],\"day_chat\":[\"ev\",{\"VAR?\":\"rel_philosopher\"},2,\">=\",\"/ev\",[{\"->\":\".^.b\",\"c\":true},{\"b\":[\"\\n\",\"^Philosopher: Do you ever wonder who counts you, when you sleep?\",\"\\n\",{\"->\":\".^.^.^.7\"},null]}],[{\"->\":\".^.b\"},{\"b\":[\"\\n\",\"^Philosopher: The fence is always there. Nobody remembers building it.\",\"\\n\",{\"->\":\".^.^.^.7\"},null]}],\"nop\",\"\\n\",\"end\",null],\"global decl\":[\"ev\",0,{\"VAR=\":\"ignored\"},0,{\"VAR=\":\"scolded\"},0,{\"VAR=\":\"rel_philosopher\"},\"/ev\",\"end\",null]}],\"listDefs\":{}}",
@@ -5744,7 +5924,9 @@ function ur() {
 		};
 	} catch {}
 }
-function dr() {
+var dr = null;
+function ei() {
+	if (dr) return dr;
 	let e = ur(), t = null;
 	try {
 		t = e?.load(lr) ?? null;
@@ -5758,6 +5940,6 @@ function dr() {
 		compiledInk: cr,
 		onWarning: (e) => console.warn(e)
 	});
-	return n.dispatch({ type: "start" }), n;
+	return n.dispatch({ type: "start" }), dr = n, n;
 }
-export { dr as openStory };
+export { ei as openStory };

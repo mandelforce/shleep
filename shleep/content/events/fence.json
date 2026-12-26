@@ -1,0 +1,62 @@
+[
+  {
+    "id": "fence_evening_first",
+    "type": "conditional_story",
+    "description": "The very first visit: the app says hello, asks for a name, and the first evening begins",
+    "triggers": ["arrive"],
+    "location": "fence_first",
+    "conditions": [],
+    "priority": 50,
+    "characters": ["nightcap"],
+    "content": { "kind": "ink", "knot": "fence#first_time" },
+    "effects": [],
+    "leavable": true,
+    "repeat": {},
+    "meta": { "status": "review" }
+  },
+  {
+    "id": "fence_evening_1",
+    "type": "conditional_story",
+    "description": "Somebody who was here before, but never fell asleep",
+    "triggers": ["arrive"],
+    "location": "fence_1",
+    "conditions": [],
+    "priority": 50,
+    "characters": ["nightcap"],
+    "content": { "kind": "ink", "knot": "fence#evening_1" },
+    "effects": [],
+    "leavable": true,
+    "repeat": {},
+    "meta": { "status": "review" }
+  },
+  {
+    "id": "fence_evening_2",
+    "type": "conditional_story",
+    "description": "The second evening: Benjamin is missing",
+    "triggers": ["arrive"],
+    "location": "fence_2",
+    "conditions": [],
+    "priority": 50,
+    "characters": ["nightcap"],
+    "content": { "kind": "ink", "knot": "fence#evening_2" },
+    "effects": [],
+    "leavable": true,
+    "repeat": {},
+    "meta": { "status": "review" }
+  },
+  {
+    "id": "fence_evening_3",
+    "type": "conditional_story",
+    "description": "The third evening: something takes the sheep with the nightcap",
+    "triggers": ["arrive"],
+    "location": "fence_3",
+    "conditions": [],
+    "priority": 50,
+    "characters": ["nightcap"],
+    "content": { "kind": "ink", "knot": "fence#evening_3" },
+    "effects": [],
+    "leavable": true,
+    "repeat": {},
+    "meta": { "status": "review" }
+  }
+]

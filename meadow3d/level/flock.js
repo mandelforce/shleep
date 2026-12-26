@@ -93,7 +93,7 @@ export class Flock {
       sh.jump = true;
       const p = (((t - j.t0) % lap) + lap) % lap;
       if (t >= j.t0 && (!j.on || p < j.p)) {
-        j.walk = this.gate.isOpen;
+        j.walk = this.gate.isOpen && !this.story.round; // in the story they jump, even next to an open gate
         j.on = !this.sleep.asleep && !this.story.hold; // nobody new sets out when the player sleeps
         j.told = j.hopping = false;
         j.over = null;

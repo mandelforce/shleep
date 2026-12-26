@@ -1,0 +1,14 @@
+{
+  "id": "colleague",
+  "name": "Colleague",
+  "asset": "sheep_colleague",
+  "personality": "One of the sheep on duty at the fence. Wants no trouble.",
+  "traits": ["cautious", "quiet"],
+  "initialGoals": [],
+  "initialConcerns": [],
+  "inkFile": "fence",
+  "conversations": [],
+  "dreamAssociations": [],
+  "defaultLocation": null,
+  "meta": { "status": "review", "notes": "Stands at the fence of the wide meadow, not in the village, so there is no default location." }
+}

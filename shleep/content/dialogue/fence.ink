@@ -1,0 +1,93 @@
+// The evenings at the fence: how the story begins. Every word the player reads until the wood is in this file.
+// Played in the wide meadow (meadow3d/level/story.js). After a change: npm test && npm run build:level (see README).
+//
+// Who speaks:
+//   no name       a stage direction. Nobody sees it; it says what happens
+//   App:          the start screen. All lines up to the next question make one page, the answers are its buttons
+//   Nightcap:     the sheep in front, with the blue nightcap
+//   News:         the worried one
+//   Colleague:    one more that is on duty
+// @name is the player's name. @greeting is "Good morning" after a sleep, otherwise it goes by the clock.
+// Tags:
+//   # fx: name    the picture plays this scene first, then the line appears; several run one after the other
+//   # hold: 2     seconds a bubble stays before the story goes on (without it: as long as it takes to read)
+//   # shout, # whisper       the shape of the bubble
+//   # as: head, fact, tip, small      what an App line is on its page (without it: plain text)
+//   # logo, # sheep: leap | lie | nap, # ask: name      the page shows the name of the game, which sheep, a field for the name
+// Scenes:
+//   evening 2 10  the second evening begins; it takes 10 sheep to fall asleep
+//   count 5       until 5 more sheep are counted       gloom      the sheep lose heart, jump lower, and stare in the end
+//   sleep         the player sleeps, until a tap       gate_smash, colleague, all_look, back_to_work
+//   arm, pull, nightcap_falls, five_come
+
+=== first_time ===
+App: If you can’t sleep, just count the sheep. # logo
++ [Begin]
+- -> name
+
+=== name ===
+App: Oh. Hello there. # as: head # sheep: lie # ask: name
+App: Who can’t sleep tonight?
+App: It stays on this device. # as: small
++ [That’s me]
+- App: Good to have you, @name. # as: head # sheep: nap
+App: Sleep mends the body and tidies the mind. Most adults need at least seven hours a night.
+App: Awake for weeks? Please talk to a doctor. # as: small
++ [Go on]
+- App: We do it the old way. # as: head
+App: For centuries, people have counted sheep to fall asleep. Tap each one as it jumps.
+App: Count along in your mind. It works better that way. # as: tip
++ [Count the sheep]
+- -> first_evening
+
+// somebody who was here before, but never fell asleep
+=== evening_1 ===
+App: @greeting, @name. # as: head # logo
+App: {&The sheep are already lining up.|Put the day down. The meadow has kept your place.|Nothing left to do today, only sheep to count.|Everyone is here tonight. We counted twice.}
++ [Count the sheep]
+    -> first_evening
++ [Not @name?]
+    -> name
+
+=== first_evening ===
+Everything works. # fx: evening 1 10 # fx: count 10
+Nightcap: Good night, @name. # whisper # hold: 0
+Dark, and quiet. # fx: sleep
+-> evening_2
+
+=== evening_2 ===
+App: @greeting, @name. # as: head # logo
+App: You slept. That was all we wanted.
+App: Sheep get by on about four hours of sleep a night. # as: fact
++ [Once more]
++ [Not @name?]
+    -> name
+- Half of them have jumped when somebody comes running from the right and smashes the gate open. # fx: evening 2 10 # fx: count 5 # fx: gate_smash
+News: Benjamin is missing! # shout
+Nightcap: Shh! We’re working. # whisper # fx: colleague
+News: But Benjamin is GONE! # shout
+Colleague: Shhh! # whisper
+Nightcap: Not in front of The Client. # whisper
+And only now do they all look at the player. # fx: all_look
+News: Baa.
+Nightcap: Never break character. # whisper
+The gate stays broken. They go on jumping next to it. # fx: back_to_work # fx: count 5
+Nightcap: Good night, @name. # whisper # hold: 0
+Dark, and quiet. # fx: sleep
+-> evening_3
+
+=== evening_3 ===
+App: @greeting, @name. # as: head # logo
+App: You may have noticed small glitches last night. Everything is okay and working as intended.
+App: Octopuses change colour in their sleep. # as: fact
++ [Continue]
++ [Not @name?]
+    -> name
+- The gate is as good as new. It takes longer than it should. # fx: evening 3 14 # fx: gloom # fx: count 14
+Nightcap: Good night, @name. # whisper # hold: 0
+The eyes are falling shut when an arm comes over the grass. # fx: arm
+Nightcap: Baa! # shout # hold: 0.95
+It is pulled out of the picture. The nightcap does not notice at first. # fx: pull # fx: nightcap_falls
+Nobody jumps any more. # fx: five_come
+// what the five say, and what the player answers, is not written yet
+-> END

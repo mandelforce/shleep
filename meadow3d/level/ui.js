@@ -2,7 +2,7 @@
 // player falls asleep and wakes up, and the bag with everything taken from the Naptime shop. The elements stand in level.html.
 import { wake, mute, muted, onMute } from './sound.js';
 import { giftCanvas } from './gifts.js';
-import { keep, save } from './keep.js';
+import { keep } from './keep.js';
 import { Talk } from './talk.js';
 import { SEAT } from './plan.js';
 
@@ -60,29 +60,17 @@ export function counting(M) {
   };
   M.sleep.onSleep = () => {
     document.body.classList.add('asleep');
-    keep.slept = true; // the next time it is morning (title.js)
-    save();
-    story.slept();
-    who = story.round ? story.front : nearest(M);
+    if (story.round) return; // the script goes on (fence.ink)
+    who = nearest(M);
     who.q.murmur = true;
-    talk.say(who, named('Good night') + '.', { time: story.round === 3 ? 5 : 9, whisper: true });
-  };
-  const up = () => {
-    document.body.classList.remove('asleep');
-    who.q.murmur = false;
+    talk.say(who, named('Good night') + '.', { time: 9, whisper: true });
   };
   M.sleep.onWake = () => {
-    up();
+    document.body.classList.remove('asleep');
     talk.hush();
-    if (story.round) M.onMorning();
-    else keep.slept = false;
-    save();
+    if (who) who.q.murmur = false;
   };
-  story.onStartle = () => {
-    up();
-    keep.slept = false;
-    save();
-  };
+  story.onStartle = () => document.body.classList.remove('asleep');
   addEventListener('keydown', (e) => {
     if ((e.key !== ' ' && e.key !== 'Enter') || e.target.closest('button, input') || e.repeat) return;
     if (M.sleep.asleep) M.sleep.wake();
@@ -94,7 +82,7 @@ export function counting(M) {
   return (dt) => {
     talk.update(dt);
     document.body.style.setProperty('--awake', (1 - 0.8 * M.sleep.s).toFixed(2));
-    if (seen < 0 || M.room || M.lift > 0 || M.giving || story.run || story.over) return;
+    if (seen < 0 || M.room || M.lift > 0 || M.giving || story.hold || story.over) return;
     const at = Math.abs(M.cx - SEAT.x) < M.view.w * 0.5 && M.vh < 1600,
       was = seen;
     seen = at ? seen + dt : 0;

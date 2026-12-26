@@ -60,7 +60,7 @@ export class Sleep {
   // one more sheep. Its place in the lullaby is its number
   sheep() {
     if (this.asleep) return;
-    if (this.goal < 0.02) this.n = 0;
+    if (this.goal < 0.02 && !this.keep) this.n = 0; // keep: the story remembers how many it were
     lullaby(this.n, this.need, this.s);
     this.n++;
     this.since = 0;

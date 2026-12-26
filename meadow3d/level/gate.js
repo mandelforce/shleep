@@ -5,11 +5,11 @@ import * as THREE from 'three';
 import { GATE, FENCE } from './plan.js';
 
 const vert = /* glsl */ `
-attribute vec3 aP; attribute vec4 aF; uniform float uA; varying vec2 vUv; varying float vL, vIron, vShade;
-void main(){ float s = sin(uA), c = cos(uA), l = aP.x + 40., h = aP.y, d = aP.z;      // l along the gate, h up, d through it
+attribute vec3 aP; attribute vec4 aF; uniform float uA, uSag; varying vec2 vUv; varying float vL, vIron, vShade;
+void main(){ float s = sin(uA), c = cos(uA), l = aP.x + 40., h = aP.y - l * uSag, d = aP.z;      // l along the gate, h up, d through it
   float X = ${GATE.X.toFixed(1)} - l * s + d * c, z = (${(GATE.z0 * 1000).toFixed(1)} - l * c - d * s) / 1000.;
   gl_Position = projectionMatrix * viewMatrix * vec4(${FENCE.vx.toFixed(1)} + X / z, -(${FENCE.vy.toFixed(1)} + (${GATE.eye.toFixed(1)} - h) / z), 0., 1.); gl_Position.z = (z - 2.6) * .5;
-  vUv = aF.yz; vIron = aF.w; vL = aF.x; vShade = h / ${GATE.high.toFixed(1)}; }`;
+  vUv = aF.yz; vIron = aF.w; vL = aF.x; vShade = aP.y / ${GATE.high.toFixed(1)}; }`;
 const frag = /* glsl */ `
 uniform float uIl; varying vec2 vUv; varying float vL, vIron, vShade;
 float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
@@ -129,13 +129,14 @@ export class Gate {
     g.setAttribute('aF', new THREE.BufferAttribute(new Float32Array(F), 4));
     g.setIndex(I);
     this.a = { value: 0 };
+    this.sag = { value: 0 }; // how far it hangs down once somebody ran through it
     const mk = (o) => {
       const m = new THREE.Mesh(
         g,
         new THREE.ShaderMaterial({
           vertexShader: vert,
           fragmentShader: frag,
-          uniforms: { uA: this.a, uIl: S.uIl },
+          uniforms: { uA: this.a, uSag: this.sag, uIl: S.uIl },
           transparent: true,
           premultipliedAlpha: true,
           side: THREE.DoubleSide,
@@ -163,7 +164,17 @@ export class Gate {
     this.touched = true;
     return this.want;
   }
+  // somebody runs through it: it flies open, swings back and forth, and hangs crooked from then on
+  smash() {
+    this.want = this.touched = this.broken = true;
+    this.v = 19;
+  }
+  mend() {
+    this.want = this.broken = false;
+    this.a.value = this.v = this.sag.value = 0;
+  }
   update(dt, blocked) {
+    if (this.broken) this.sag.value += (0.085 - this.sag.value) * Math.min(1, dt * 7);
     this.wait = !this.want && blocked && this.a.value > 0.3;
     let to = this.want || this.wait ? 1.36 : 0;
     if (!this.touched && (this.idle -= dt) < 0) {
