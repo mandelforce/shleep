@@ -4,9 +4,9 @@
 <title>shleep</title>
 <link rel="icon" type="image/png" sizes="64x64" href="./logo/icon-64.png"><link rel="apple-touch-icon" href="./logo/icon-180.png"><link rel="manifest" href="./logo/app.webmanifest"><meta name="theme-color" content="#040b22">
 <meta name="claude:search" content="One continuous storybook night level in three.js (WebGL) to wander through and zoom: chalk cliffs with a lighthouse above the sea, a hill where sheep jump a wooden fence and are counted, a pond with a shy koi, a great oak, a village, a bluebell wood and a mossy stream. The moon arcs behind everything, sheep blink and hop, trees sway.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap" media="print" onload="this.media='all'">
+<link rel="preload" href="./fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  @font-face{font-family:Fredoka;src:url(./fonts/fredoka.woff2) format('woff2');font-weight:500 600;font-display:swap}
   :root{--round:Fredoka,ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;--glass:rgba(14,34,82,.42);--line:rgba(196,214,255,.26)}
   html,body{margin:0;height:100%;background:#040b22;color:#e6ecff;font:500 15px/1.3 var(--round);overflow:hidden;-webkit-user-select:none;user-select:none}
   #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(2,8,30,0) 62%,rgba(2,8,30,.42) 100%)}
@@ -76,6 +76,23 @@
   body.asleep #night{visibility:visible;animation:night 24s 4.5s ease both}@keyframes night{0%{opacity:0}10%,45%{opacity:.9}100%{opacity:.16}}
   #zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud{filter:opacity(var(--awake,1))}
   body.asleep :is(#zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud,#count,#tip,#bagsay){visibility:hidden}
+  /* the title screen: words in front of the moon, before the view sinks to the meadow (level/title.js) */
+  #title{position:fixed;left:0;right:0;top:0;height:100%;z-index:6;overflow:auto;display:flex;color:#e6ecff;transition:opacity .8s;-webkit-overflow-scrolling:touch}#title[hidden]{display:none}#title.off{opacity:0;pointer-events:none}
+  #title::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgba(4,14,48,0) 30%,rgba(4,14,48,.62) 62%,rgba(4,14,48,.72))}
+  #title form{position:relative;margin:auto;box-sizing:border-box;width:min(100%,460px);padding:calc(20px + env(safe-area-inset-top)) 28px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;text-align:center;animation:page .7s ease both}@keyframes page{from{opacity:0;transform:translateY(10px)}}
+  #title :is(h2,p,small,.other){text-shadow:0 0 5px #06143f,0 0 12px #06143f,0 0 20px #06143f}#title.low::before{background:linear-gradient(rgba(4,14,48,0) 8%,rgba(4,14,48,.7) 42%)}
+  #title .art{display:flex;flex-direction:column;align-items:center;margin-bottom:14px}#title .art img{display:block}
+  #title .sheep{height:clamp(120px,25vh,230px);animation:bob 5s ease-in-out infinite}#title .sheep.leap{animation-name:leap}@keyframes bob{50%{transform:scale(1.015,.985)}}@keyframes leap{50%{transform:translateY(-10px) rotate(-1.5deg)}}
+  #title h1{margin:-6px 0 0}#title h1 img{width:min(74vw,330px);height:auto}
+  #title h2{margin:0 0 8px;font:600 clamp(24px,6.6vw,30px)/1.2 var(--round);color:#fff6dc;outline:none;overflow-wrap:anywhere;text-wrap:balance}
+  #title p{margin:0 0 12px;font-size:17px;line-height:1.45;text-wrap:pretty}#title small{margin-top:14px;font-size:14px;line-height:1.4;color:#b9c8f0}
+  #title input{-webkit-user-select:text;user-select:text;width:min(100%,300px);box-sizing:border-box;margin:6px 0 4px;padding:13px 18px;border-radius:18px;border:2px solid rgba(196,214,255,.4);background:rgba(8,26,68,.8);color:#fff6dc;font:600 20px/1.2 var(--round);text-align:center}#title input::placeholder{color:#9fb2e4;font-weight:500}
+  #title .go{margin-top:12px;min-width:210px;padding:14px 28px;border:0;border-radius:999px;background:#ffeec4;color:#14265f;font:600 19px/1.2 var(--round);cursor:pointer;box-shadow:0 4px 0 #c99f62,0 10px 30px rgba(4,12,40,.45);transition:transform .15s,box-shadow .15s,opacity .3s}#title .go:active{transform:translateY(3px);box-shadow:0 1px 0 #c99f62}#title .go:disabled{opacity:.45;cursor:default}
+  #title .other{margin-top:12px;padding:12px 16px;border:0;background:none;color:#c9d6f8;font:500 15px/1.2 var(--round);text-decoration:underline;text-underline-offset:3px;cursor:pointer}#title :is(button,input):focus-visible{outline:3px solid #9cc0ff;outline-offset:3px}
+  #title.low .sheep{height:clamp(64px,24vh,110px)}#title.low h1 img{width:220px}#title.low[data-page=name] .art{display:none}#title.low .art{margin-bottom:6px}#title.low form{padding-top:12px;padding-bottom:12px}
+  @media (orientation:landscape) and (max-height:520px){#title form{width:min(100%,600px)}#title p{margin-bottom:8px;font-size:16px}}
+  body.titled :is(#zoom,#tog,#fs,#where,.edge,#bag,.hud,#hud,#count,#tip,#bagsay,.hint,#climbb){visibility:hidden}body.titled #snd{z-index:7}
+  @media (prefers-reduced-motion:reduce){#title form,#title .sheep{animation:none}}
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
 </head>
@@ -89,6 +106,7 @@
 <div id="bag" hidden><button id="bagb" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5h12l1.4 10.2a2 2 0 0 1-2 2.3H6.6a2 2 0 0 1-2-2.3z"/><path d="M8.6 11V7.2a3.4 3.4 0 0 1 6.8 0V11"/></svg><i></i></button><div id="bagrow"></div></div>
 <div id="bagsay" role="status"></div><button id="take" class="deeper"></button>
 <div id="night" role="status"><b></b><span>Good night. Tap to wake up.</span></div>
+<div id="title" role="dialog" aria-label="Welcome to shleep" hidden><form novalidate></form></div>
 <div id="where" aria-hidden="true"><i></i></div>
 <button id="caveout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg>Back outside</button><button id="stairs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h5v-5h5V9h5V4"/></svg><span>Up the stairs</span></button><button id="deeper">Go deeper</button><button id="climbb" class="deeper">Climb up</button><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
 <button id="fs" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -107,6 +125,7 @@
 import { Level, L0, R1, WW, VH } from './level/level.js';
 import { SEAT, PAR } from './level/plan.js';
 import { sounds, counting, gifts } from './level/ui.js';
+import { title } from './level/title.js';
 const c = document.getElementById('c'), load = document.getElementById('load'), bar = document.querySelector('#bar i'), $ = (id) => document.getElementById(id);
 let M; try { M = window.M = new Level(c); } catch (e) { $('err').style.display = 'flex'; load.remove(); throw e; }
 const q = new URLSearchParams(location.search);
@@ -225,12 +244,11 @@ const places = { kraken: -6230, sea: -6230, bay: -4130, fence: SEAT.x + 30, hedg
 if (q.has('view') && q.get('view') !== 'all') M.cx = places[q.get('view')] ?? SEAT.x; else M.cx = places.fence; if (q.has('x')) M.cx = +q.get('x');
 const t0 = performance.now(); M.resize(); if (q.get('view') === 'all') M.vh = M.maxVh; if (M.asp < 1 && !q.has('x') && (!q.has('view') || q.get('view') === 'fence')) { M.cx = -2382; M.vh = 880; } if (q.has('vh')) M.vh = +q.get('vh'); if (q.has('cy')) M.cy = +q.get('cy'); else if (q.get('view') === 'top') M.cy = 2600; M.clampCam(); M.setView();
 await M.build((p) => { bar.style.width = Math.round(p * 100) + '%'; }); sounds(); counts = counting(M); const bag = gifts(M); perf.build = (performance.now() - t0) / 1000; ready = true;
-const opening = still == null && slow === 1 && !q.has('x') && !q.has('view') && !q.has('vh') && q.get('open') !== '0'; if (opening) { M.lift = 760; M.tiles(); }
+const opening = still == null && !q.has('x') && !q.has('view') && !q.has('vh') && q.get('open') !== '0'; let waiting = opening; if (opening) { M.lift = 760; M.tiles(); title(M, () => { waiting = false; if (slow < 1) M.lift = 0; setTimeout(quiet, 9000); }); } else setTimeout(quiet, 8000);
 load.style.opacity = 0; setTimeout(() => { load.style.display = 'none'; }, 400);
-let rose = 0; function loop(now) { const ms = now - last, slack = calm(now); if (ms < (M.sleep.dark ? (M.sleep.deep > 80 ? 900 : 60) : slack ? 30 : 10.5)) { requestAnimationFrame(loop); return; } const dt = Math.min(0.1, ms / 1000) * slow; last = now; t += dt; steer(dt); counts(dt); if (M.lift > 0) { rose += dt * (hurry ? 4 : 1); const u = Math.min(1, rose / 5.2), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; M.lift = u >= 1 ? 0 : 760 * (1 - e); } if (!slack && !M.sleep.dark) keepPace(ms); M.frame(t, dt); perfTick(ms); requestAnimationFrame(loop); }
+let rose = 0; function loop(now) { const ms = now - last, slack = calm(now); if (ms < (M.sleep.dark ? (M.sleep.deep > 80 ? 900 : 60) : slack ? 30 : 10.5)) { requestAnimationFrame(loop); return; } const dt = Math.min(0.1, ms / 1000) * slow; last = now; t += dt; steer(dt); counts(dt); if (M.lift > 0 && !waiting) { rose += dt * (hurry ? 4 : 1); const u = Math.min(1, rose / 5.2), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; M.lift = u >= 1 ? 0 : 760 * (1 - e); } if (!slack && !M.sleep.dark) keepPace(ms); M.frame(t, dt); perfTick(ms); requestAnimationFrame(loop); }
 if (still == null) requestAnimationFrame(loop);
 else { window.renderAt = async (tt) => { for (let s = 0; s <= tt; s += 0.1) M.frame(s, 0.1); for (let i = 0; i < 100 && (M.queue.length || M.run.length); i++) M.feeder.feed(6e7), await new Promise((r) => setTimeout(r, 50)); M.frame(tt, 0); steer(0); }; await window.renderAt(still); window.ready = true; }
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => M.resize(), 120); });
-setTimeout(quiet, 8000);
 </script>
 </body></html>

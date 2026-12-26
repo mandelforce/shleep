@@ -1,6 +1,6 @@
-// What stays until the next evening, in this browser only: the hats in the bag, who wears which, whether the sound is off.
+// What stays until the next evening, in this browser only: the player's name, the hats in the bag, who wears which, whether the sound is off.
 const NAME = 'shleep',
-  fresh = { v: 1, mute: false, bag: [], worn: {}, stock: null, made: 0, nights: 0 };
+  fresh = { v: 1, mute: false, bag: [], worn: {}, stock: null, made: 0, nights: 0, name: '', visits: 0 };
 let got = null;
 try {
   got = JSON.parse(localStorage.getItem(NAME));
@@ -9,6 +9,7 @@ try {
 }
 const ok = got && got.v === 1 && Array.isArray(got.bag) && got.worn && typeof got.worn === 'object';
 export const keep = { ...fresh, ...(ok ? got : {}) };
+if (typeof keep.name !== 'string') keep.name = '';
 export function save() {
   try {
     localStorage.setItem(NAME, JSON.stringify(keep));

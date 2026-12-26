@@ -51,6 +51,7 @@ export function counting(M) {
   M.sleep.onSleep = () => {
     document.body.classList.add('asleep');
     night.querySelector('b').textContent = `${M.sleep.n} sheep`;
+    night.querySelector('span').textContent = `Good night${keep.name ? ', ' + keep.name : ''}. Tap to wake up.`;
   };
   M.sleep.onWake = () => {
     document.body.classList.remove('asleep');

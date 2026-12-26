@@ -1,0 +1,206 @@
+// The title screen. The game opens in the night sky: here the name of the game floats in front of the moon, and only when the player is
+// ready does the view sink to the fence. The first time it asks for a name and says what the night is for; later it only says good evening.
+import { keep, save } from './keep.js';
+
+const LOGO = new URL(import.meta.url.includes('/level/title.js') ? '../logo/' : './logo/', import.meta.url).href;
+const pic = (n) => `${LOGO}title-${n}.webp`;
+
+// one of these greets whoever comes back; the later ones only after some nights
+const WELCOME = [
+  'The sheep are already lining up.',
+  'Put the day down. The meadow has kept your place.',
+  'Nothing left to do today, only sheep to count.',
+  'No hurry. The night is long and the grass is soft.',
+  'Somebody has been waiting for you by the fence.',
+  'All seventeen are here. We counted twice.',
+];
+const BY_DAY = ['Time for a nap? The sheep are ready.', 'A little rest counts, too.'];
+const welcome = (h) => (h >= 5 && h < 18 ? BY_DAY[keep.visits % 2] : WELCOME[(keep.visits - 1) % (keep.nights > 2 ? 6 : 4)]);
+const greeting = (h) =>
+  h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : h >= 18 ? 'Good evening' : 'Still awake';
+
+// the pages: which sheep, headline, words, small print, button
+const pages = {
+  title: () => ({
+    sheep: 'leap',
+    word: true,
+    text: keep.name ? [welcome(new Date().getHours())] : ['If you can’t sleep, just count the sheep.'],
+    head: keep.name ? `${greeting(new Date().getHours())}, ${keep.name}${new Date().getHours() < 5 ? '?' : ''}` : '',
+    go: keep.name ? 'Count the sheep' : 'Begin',
+    next: keep.name ? null : 'name',
+    other: keep.name ? `Not ${keep.name}?` : '',
+  }),
+  name: () => ({
+    sheep: 'lie',
+    head: 'Oh. Hello there.',
+    text: ['Who is it that can’t sleep tonight?'],
+    ask: true,
+    small: 'Your name stays on this device.',
+    go: 'That’s me',
+    next: 'sleep',
+  }),
+  sleep: () => ({
+    sheep: 'nap',
+    head: `Good to have you here, ${keep.name}.`,
+    text: [
+      'While you sleep, your body mends itself and your mind puts the day in order. Most adults need at least seven hours of it, night after night.',
+      'So tonight, let’s look after yours.',
+    ],
+    small: 'If you lie awake for weeks, a doctor can do more for you than any sheep.',
+    go: 'Go on',
+    next: 'sheep',
+  }),
+  sheep: () => ({
+    sheep: 'leap',
+    head: 'We do it the old way.',
+    text: [
+      'For centuries, people who couldn’t sleep have counted sheep. One fence, one sheep, one breath at a time.',
+      'Tap each sheep as it jumps. After seventeen, your eyes will close by themselves.',
+      'All seventeen are here tonight. They like being counted.',
+    ],
+    go: 'Count the sheep',
+    next: null,
+  }),
+};
+
+// shows the title until the player goes to the sheep; done() then lets the view sink
+export function title(M, done) {
+  const el = document.getElementById('title'),
+    box = el.querySelector('form'),
+    make = (tag, cls, txt) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (txt) e.textContent = txt;
+      return e;
+    };
+  let first = true,
+    leaving = false;
+  keep.visits++;
+  save();
+  document.body.classList.add('titled');
+  el.hidden = false;
+  // the moon stands behind the sheep, wherever the page puts it; without a sheep it waits above
+  const moon = () => {
+    if (leaving) return;
+    const a = box.querySelector('.sheep')?.parentElement,
+      b = a?.getBoundingClientRect(),
+      h = a?.firstChild.offsetHeight || 0,
+      to = h ? { x: (b.left + b.width / 2) / innerWidth, y: (b.top + h * 0.44) / innerHeight } : { x: 0.5, y: -0.3 },
+      m = M.moonS;
+    M.moonS = m ? { x: m.x + (to.x - m.x) * 0.09, y: m.y + (to.y - m.y) * 0.09 } : to;
+    requestAnimationFrame(moon);
+  };
+  // the keys belong to this screen, not to the meadow under it
+  const hold = (e) => {
+    if (e.key === 'Tab' || el.contains(e.target)) return;
+    e.stopImmediatePropagation();
+    if (e.key === 'Enter' || e.key === ' ') box.querySelector('.go')?.focus();
+    e.preventDefault();
+  };
+  addEventListener('keydown', hold, true);
+  const inside = (e) => e.stopPropagation();
+  el.addEventListener('keydown', inside);
+  // a phone's keyboard takes half of the screen: the page keeps to the other half
+  const vv = window.visualViewport,
+    fit = () => {
+      const h = vv ? vv.height : innerHeight;
+      el.style.height = h + 'px';
+      el.style.top = (vv ? vv.offsetTop : 0) + 'px';
+      el.classList.toggle('low', h < 520);
+    };
+  fit();
+  vv?.addEventListener('resize', fit);
+  vv?.addEventListener('scroll', fit);
+  addEventListener('resize', fit);
+
+  const leave = () => {
+    if (leaving) return;
+    leaving = true;
+    el.classList.add('off');
+    document.activeElement?.blur?.();
+    removeEventListener('keydown', hold, true);
+    removeEventListener('resize', fit);
+    vv?.removeEventListener('resize', fit);
+    vv?.removeEventListener('scroll', fit);
+    document.body.classList.remove('titled');
+    M.moonS = null;
+    setTimeout(() => el.remove(), 900);
+    done();
+  };
+  const show = (name) => {
+    const p = pages[name](),
+      art = make('div', 'art'),
+      sheep = make('img', 'sheep ' + p.sheep),
+      head = make('h2', '', p.head),
+      go = make('button', 'go', p.go);
+    el.dataset.page = name;
+    sheep.src = pic(p.sheep);
+    sheep.alt = '';
+    art.append(sheep);
+    if (p.word) {
+      const h1 = make('h1'),
+        w = make('img');
+      w.src = pic('word');
+      w.alt = 'shleep';
+      h1.append(w);
+      art.append(h1);
+    }
+    box.replaceChildren(art);
+    if (p.head) {
+      head.tabIndex = -1;
+      box.append(head);
+    }
+    for (const s of p.text) box.append(make('p', '', s));
+    let ask = null;
+    if (p.ask) {
+      ask = make('input');
+      Object.assign(ask, {
+        type: 'text',
+        maxLength: 24,
+        value: keep.name,
+        placeholder: 'Your name',
+        autocomplete: 'given-name',
+        enterKeyHint: 'done',
+        spellcheck: false,
+      });
+      ask.setAttribute('aria-label', 'Your name');
+      const check = () => (go.disabled = !ask.value.trim());
+      ask.oninput = check;
+      check();
+      box.append(ask);
+    }
+    go.type = 'submit';
+    box.append(go);
+    if (p.small) box.append(make('small', '', p.small));
+    if (p.other) {
+      const o = make('button', 'other', p.other);
+      o.type = 'button';
+      o.onclick = () => show('name');
+      box.append(o);
+    }
+    box.onsubmit = (e) => {
+      e.preventDefault();
+      if (ask) {
+        const n = ask.value.trim().replace(/\s+/g, ' ');
+        if (!n) return;
+        const known = keep.name;
+        keep.name = n;
+        save();
+        // somebody new hears it all; a corrected name does not
+        if (known && known.toLowerCase() === n.toLowerCase()) return show('title');
+      }
+      if (p.next) show(p.next);
+      else leave();
+    };
+    // the next page is read out, and the keyboard goes on from there
+    if (!first) (ask || head).focus({ preventScroll: true });
+    first = false;
+    box.style.animation = 'none';
+    void box.offsetWidth;
+    box.style.animation = '';
+  };
+  // the pictures of the pages to come are fetched meanwhile
+  if (!keep.name) for (const n of ['lie', 'nap']) new Image().src = pic(n);
+  show('title');
+  moon();
+}

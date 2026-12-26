@@ -54,6 +54,15 @@ const shade = (x, a, b, rx, ry) => { x.fillStyle = 'rgba(6,34,66,.32)'; x.beginP
 const put = (x, s, a, y, k, turn = 0) => { x.save(); x.translate(a, y); x.rotate(turn); x.drawImage(s.c, (-s.w / 2) * k, (-s.h + 41) * k, s.w * k, s.h * k); x.restore(); };
 const cloud = (x, i, a, b, w) => x.drawImage(CLOUDS[i], a - w / 2, b - w * 0.446, w, w * 0.446);
 const zs = (x, P) => { x.lineCap = x.lineJoin = 'round'; for (const [a, b, r] of P) for (const [w, c] of [[0.62, '#14265f'], [0.34, '#fff1c4']]) { x.lineWidth = r * w; x.strokeStyle = c; x.beginPath(); x.moveTo(a - r, b - r); x.lineTo(a + r, b - r); x.lineTo(a - r, b + r); x.lineTo(a + r, b + r); x.stroke(); } };
+// the name of the game: letters of wool in the moonlight, the nightcap on the h
+await (async () => { const f = new FontFace('Fredoka', 'url(../fonts/fredoka.woff2)', { weight: '500 600' }); document.fonts.add(await f.load()); })();
+const word = (x) => {
+  x.font = '600 330px Fredoka'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.letterSpacing = '6px';
+  const X = 512 - x.measureText('shleep').width / 2, Y = 470;
+  x.strokeStyle = '#14265f'; x.lineWidth = 46; x.strokeText('shleep', X, Y + 6); x.strokeText('shleep', X, Y);
+  const g = x.createLinearGradient(0, Y - 250, 0, Y + 60); g.addColorStop(0, '#fffdf4'); g.addColorStop(0.55, '#ffeec4'); g.addColorStop(1, '#f2cf96'); x.fillStyle = g; x.fillText('shleep', X, Y);
+  const c = giftCanvas('hat:night', 12), w = 178, h = (w * c.height) / c.width, s = x.measureText('s').width; x.save(); x.translate(X + s + 46, Y - 205); x.rotate(-0.16); x.drawImage(c, -w * 0.44, -h * 0.86, w, h); x.restore();
+};
 const MOTIFS = {
   hill: (x) => { sky(x); moon(x, 512, 490, 400); stars(x, [[100, 130, 22], [934, 210, 24], [900, 78, 12], [206, 50, 12]]); hill(x, 800); shade(x, 512, 902, 350, 34); put(x, sheep(0.6), 512, 908, 1.83); },
   face: (x) => { sky(x); moon(x, 560, 400, 400); stars(x, [[96, 150, 28], [190, 60, 14]]); put(x, sheep(0.6), 490, 1085, 2.25); },
@@ -70,13 +79,23 @@ const MOTIFS = {
   mark: (x) => { sky(x); stars(x, [[190, 250, 26], [840, 700, 22], [250, 770, 13]]); moon(x, 512, 512, 330); const c = giftCanvas('hat:night', 13); x.save(); x.translate(520, 520); x.rotate(0.12); x.drawImage(c, -c.width / 2, -c.height / 2); x.restore(); },
 };
 // kind: a motif; bare: the sheep on nothing; close: for the smallest sizes
-window.draw = ({ kind = 'jump', round = false, close = false, bare = false, size = N } = {}) => {
+window.draw = ({ kind = 'jump', round = false, close = false, bare = false, size = N, trim = 0 } = {}) => {
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = N; x.imageSmoothingQuality = 'high';
   if (round) { x.beginPath(); x.roundRect(0, 0, N, N, N * 0.225); x.clip(); }
-  if (bare) put(x, sheep(0.6), 512, 908, 1.83); else MOTIFS[close ? 'face' : kind](x);
+  if (bare === 'word') word(x);
+  else if (bare === 'leap') put(x, sheep(0.6, true), 490, 830, 1.62, -0.1);
+  else if (bare === 'nap') put(x, sheep(1), 512, 908, 1.83);
+  else if (bare) put(x, sheep(0.6), 512, 908, 1.83);
+  else MOTIFS[close ? 'face' : kind](x);
+  if (trim) { // only what is painted, `trim` pixels wide
+    const d = x.getImageData(0, 0, N, N).data; let a = N, b = 0, t = N, u = 0;
+    for (let i = 0; i < N * N; i++) if (d[i * 4 + 3] > 8) { const X = i % N, Y = (i / N) | 0; a = Math.min(a, X); b = Math.max(b, X); t = Math.min(t, Y); u = Math.max(u, Y); }
+    const o = document.createElement('canvas'), y = o.getContext('2d'), w = b - a + 1, h = u - t + 1; o.width = trim; o.height = Math.round((trim * h) / w); y.imageSmoothingQuality = 'high'; y.drawImage(c, a, t, w, h, 0, 0, o.width, o.height); return o.toDataURL('image/webp', 0.9);
+  }
   if (size === N) return c.toDataURL('image/png');
   const o = document.createElement('canvas'), y = o.getContext('2d'); o.width = o.height = size; y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, size, size); return o.toDataURL('image/png');
 };
 for (const kind in MOTIFS) { const i = new Image(); i.src = draw({ kind, round: true }); i.width = 480; document.body.append(i); for (const w of [64, 32]) { const j = new Image(); j.src = draw({ kind, round: true, size: w * 2 }); j.width = w; document.body.append(j); } }
+for (const bare of ['word', 'leap', 'nap']) { const i = new Image(); i.src = draw({ bare, trim: 480 }); document.body.append(i); }
 window.ready = true;
 </script>
