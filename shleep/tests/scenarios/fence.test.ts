@@ -17,7 +17,7 @@ describe('the evenings at the fence', () => {
     const h = play('fence_first');
     expect(effects(h)).toEqual([
       'evening 1 10', 'count 10', 'sleep',
-      'evening 2 10', 'count 5', 'gate_smash', 'colleague', 'all_look', 'back_to_work', 'count 5', 'sleep',
+      'evening 2 10', 'count 5', 'gate_open', 'colleague', 'all_look', 'back_to_work', 'count 5', 'sleep',
       'evening 3 14', 'gloom', 'count 14', 'arm', 'pull', 'nightcap_falls', 'five_come',
     ]);
     expect(h.lines()).toContain('Benjamin is missing!');

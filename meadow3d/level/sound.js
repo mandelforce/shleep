@@ -552,14 +552,14 @@ export const morning = now((A, t) => {
 });
 
 // ---- the story: something wet and heavy comes over the grass, closes, and a nightcap lands
-// a gate that was in the way
-export const smash = now((A, t, where) => {
+// a gate thrown open: the knock against it, the hinges, and the bang when it hits its stop
+export const fling = now((A, t, where) => {
   const g = spot(A, where);
-  puff(A, g, t, 0.2, 0.9, 1500, { rise: 0.02, bend: 300, q: 0.6 });
-  note(A, g, 128, t, 0.26, 0.7, { bend: 56 });
-  for (let i = 0; i < 9; i++)
-    note(A, g, 380 + 700 * R(), t + 0.02 + 0.05 * i + 0.05 * R(), 0.05, 0.2 - 0.016 * i, { type: 'triangle', bend: 240 });
-  for (const d of [0.42, 0.78]) note(A, g, 104, t + d, 0.12, 0.26, { bend: 70 });
+  note(A, g, 150, t, 0.12, 0.4, { bend: 80 });
+  puff(A, g, t, 0.07, 0.3, 900, { rise: 0.04 });
+  for (let i = 0; i < 5; i++) note(A, g, 300 + 60 * i, t + 0.02 + 0.025 * i, 0.04, 0.08, { type: 'triangle' });
+  note(A, g, 104, t + 0.13, 0.2, 0.5, { bend: 60 });
+  puff(A, g, t + 0.13, 0.08, 0.4, 700, { rise: 0.03 });
 });
 export const slither = now((A, t, where) => {
   const g = spot(A, where);

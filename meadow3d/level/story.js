@@ -7,10 +7,9 @@ import { Arm } from './kraken.js';
 import { giftTex } from './gifts.js';
 import { HATBOX } from './hats.js';
 import { keep, save } from './keep.js';
-import { CALM } from './bounds.js';
 import { clamp, lerp, smooth } from './util.js';
 import { GATE } from './plan.js';
-import { hoof, baa, slither, snatch, smash, land } from './sound.js';
+import { hoof, baa, slither, snatch, fling, land } from './sound.js';
 import { quiet } from './audio.js';
 
 const FRONT = -2474; // where the sheep with the nightcap stands (scenery.js)
@@ -30,7 +29,7 @@ const SCENES = {
   count: 'count',
   gloom: 'loseHeart',
   sleep: 'sleep',
-  gate_smash: 'gateSmash',
+  gate_open: 'gateOpen',
   colleague: 'colleague',
   all_look: 'allLook',
   back_to_work: 'backToWork',
@@ -67,27 +66,6 @@ export class Story {
     for (const m of this.arm.all) m.visible = false;
     this.cap = L.spr(giftTex('hat:night', true), 0, 0, HATBOX.w, HATBOX.h, 58.72, { fine: 0 }).m;
     this.cap.visible = false;
-    // pieces of the gate
-    this.bits = [0, 1, 2, 3, 4, 5, 6].map((i) => {
-      const w = 26 + ((i * 13) % 22),
-        q = new THREE.Shape(
-          [
-            [-w, -4],
-            [w - 9, -5],
-            [w, 0],
-            [w - 6, 5],
-            [-w + 7, 5],
-          ].map(([x, y]) => new THREE.Vector2(x * 0.6, y * 0.9)),
-        ),
-        m = new THREE.Mesh(
-          new THREE.ShapeGeometry(q),
-          new THREE.MeshBasicMaterial({ color: [0x7f97c4, 0x5d74a4, 0x9db4dc][i % 3], transparent: true, depthTest: false }),
-        );
-      m.renderOrder = 58.68;
-      m.visible = m.frustumCulled = false;
-      L.scene.add(m);
-      return m;
-    });
     this.capShade = L.shadow(HAT.x, HAT.y, 30, 7, 0);
     this.capShade.jump = true;
     this.capShade.m.visible = false;
@@ -176,7 +154,7 @@ export class Story {
     L.sleep.need = need;
     L.sleep.n = 0;
     L.sleep.keep = true;
-    L.gate.mend();
+    L.gate.shut();
     L.dressUp(f, 'hat:night');
     f.q.murmur = f.q.stare = false;
     f.q.look = null;
@@ -276,7 +254,7 @@ export class Story {
   }
   // ---- 2: Benjamin
   // the worried one comes running along the path from the right, and does not wait for anybody to open the gate
-  *gateSmash() {
+  *gateOpen() {
     const L = this.L,
       [news] = this.extra,
       f = this.front,
@@ -292,56 +270,14 @@ export class Story {
     yield Math.max(0, time - 0.55);
     f.q.look = 1; // it was nearly asleep, and hears the hooves
     yield Math.min(time, 0.55);
-    L.gate.smash();
-    smash([GATE.x, y]);
-    this.splinters(GATE.x, y - 60);
-    this.jolt();
+    L.gate.fling();
+    fling([GATE.x, y]);
     f.q.hop();
     f.q.wide = true;
     yield this.walk(news, -2336, 806, 520);
     news.q.look = -1;
     yield 0.25;
     f.q.wide = false;
-  }
-  // bits of wood fly off and lie in the grass until they fade
-  splinters(x, y) {
-    this.bits.forEach((b, i) => {
-      const a = -0.5 - 0.33 * i,
-        p = { x: x - 10 + 6 * (i % 3), y: y - 14 * (i % 4), vx: 330 * Math.cos(a) - 200, vy: 420 * Math.sin(a) - 60, w: 9 - 2.3 * i, t: 0 },
-        floor = 838 + ((i * 17) % 34);
-      b.visible = true;
-      this.moves.add((dt) => {
-        p.t += dt;
-        if (p.y < floor) {
-          p.vy += 1500 * dt;
-          p.x += p.vx * dt;
-          p.y = Math.min(floor, p.y + p.vy * dt);
-          b.rotation.z += p.w * dt;
-          if (p.y >= floor && p.vy > 260) {
-            p.vy *= -0.32;
-            p.vx *= 0.5;
-            p.y = floor - 1;
-          }
-        }
-        b.position.set(p.x, -p.y, 0);
-        b.material.opacity = 1 - smooth(6, 8, p.t);
-        return (b.visible = p.t < 8) === false;
-      });
-    });
-  }
-  // the picture shakes for a moment
-  jolt() {
-    if (CALM) return;
-    const el = this.L.renderer.domElement;
-    let t = 0;
-    this.moves.add((dt) => {
-      t += dt;
-      const k = Math.max(0, 1 - t / 0.42);
-      el.style.transform = k
-        ? `translate(${(Math.sin(t * 71) * 7 * k * k).toFixed(1)}px,${(Math.cos(t * 58) * 5 * k * k).toFixed(1)}px) scale(${1 + 0.03 * k})`
-        : '';
-      return !k;
-    });
   }
   *colleague() {
     const l = this.extra[1],

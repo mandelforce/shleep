@@ -17,7 +17,7 @@
 // Scenes:
 //   evening 2 10  the second evening begins; it takes 10 sheep to fall asleep
 //   count 5       until 5 more sheep are counted       gloom      the sheep lose heart, jump lower, and stare in the end
-//   sleep         the player sleeps, until a tap       gate_smash, colleague, all_look, back_to_work
+//   sleep         the player sleeps, until a tap       gate_open, colleague, all_look, back_to_work
 //   arm, pull, nightcap_falls, five_come
 
 === first_time ===
@@ -62,7 +62,7 @@ App: Sheep get by on about four hours of sleep a night. # as: fact
 + [Once more]
 + [Not @name?]
     -> name
-- Half of them have jumped when somebody comes running from the right and smashes the gate open. # fx: evening 2 10 # fx: count 5 # fx: gate_smash
+- Half of them have jumped when somebody comes running from the right and throws the gate open. # fx: evening 2 10 # fx: count 5 # fx: gate_open
 News: Benjamin is missing! # shout
 Nightcap: Shh! We’re working. # whisper # fx: colleague
 News: But Benjamin is GONE! # shout
@@ -71,7 +71,7 @@ Nightcap: Not in front of The Client. # whisper
 And only now do they all look at the player. # fx: all_look
 News: Baa.
 Nightcap: Never break character. # whisper
-The gate stays broken. They go on jumping next to it. # fx: back_to_work # fx: count 5
+The gate stays open. They go on jumping next to it. # fx: back_to_work # fx: count 5
 Nightcap: Good night, @name. # whisper # hold: 0
 Dark, and quiet. # fx: sleep
 -> evening_3
@@ -83,7 +83,7 @@ App: Octopuses change colour in their sleep. # as: fact
 + [Continue]
 + [Not @name?]
     -> name
-- The gate is as good as new. It takes longer than it should. # fx: evening 3 14 # fx: gloom # fx: count 14
+- The gate is shut again. It takes longer than it should. # fx: evening 3 14 # fx: gloom # fx: count 14
 Nightcap: Good night, @name. # whisper # hold: 0
 The eyes are falling shut when an arm comes over the grass. # fx: arm
 Nightcap: Baa! # shout # hold: 0.95
