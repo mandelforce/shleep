@@ -336,6 +336,7 @@ export class Level {
     this.ex.view = { x0: v.x0, w: v.w };
     this.ex.update(t, dt, () => 0, this.wind);
     this.moveGifts(dt);
+    this.moveLost(dt, inView, cast);
     this.renderer.render(this.scene, this.cam);
     Z.draw(this.renderer, t, this.asp);
   }

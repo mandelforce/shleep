@@ -23,7 +23,7 @@ The game opens with a title screen in the night sky. The first time it asks for 
 
 Tap each sheep as it jumps (or press the space bar) to count it. Every one plays the next bar of a lullaby and makes your eyes heavier; after a while they fall shut. Many show a trick when they are counted. Which one depends on where you catch them; there is a perfect moment. A tap wakes you up.
 
-On the high mountain is a shop, Naptime. Tap a hat or the folded scarves, take what the shopkeeper tries on, and give it to a sheep outside. It wears it from then on, also tomorrow (kept in your browser).
+On the high mountain is a shop, Naptime. Tap a hat or the folded scarves, take what the shopkeeper tries on, and give it to a sheep outside. It wears it from then on, also tomorrow (kept in your browser), unless the hat flies off in a jump: then it lies somewhere in the grass, and a tap picks it up.
 
 All sound is made in the code. It begins with the first tap.
 

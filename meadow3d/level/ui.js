@@ -113,6 +113,7 @@ export function gifts(M) {
     draw();
     speak('');
   };
+  M.onFound = (id) => speak(`You found the ${words(id).split(' with')[0]}. It is in your bag.`, 4200);
   // in the shop: what the shopkeeper has on can be taken along
   M.shop.onOffer = (id) => {
     take.classList.toggle('on', !!id);

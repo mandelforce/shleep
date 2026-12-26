@@ -131,11 +131,17 @@ export class Flock {
       if (air && !j.hopping) {
         q.hop();
         j.hopping = true;
+        j.loose = 0.09;
         leap([x, y]);
       }
       if (!air && j.hopping) {
         j.hopping = false;
         hoof([x, y], 0, 1.2);
+      }
+      // a hat may come off in the jump, and more easily when it goes over head and heels
+      if (air && j.trick && j.trick !== j.tried) {
+        j.tried = j.trick;
+        j.loose = ['flip', 'backflip', 'double'].includes(j.trick.name) ? 0.34 : 0.14;
       }
       if (!air && o.up < 4 && o.step !== 0 && Math.floor(step / Math.PI) !== j.foot) {
         j.foot = Math.floor(step / Math.PI);
@@ -154,12 +160,17 @@ export class Flock {
       );
       m.renderOrder = j.walk ? 58.15 : 50 + (x < SEAT.x + 60 ? SEAT.y : 712) / 100 + 0.02;
       m.rotation.z = turn;
+      if (j.loose && air && k > 0.2 && (Math.abs(o.rot) > 2.4 || k > 0.45)) {
+        const c = j.loose;
+        j.loose = 0;
+        if (on && !this.sleep.asleep) this.mayLose(j, c);
+      }
       m.material.uniforms.uA.value = fade;
       cast({ ...sh, y: y - 1, rx: sh.rx * sc, ry: sh.ry * sc }, x + o.dx, fade * (1 - 0.55 * clamp((lift + o.up) / 205)));
       if (inView(x, 200)) {
         this.running = true;
-        q.look = o.face ?? j.way;
-        q.wide = o.wide;
+        q.look = o.face ?? j.after ?? j.way;
+        q.wide = o.wide || j.after != null;
         q.update(t, dt);
         const P = q.p;
         P.legs = o.legs;

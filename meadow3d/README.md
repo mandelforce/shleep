@@ -24,6 +24,8 @@ It takes `M.sleep.need` sheep (10 for now; the player is never told and sees no 
 ## Gifts
 
 A gift is a name: `hat:ember`, `hat:plum:stars`, `scarf:moss` (what, cloth, pattern; cloths and patterns in `hats.js`). `gifts.js` makes the picture and hangs it on the sheep's head.
+A hat may fly off in a jump or a hop (`mayLose()`; not in the story). It comes down somewhere on open grass (`GRASS`), lies there also tomorrow (`keep.lost`), and a tap puts it back into the bag.
+
 Sheep are remembered as `h<n>` (the herd, in the order of `scenery.js`), `j<n>` (those that jump) and `c` (the one that climbs): adding a sheep in the middle of the list moves the hats, so add at the end.
 
 `archive/` holds the scenes that came before.

@@ -155,7 +155,7 @@ export class Story {
       time = hold == null ? Math.max(1.3, 1.05 + 0.052 * text.length) : +hold;
     if (shout != null && l === this.extra[0]) l.q.hop();
     this.talk.say(l, text, { time: hold == null ? Infinity : time || 9, shout: shout != null, whisper: whisper != null });
-    if (time) baa([l.act ? l.act.x : l.s.x, 800], l.s.seed, shout != null ? 86 : 150);
+    if (time) baa([l.act ? l.act.x : l.s.x, 800], l.s.seed, l.s.size * (shout != null ? 0.66 : 1.08));
     return time + 0.1;
   }
 

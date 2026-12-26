@@ -336,56 +336,99 @@ export const hoof = now((A, t, where, on = 0, v = 1) => {
 });
 // who bleats just now, by seed: a sheep has one voice only, however fast it is tapped
 const voices = new Map();
-// every sheep has a voice of its own: the small ones speak higher. A soft "meh", through the shape of a mouth
-export const baa = now((A, t, where, seed = 1, size = 132) => {
-  const g = spot(A, where),
-    q = dice(seed * 911 + 7),
-    f = clamp(41000 / size, 190, 460) * (0.92 + 0.16 * q()),
-    d = (0.42 + 0.2 * q()) * (1 + 0.4 * drowsy) * (0.9 + 0.2 * R()),
-    o = A.createOscillator(),
+// breaks off what that sheep is just saying. Gives back when it can begin anew
+const hushed = (A, t, seed) => {
+  const old = voices.get(seed);
+  if (!old || old.A !== A || t >= old.end) return t;
+  old.g.gain.setTargetAtTime(0, t, 0.012);
+  for (const n of old.o) n.stop(t + 0.07);
+  return t + 0.03;
+};
+// Every sheep has a voice of its own: the bigger, the deeper, slower and darker. But the giant by the oak (seed 1) squeaks like a lamb
+const SOUNDS_LIKE = { 1: 92 };
+const voiceOf = (seed, size) => {
+  const q = dice(seed * 911 + 7);
+  q();
+  const s = (SOUNDS_LIKE[seed] ?? size) / 132;
+  return {
+    f: clamp(302 * Math.pow(s, -1.45) * (0.93 + 0.14 * q()), 150, 560),
+    d: (0.46 + 0.16 * q()) * Math.pow(s, 0.5),
+    mouth: Math.pow(s, -0.45) * (0.94 + 0.12 * q()), // where the vowel lies
+    vowel: q(), // from "meh" to "mah"
+    shiver: 7.2 + 3.4 * q(),
+    deep: 0.016 + 0.014 * q(),
+  };
+};
+// one soft "meh", through the shape of a mouth. sung = it keeps to the note
+const meh = (A, to, t, V, f, d, vol, sung) => {
+  const o = A.createOscillator(),
     v = A.createGain(),
     wob = A.createOscillator(),
     deep = A.createGain(),
-    shake = A.createGain();
-  if (g.gain.value < 0.08) return;
-  const old = voices.get(seed);
-  if (old && old.A === A && t < old.end) {
-    if (t - old.t < 0.16) return; // it has hardly opened its mouth
-    old.g.gain.setTargetAtTime(0, t, 0.012); // it breaks off and begins anew
-    for (const n of old.o) n.stop(t + 0.07);
-    t += 0.03;
-  }
-  voices.set(seed, { A, g, o: [o, wob], t, end: t + d });
+    shake = A.createGain(),
+    am = A.createGain(),
+    late = sung ? 0.5 : 0.55;
   o.type = 'sawtooth';
-  o.frequency.setValueAtTime(f * 0.94, t);
-  o.frequency.linearRampToValueAtTime(f * 1.05, t + d * 0.25);
-  o.frequency.linearRampToValueAtTime(f * 0.84, t + d);
-  wob.frequency.value = 8.5 + 2 * q();
-  deep.gain.value = f * 0.022;
+  o.frequency.setValueAtTime(f * (sung ? 0.96 : 0.94), t);
+  o.frequency.linearRampToValueAtTime(f * (sung ? 1 : 1.05), t + (sung ? 0.03 : d * 0.25));
+  if (!sung) o.frequency.linearRampToValueAtTime(f * 0.84, t + d);
+  wob.frequency.value = V.shiver;
+  deep.gain.value = f * V.deep * (sung ? 0.6 : 1);
   shake.gain.value = 0.3;
   wob.connect(deep).connect(o.frequency);
-  const am = A.createGain();
   am.gain.value = 0.7;
   wob.connect(shake).connect(am.gain);
   v.gain.setValueAtTime(0, t);
-  v.gain.linearRampToValueAtTime(0.42 * (1 - 0.4 * drowsy), t + 0.07);
-  v.gain.setValueAtTime(0.42 * (1 - 0.4 * drowsy), t + d * 0.55);
+  v.gain.linearRampToValueAtTime(vol, t + (sung ? 0.03 : 0.07));
+  v.gain.setValueAtTime(vol, t + d * late);
   v.gain.linearRampToValueAtTime(0, t + d);
   for (const [c, w, Q] of [
-    [620 + 90 * q(), 1, 5],
-    [1180 + 160 * q(), 0.5, 7],
-    [2500, 0.13, 6],
+    [lerp(600, 760, V.vowel) * V.mouth, 1, 5],
+    [lerp(1420, 1160, V.vowel) * V.mouth, 0.5, 7],
+    [2500 * V.mouth, 0.13, 6],
   ]) {
     const b = filter(A, 'bandpass', c, Q, am),
       u = A.createGain();
     u.gain.value = w;
     o.connect(u).connect(b);
   }
-  am.connect(v).connect(g);
+  am.connect(v).connect(to);
   o.start(t);
   wob.start(t);
   o.stop(t + d + 0.02);
   wob.stop(t + d + 0.02);
+  return [o, wob];
+};
+export const baa = now((A, t, where, seed = 0, size = 132) => {
+  const g = spot(A, where),
+    V = voiceOf(seed, size),
+    d = V.d * (1 + 0.4 * drowsy) * (0.9 + 0.2 * R()),
+    old = voices.get(seed);
+  if (g.gain.value < 0.08) return;
+  // it has hardly opened its mouth, or it is singing
+  if (old && old.A === A && t < old.end && (old.song || t - old.t < 0.16)) return;
+  t = hushed(A, t, seed);
+  voices.set(seed, { A, g, o: meh(A, g, t, V, V.f, d, 0.42 * (1 - 0.4 * drowsy)), t, end: t + d });
+});
+// the flying sheep (tricks.js) sings the beginning of our lullaby like the hymn of a hero: note, beginning, length
+const HYMN = [
+  [4, 0, 0.13],
+  [4, 0.15, 0.13],
+  [7, 0.3, 0.42],
+  [4, 0.78, 0.13],
+  [7, 0.93, 0.13],
+  [12, 1.08, 0.62],
+];
+export const hymn = now((A, t, where, seed = 0, size = 132) => {
+  const g = spot(A, where),
+    V = voiceOf(seed, size);
+  if (g.gain.value < 0.08) return;
+  // in the octave that suits its voice
+  const low = V.f < 280 ? -12 : V.f > 450 ? 12 : 0,
+    o = [];
+  t = hushed(A, t, seed);
+  for (const [h, at, d] of HYMN) o.push(...meh(A, g, t + at, V, pitch(h + low), d, 0.4 * (1 - 0.4 * drowsy), true));
+  voices.set(seed, { A, g, o, t, end: t + 1.72, song: true });
 });
 export const leap = now((A, t, where) => puff(A, spot(A, where), t, 0.42, 0.13, 380, { bend: 900, rise: 0.5, q: 0.9 }));
 

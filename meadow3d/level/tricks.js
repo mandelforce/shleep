@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { CALM } from './bounds.js';
 import { clamp, smooth } from './util.js';
-import { cloth, land } from './sound.js';
+import { cloth, hymn, land } from './sound.js';
 
 const TAU = Math.PI * 2;
 const ease = (u) => u * u * (3 - 2 * u),
@@ -118,7 +118,10 @@ const pick = (j, names) => {
 };
 const begin = (j, name) => {
   j.trick = { name, k0: LEN[name] ? 0 : Math.max(0, j.k), t: 0 };
-  if (name === 'superman') cloth();
+  if (name === 'superman') {
+    cloth();
+    hymn([j.m.position.x, -j.m.position.y], j.s.seed, j.s.size);
+  }
 };
 const landed = (j, s) => begin(j, pick(j, s > 0.6 ? ['roll', 'pirouette'] : ['roll', 'pirouette', 'bounce', 'moonwalk']));
 

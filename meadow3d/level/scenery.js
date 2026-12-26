@@ -228,7 +228,7 @@ export class Scenery {
         ...this.sheep({
           x: SEAT.x,
           y: SEAT.y,
-          size: 132,
+          size: [148, 116, 132][i], // and their voices with them: deep, high, in between (sound.js)
           seed: 21 + i,
           face: 1,
           look: [1, 3, 8][i],

@@ -34,6 +34,7 @@ export class Visits {
       baa([x, y], l.s.seed, l.s.size);
       return true;
     }
+    if (this.findHat(x, y)) return true;
     const deep = this.kraken.rise;
     if (this.kraken.tap(x, y)) {
       if (deep < 0.1) kraken([x, y]);
@@ -53,7 +54,7 @@ export class Visits {
       if (Math.hypot((x - s.x) / 0.55, (y - (s.y - s.size * 0.47)) / 0.5) < s.size) {
         l.q.hop();
         baa([x, y], s.seed, s.size);
-        this.touch(l);
+        if (!this.mayLose(l, 0.12)) this.touch(l);
         return true;
       }
     }
