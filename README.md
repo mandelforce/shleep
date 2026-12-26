@@ -1,4 +1,4 @@
-<img src="meadow3d/logo/logo.png" width="180" alt="A drowsy sheep with a blue nightcap in front of the moon">
+<img src="meadow3d/logo/logo.png" width="180" alt="A drowsy sheep with a blue nightcap jumps over a fence in front of the moon">
 
 # shleep
 

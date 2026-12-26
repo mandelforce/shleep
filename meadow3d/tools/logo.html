@@ -8,19 +8,37 @@ import { LivingSheep, loadSheep } from '../sheeplife.js';
 import { putOn, giftCanvas } from '../level/gifts.js';
 await loadSheep();
 const N = 1024, TAU = Math.PI * 2;
+// a leap to the right, seen a little from the side: the head far ahead but turned to us, the hind legs kicked back, the front legs reaching out
+const AHEAD = 30, HIPS = (await (await fetch('../sheep/sheep.json')).json()).hips;
+const leap = (q) => {
+  q.p.yaw = 0.9; q.p.air = 0;
+  const put = q.m.put.bind(q.m); let leg = 0;
+  q.m.put = (part, m, kind, ...more) => {
+    m = [...m];
+    if (kind === 1) {
+      const [turn, dx, dy] = [[-0.95, -34, 2], [0.5, 22, -12], [-0.6, -8, -10], [1.15, 66, 12]][leg++], c = Math.cos(turn), n = Math.sin(turn), [hx, hy] = HIPS[0], ax = m[0] * hx + m[2] * hy + m[4], ay = m[1] * hx + m[3] * hy + m[5];
+      const w = [c * m[0] - n * m[1], n * m[0] + c * m[1], c * m[2] - n * m[3], n * m[2] + c * m[3]];
+      m = [...w, ax + dx - w[0] * hx - w[2] * hy, ay + dy - w[1] * hx - w[3] * hy];
+    } else if (kind === 2 || kind === 3) m[4] += AHEAD;
+    put(part, m, kind, ...more);
+  };
+};
 // the sheep on nothing, as a canvas; shut: 0 awake, .6 drowsy, 1 asleep; air: it jumps
 const sheep = (shut, air = false) => {
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true, premultipliedAlpha: true }), size = 410, q = new LivingSheep({ size, px: 2.4, seed: 1, face: 0, leap: 0, calm: true, nap: false, look: { head: 1.12, eyes: [1.08, 1.08] }, box: [-size * 0.62, size * 0.62, -size * 0.1, size * 1.6] });
   const m = putOn(q, 'hat:night');
   const c = giftCanvas('hat:night', 14), t = new THREE.CanvasTexture(c); t.premultiplyAlpha = true; m.material.map = t;
   Object.assign(q.p, { shut, yaw: 0, lie: air ? 0 : 1, air: air ? 0.9 : 0, t: 0 });
-  q.m.light(-0.42, 0.6, 0.67); q.m.poseFlat(q.p);
+  q.m.light(-0.42, 0.6, 0.67);
+  if (air) leap(q);
+  q.m.poseFlat(q.p);
+  if (air) q.m.headG.position.x += AHEAD;
   r.outputColorSpace = THREE.LinearSRGBColorSpace; // the colours as they are painted, as in the game
   r.setSize(Math.round(q.w * 2.4), Math.round(q.h * 2.4), false); r.setClearColor(0, 0); r.render(q.scene, q.cam);
   const o = document.createElement('canvas'); o.width = r.domElement.width; o.height = r.domElement.height; o.getContext('2d').drawImage(r.domElement, 0, 0); return { c: o, w: q.w, h: q.h };
 };
 const img = async (u) => { const i = new Image(); i.src = u; await i.decode(); return i; };
-const MOON = await img('../treekit/baked/moon.webp'), CLOUDS = await Promise.all([0, 1, 2].map((i) => img(`../level/tiles/cloud${i}.webp`)));
+const MOON = await img('../treekit/baked/moon.webp'), FENCE = await Promise.all(['a', 'b'].map((i) => img(`../level/tiles/fence${i}.webp`))), CLOUDS = await Promise.all([0, 1, 2].map((i) => img(`../level/tiles/cloud${i}.webp`)));
 // the motifs: x = canvas of 1024 x 1024, sky(), moon(x, y, radius), put(sheep, middle, ground, scale, turned)
 const sky = (x) => {
   const g = x.createLinearGradient(0, 0, 0, N); g.addColorStop(0, '#06153f'); g.addColorStop(0.55, '#123a86'); g.addColorStop(1, '#2f6cba'); x.fillStyle = g; x.fillRect(0, 0, N, N);
@@ -41,16 +59,18 @@ const MOTIFS = {
   face: (x) => { sky(x); moon(x, 560, 400, 400); stars(x, [[96, 150, 28], [190, 60, 14]]); put(x, sheep(0.6), 490, 1085, 2.25); },
   cloud: (x) => { sky(x); moon(x, 660, 330, 270); stars(x, [[130, 170, 24], [250, 70, 13], [930, 620, 16], [80, 480, 13]]); cloud(x, 0, 540, 960, 1240); put(x, sheep(1), 480, 866, 1.5); cloud(x, 1, 500, 1106, 1300); zs(x, [[800, 350, 34], [880, 250, 26], [936, 170, 18]]); },
   moon: (x) => { sky(x); moon(x, 512, 1010, 460); stars(x, [[130, 200, 26], [700, 90, 20], [250, 80, 13], [846, 420, 13], [90, 520, 14]]); shade(x, 512, 588, 210, 24); put(x, sheep(1), 512, 594, 1.2); zs(x, [[760, 262, 32], [842, 172, 24], [902, 100, 17]]); },
-  jump: (x) => { sky(x); moon(x, 512, 440, 385); stars(x, [[90, 170, 24], [944, 160, 22], [160, 70, 12]]); hill(x, 850); fence(x); put(x, sheep(0.6, true), 540, 706, 1.27, -0.14); },
+  jump: (x) => {
+    sky(x); moon(x, 540, 440, 385); stars(x, [[84, 200, 24], [956, 120, 22], [150, 76, 12], [60, 420, 12]]);
+    // the hill falls to the right, the fence comes over it toward us
+    const g = x.createLinearGradient(0, 740, 0, N); g.addColorStop(0, '#2fae86'); g.addColorStop(1, '#0f6257'); x.fillStyle = g; x.beginPath(); x.moveTo(0, 770); x.quadraticCurveTo(420, 730, N, 850); x.lineTo(N, N); x.lineTo(0, N); x.fill();
+    shade(x, 640, 880, 200, 22);
+    const k = 0.56, X = 118, Y = 596; x.drawImage(FENCE[0], X - 480 * k, Y - 60 * k, 500 * k, 500 * k); x.drawImage(FENCE[1], X, Y, 1340 * k, 1290 * k);
+    put(x, sheep(0.6, true), 505, 680, 1.24, -0.1);
+  },
   mark: (x) => { sky(x); stars(x, [[190, 250, 26], [840, 700, 22], [250, 770, 13]]); moon(x, 512, 512, 330); const c = giftCanvas('hat:night', 13); x.save(); x.translate(520, 520); x.rotate(0.12); x.drawImage(c, -c.width / 2, -c.height / 2); x.restore(); },
 };
-// three posts and two rails, in the colours of the fence
-const fence = (x) => {
-  const bar = (a, b, w, h, r) => { const g = x.createLinearGradient(a, b, a, b + h); g.addColorStop(0, '#a9c0ee'); g.addColorStop(0.25, '#6f86bf'); g.addColorStop(1, '#44568f'); x.fillStyle = g; x.strokeStyle = '#1c2552'; x.lineWidth = 9; x.beginPath(); x.roundRect(a, b, w, h, r); x.stroke(); x.fill(); };
-  bar(-30, 792, 1090, 40, 12); bar(-30, 880, 1090, 40, 12); for (const a of [120, 468, 816]) bar(a, 730, 86, 260, 22);
-};
 // kind: a motif; bare: the sheep on nothing; close: for the smallest sizes
-window.draw = ({ kind = 'hill', round = false, close = false, bare = false, size = N } = {}) => {
+window.draw = ({ kind = 'jump', round = false, close = false, bare = false, size = N } = {}) => {
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = N; x.imageSmoothingQuality = 'high';
   if (round) { x.beginPath(); x.roundRect(0, 0, N, N, N * 0.225); x.clip(); }
   if (bare) put(x, sheep(0.6), 512, 908, 1.83); else MOTIFS[close ? 'face' : kind](x);
