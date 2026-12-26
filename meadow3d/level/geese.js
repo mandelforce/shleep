@@ -7,151 +7,248 @@ import { tileFrag } from './paints.js';
 const COLS = 6,
   ROWS = 4,
   N = COLS * ROWS,
-  CW = 180, // one picture; the goose flies to the right, its breast at (CX, CY)
-  CH = 220,
+  CW = 200, // one picture; the goose flies to the right, the middle of its body at (CX, CY)
+  CH = 230,
   CX = 92,
-  CY = 116,
+  CY = 122,
   TAU = Math.PI * 2,
   GLIDE = 0.35, // the point of the beat at which the wings are held out
-  TILT = 0.36, // the back edge of a wing hangs lower than the front one, so it never shrinks to a line
   LINE = '#33211f';
 
-// a wing at point f of the beat, as three stations from the shoulder to the tip: [x, y] of the front edge, and how deep the wing is there.
-// It is worked out in space (z toward us) and then seen from a little above; side: 1 = the near wing, -1 = the far one
+const mid = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+// a wing at point f of the beat: shoulder, wrist and tip on the screen. Worked out in space (z toward us) and seen from a little
+// above; side: 1 = the near wing, -1 = the far one
 const wing = (f, side) => {
-  const a = Math.sin(f) * 0.72 + 0.16, // the arm beats, the hand follows a little later
-    b = a + Math.sin(f - 1.15) * 0.5 - 0.08,
+  const a = Math.sin(f) * 0.74 + 0.2, // the arm beats, the hand follows a little later
+    b = a + Math.sin(f - 1.2) * 0.55 - 0.06,
+    fold = Math.max(0, Math.cos(f)), // on the way up it draws the hand in
+    hand = 52 - 12 * fold,
     at = (x, y, z) => [CX + x + z * 0.16, CY - y + z * 0.42],
-    y1 = Math.sin(a) * 36,
-    z1 = 5 + Math.cos(a) * 36,
-    y2 = y1 + Math.sin(b) * 54,
-    z2 = z1 + Math.cos(b) * 54;
+    y1 = Math.sin(a) * 40,
+    z1 = 5 + Math.cos(a) * 40;
   return [
-    { p: at(11, 5, side * 5), d: 33 },
-    { p: at(15, 5 + y1, side * z1), d: 31 },
-    { p: at(-13, 5 + y2, side * z2), d: 7 },
+    at(17, 5, side * 5),
+    at(23 - 3 * fold, 6 + y1, side * z1),
+    at(-12 - 10 * fold, 6 + y1 + Math.sin(b) * hand, side * (z1 + Math.cos(b) * hand)),
   ];
+};
+// one feather from a to b, round at its end
+const feather = (a, b, w) => {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]],
+    l = Math.hypot(dx, dy) || 1,
+    [ux, uy] = [dx / l, dy / l],
+    [nx, ny] = [-uy * w, ux * w],
+    p = new Path2D();
+  p.moveTo(a[0] + nx * 0.8, a[1] + ny * 0.8);
+  p.lineTo(b[0] + nx - ux * w, b[1] + ny - uy * w);
+  p.quadraticCurveTo(b[0] + nx * 0.8, b[1] + ny * 0.8, b[0], b[1]);
+  p.quadraticCurveTo(b[0] - nx * 0.8, b[1] - ny * 0.8, b[0] - nx - ux * w, b[1] - ny - uy * w);
+  p.lineTo(a[0] - nx * 0.8, a[1] - ny * 0.8);
+  p.closePath();
+  return p;
 };
 function drawWing(c, f, side) {
   const [s, w, t] = wing(f, side),
-    mid = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k],
-    // the back edge: small feathers along the arm, long ones that spread like fingers at the hand
-    back = [];
-  for (let i = 0; i <= 4; i++) {
-    const m = mid(s.p, w.p, i / 4);
-    const d = s.d + (w.d - s.d) * (i / 4);
-    back.push([m[0] - d, m[1] + d * TILT]);
+    near = side > 0,
+    back = (q, d) => [q[0] - d, q[1] + d * 0.34], // toward the tail; the back edge hangs a little, so a wing never shrinks to a line
+    list = [];
+  // the long feathers of the hand, spread like fingers, then those of the arm
+  for (let i = 5; i >= 0; i--) {
+    const k = i / 5,
+      to = mid(back(w, 45), t, k ** 0.85),
+      out = Math.sin(k * Math.PI) * 5;
+    list.push([
+      feather(mid(w, t, 0.42 * k), [to[0] - out, to[1] + out * 0.3], 6.4 - 1.4 * k),
+      near ? ['#5a3f37', '#4c342f'][i % 2] : '#452e2b',
+    ]);
   }
-  for (let i = 1; i <= 4; i++) {
-    const k = i / 4,
-      m = mid(w.p, t.p, 0.25 + 0.75 * k);
-    const d = w.d * (1 - k) + 9 * k + 6 * Math.sin(k * Math.PI);
-    back.push([m[0] - d, m[1] + d * TILT]);
-  }
-  c.beginPath();
-  c.moveTo(...s.p);
-  c.quadraticCurveTo(w.p[0] + 3, (s.p[1] + w.p[1]) / 2, ...w.p);
-  c.quadraticCurveTo(w.p[0] - 4, w.p[1] + (t.p[1] - w.p[1]) * 0.45, ...t.p);
-  let l = t.p;
-  for (let i = back.length - 1; i >= 0; i--) {
-    const q = back[i];
-    c.quadraticCurveTo(q[0] - 5, (l[1] + q[1]) / 2, q[0], q[1]); // every feather ends round
+  const wide = Math.max(5.5, Math.hypot(w[0] - s[0], w[1] - s[1]) / 8.5);
+  for (let i = 5; i >= 0; i--)
+    list.push([
+      feather(mid(s, w, (i + 0.4) / 6), back(mid(s, w, (i + 0.4) / 6), 45 - Math.abs(i - 3)), wide),
+      near ? ['#8a6551', '#7d5a49'][i % 2] : '#5e443b',
+    ]);
+  // the soft short ones over them, along the front edge
+  const cover = new Path2D(),
+    end = mid(w, t, 0.5);
+  cover.moveTo(...s);
+  cover.quadraticCurveTo(w[0] + 2, (s[1] + w[1]) / 2, w[0] + 1, w[1]);
+  cover.quadraticCurveTo(w[0] - 2, w[1] + (end[1] - w[1]) * 0.6, ...end);
+  let l = end;
+  for (const q of [
+    back(mid(w, t, 0.24), 13),
+    back(w, 21),
+    back(mid(s, w, 0.75), 25),
+    back(mid(s, w, 0.5), 27),
+    back(mid(s, w, 0.25), 28),
+    back(s, 28),
+  ]) {
+    const m = mid(l, q, 0.5);
+    cover.quadraticCurveTo(...back(m, 7), ...q); // a scalloped edge
     l = q;
   }
-  c.closePath();
-  const g = c.createLinearGradient(w.p[0] + 4, 0, w.p[0] - 42, 0);
-  g.addColorStop(0, side > 0 ? '#c9a585' : '#8d6c58');
-  g.addColorStop(0.45, side > 0 ? '#9a7359' : '#6f5145');
-  g.addColorStop(1, side > 0 ? '#5c4038' : '#4a3230');
-  c.fillStyle = g;
-  c.lineWidth = 3.4;
+  cover.closePath();
   c.strokeStyle = LINE;
-  c.stroke();
-  c.fill();
-  // the quills, and the row of short feathers over them
+  c.lineWidth = 4.4;
+  for (const [q] of list) c.stroke(q);
+  c.stroke(cover);
+  for (const [q, colour] of list) {
+    c.fillStyle = colour;
+    c.fill(q);
+    c.lineWidth = 1.3;
+    c.strokeStyle = near ? 'rgba(236,208,178,.42)' : 'rgba(214,180,150,.2)';
+    c.stroke(q);
+  }
+  const g = c.createLinearGradient(w[0] + 2, 0, w[0] - 30, 0);
+  g.addColorStop(0, near ? '#dcbc9b' : '#94735e');
+  g.addColorStop(1, near ? '#a67d62' : '#745548');
+  c.fillStyle = g;
+  c.fill(cover);
+  c.lineWidth = 1.4;
+  c.strokeStyle = 'rgba(51,33,31,.5)';
+  c.stroke(cover);
   c.save();
-  c.clip();
-  c.lineWidth = 1.5;
-  c.strokeStyle = 'rgba(45,27,24,.55)';
-  back.forEach((q, i) => {
-    const m = i <= 4 ? mid(s.p, w.p, i / 4) : mid(w.p, t.p, (i - 4) / 4);
-    c.beginPath();
-    c.moveTo(q[0] - 2, q[1]);
-    c.lineTo(q[0] + (m[0] - q[0]) * 0.55, q[1] + (m[1] - q[1]) * 0.55);
-    c.stroke();
-  });
-  c.lineWidth = 3;
-  c.strokeStyle = side > 0 ? 'rgba(250,232,208,.9)' : 'rgba(214,186,160,.55)'; // moonlight on the front edge
+  c.clip(cover);
+  c.lineWidth = 3.4;
+  c.strokeStyle = near ? 'rgba(255,241,220,.95)' : 'rgba(224,198,172,.5)'; // moonlight on the front edge
   c.beginPath();
-  c.moveTo(s.p[0] - 3, s.p[1]);
-  c.quadraticCurveTo(w.p[0], (s.p[1] + w.p[1]) / 2, w.p[0] - 3, w.p[1]);
-  c.quadraticCurveTo(w.p[0] - 7, w.p[1] + (t.p[1] - w.p[1]) * 0.45, ...t.p);
+  c.moveTo(...s);
+  c.quadraticCurveTo(w[0] + 2, (s[1] + w[1]) / 2, w[0] + 1, w[1]);
+  c.quadraticCurveTo(w[0] - 2, w[1] + (end[1] - w[1]) * 0.6, ...end);
   c.stroke();
   c.restore();
 }
+// a leg laid back under the tail, with the webbed foot hanging behind it
+function drawFoot(c, x, y, dark) {
+  const leg = new Path2D(),
+    web = new Path2D();
+  leg.moveTo(x, y);
+  leg.lineTo(x - 21, y + 3);
+  web.moveTo(x - 18, y + 1);
+  web.quadraticCurveTo(x - 30, y - 3, x - 41, y - 1); // three toes with skin between them
+  web.quadraticCurveTo(x - 36, y + 3, x - 40, y + 6);
+  web.quadraticCurveTo(x - 34, y + 7, x - 34, y + 12);
+  web.quadraticCurveTo(x - 25, y + 10, x - 18, y + 5);
+  web.closePath();
+  c.strokeStyle = LINE;
+  c.lineWidth = 9;
+  c.stroke(leg);
+  c.lineWidth = 4.4;
+  c.stroke(web);
+  c.strokeStyle = c.fillStyle = dark ? '#c9713a' : '#f2994a';
+  c.lineWidth = 5;
+  c.stroke(leg);
+  c.fill(web);
+  c.strokeStyle = dark ? 'rgba(90,44,24,.5)' : 'rgba(150,76,34,.6)';
+  c.lineWidth = 1.3;
+  c.beginPath();
+  c.moveTo(x - 20, y + 3);
+  c.lineTo(x - 36, y + 4.5);
+  c.stroke();
+}
 function drawGoose(c, f) {
   c.lineJoin = c.lineCap = 'round';
+  const swing = Math.sin(f - 0.8) * 1.2; // the feet give a little with every beat
   drawWing(c, f, -1);
-  const body = () => {
-    c.beginPath();
-    c.moveTo(CX - 50, CY - 3); // tail
-    c.quadraticCurveTo(CX - 20, CY - 13, CX + 8, CY - 10);
-    c.bezierCurveTo(CX + 26, CY - 9, CX + 36, CY - 12, CX + 52, CY - 15); // the long neck
-    c.bezierCurveTo(CX + 57, CY - 21, CX + 68, CY - 19, CX + 68, CY - 12); // head
-    c.bezierCurveTo(CX + 67, CY - 6, CX + 58, CY - 6, CX + 53, CY - 7);
-    c.bezierCurveTo(CX + 40, CY - 3, CX + 32, CY + 2, CX + 25, CY + 9); // throat and breast
-    c.bezierCurveTo(CX + 6, CY + 24, CX - 24, CY + 18, CX - 50, CY + 5);
-    c.closePath();
-  };
-  // the bill
-  c.beginPath();
-  c.moveTo(CX + 66, CY - 16);
-  c.quadraticCurveTo(CX + 75, CY - 12, CX + 79, CY - 8);
-  c.quadraticCurveTo(CX + 73, CY - 6, CX + 65, CY - 8);
-  c.closePath();
-  c.fillStyle = '#f2a04e';
+  drawFoot(c, CX - 27, CY + 10 + swing, true);
+  // the tail: a short dark fan with a white edge
+  const tail = new Path2D();
+  tail.moveTo(CX - 34, CY - 9);
+  tail.quadraticCurveTo(CX - 54, CY - 13, CX - 69, CY - 9);
+  tail.quadraticCurveTo(CX - 73, CY - 5, CX - 68, CY - 2);
+  tail.quadraticCurveTo(CX - 68, CY + 3, CX - 60, CY + 3);
+  tail.quadraticCurveTo(CX - 46, CY + 8, CX - 34, CY + 8);
+  tail.closePath();
   c.strokeStyle = LINE;
-  c.lineWidth = 3.4;
-  c.stroke();
-  c.fill();
-  body();
-  c.stroke();
-  let g = c.createLinearGradient(0, CY - 14, 0, CY + 16);
-  g.addColorStop(0, '#a98468');
-  g.addColorStop(0.45, '#c8a687');
-  g.addColorStop(1, '#f0dfc8');
-  c.fillStyle = g;
-  c.fill();
+  c.lineWidth = 4.4;
+  c.stroke(tail);
+  c.fillStyle = '#fbf1e2';
+  c.fill(tail);
   c.save();
-  c.clip();
-  // dark neck and head with a light cheek, a dark tail
-  g = c.createLinearGradient(CX + 24, 0, CX + 40, 0);
-  g.addColorStop(0, 'rgba(88,60,48,0)');
-  g.addColorStop(1, 'rgba(88,60,48,1)');
+  c.clip(tail);
+  c.fillStyle = '#5a3f37';
+  c.beginPath();
+  c.ellipse(CX - 50, CY - 4, 14, 11, 0, 0, TAU);
+  c.fill();
+  c.restore();
+  // the bill
+  const bill = new Path2D();
+  bill.moveTo(CX + 72, CY - 27);
+  bill.quadraticCurveTo(CX + 82, CY - 24, CX + 90, CY - 17);
+  bill.quadraticCurveTo(CX + 89, CY - 13, CX + 84, CY - 13);
+  bill.quadraticCurveTo(CX + 77, CY - 12, CX + 71, CY - 14);
+  bill.closePath();
+  c.stroke(bill);
+  c.fillStyle = '#f2994a';
+  c.fill(bill);
+  c.strokeStyle = 'rgba(150,76,34,.8)';
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.moveTo(CX + 74, CY - 17);
+  c.quadraticCurveTo(CX + 81, CY - 16, CX + 87, CY - 15.5);
+  c.stroke();
+  // body, neck and head in one line
+  const body = new Path2D();
+  body.moveTo(CX - 46, CY - 3);
+  body.bezierCurveTo(CX - 30, CY - 16, CX - 6, CY - 19, CX + 16, CY - 15);
+  body.bezierCurveTo(CX + 30, CY - 13, CX + 42, CY - 19, CX + 51, CY - 25); // the neck, held a little up
+  body.bezierCurveTo(CX + 55, CY - 34, CX + 72, CY - 35, CX + 76, CY - 24); // the head
+  body.bezierCurveTo(CX + 78, CY - 13, CX + 65, CY - 9, CX + 57, CY - 11);
+  body.bezierCurveTo(CX + 47, CY - 5, CX + 42, CY + 1, CX + 35, CY + 9); // throat and breast
+  body.bezierCurveTo(CX + 20, CY + 27, CX - 14, CY + 27, CX - 32, CY + 13);
+  body.quadraticCurveTo(CX - 42, CY + 6, CX - 46, CY - 3);
+  body.closePath();
+  c.strokeStyle = LINE;
+  c.lineWidth = 4.4;
+  c.stroke(body);
+  let g = c.createLinearGradient(0, CY - 18, 0, CY + 22);
+  g.addColorStop(0, '#a37c62');
+  g.addColorStop(0.42, '#c9a687');
+  g.addColorStop(1, '#f1dfc6');
   c.fillStyle = g;
-  c.fillRect(CX + 20, CY - 30, 60, 50);
-  c.fillStyle = '#f4e7d3';
+  c.fill(body);
+  c.save();
+  c.clip(body);
+  g = c.createLinearGradient(CX + 26, 0, CX + 50, 0); // darker toward the head
+  g.addColorStop(0, 'rgba(112,78,62,0)');
+  g.addColorStop(1, 'rgba(112,78,62,1)');
+  c.fillStyle = g;
+  c.fillRect(CX + 26, CY - 40, 60, 60);
+  c.fillStyle = '#fbf1e2'; // white under the tail, a light cheek
   c.beginPath();
-  c.ellipse(CX + 57, CY - 8, 4.6, 5.6, 0.5, 0, TAU);
+  c.ellipse(CX - 41, CY + 9, 19, 12, 0.5, 0, TAU);
   c.fill();
-  c.fillStyle = '#5c4038';
+  c.fillStyle = '#e8cfb2';
   c.beginPath();
-  c.ellipse(CX - 52, CY, 13, 12, 0, 0, TAU);
+  c.ellipse(CX + 65, CY - 14, 9, 5.5, -0.15, 0, TAU);
   c.fill();
-  c.strokeStyle = 'rgba(244,224,198,.8)';
-  c.lineWidth = 2.6;
+  c.strokeStyle = 'rgba(122,86,68,.5)'; // a few soft bars on the flank
+  c.lineWidth = 2.2;
+  for (const [x, y] of [
+    [20, 9],
+    [6, 14],
+    [-9, 14],
+  ]) {
+    c.beginPath();
+    c.arc(CX + x, CY + y - 6, 9, 0.5, 2.2);
+    c.stroke();
+  }
+  c.strokeStyle = 'rgba(255,241,220,.8)'; // moonlight on its back
+  c.lineWidth = 3;
   c.beginPath();
-  c.moveTo(CX - 34, CY - 8);
-  c.quadraticCurveTo(CX - 10, CY - 11, CX + 10, CY - 8);
-  c.bezierCurveTo(CX + 28, CY - 7, CX + 38, CY - 10, CX + 53, CY - 14);
+  c.moveTo(CX - 40, CY - 7);
+  c.bezierCurveTo(CX - 28, CY - 15, CX - 6, CY - 18, CX + 16, CY - 14);
+  c.bezierCurveTo(CX + 30, CY - 12, CX + 42, CY - 18, CX + 51, CY - 24);
+  c.bezierCurveTo(CX + 55, CY - 33, CX + 68, CY - 34, CX + 73, CY - 27);
   c.stroke();
   c.restore();
   // a sleepy eye
-  c.strokeStyle = '#f4e7d3';
-  c.lineWidth = 1.8;
+  c.strokeStyle = '#241512';
+  c.lineWidth = 2.4;
   c.beginPath();
-  c.arc(CX + 62.5, CY - 14.5, 2.3, 0.1, Math.PI - 0.1);
+  c.arc(CX + 66, CY - 24.5, 3.4, 0.15, Math.PI - 0.15);
   c.stroke();
+  drawFoot(c, CX - 22, CY + 15 + swing, false);
   drawWing(c, f, 1);
 }
 export function geeseCanvas() {
@@ -209,7 +306,7 @@ export class Geese {
   }
   update(t, dt, v) {
     if (this.wait > 0) this.wait -= dt;
-    else if ((this.p += dt / 30) > 1.45) {
+    else if ((this.p += dt / 30) > 1.55) {
       this.p = -0.25;
       this.wait = 16;
     }
@@ -217,7 +314,7 @@ export class Geese {
     if (!this.m.visible) return;
     const A = this.g.attributes.position,
       U = this.g.attributes.uv,
-      s = v.h * 0.047, // how long a goose is
+      s = v.h * 0.053, // how long a goose is
       x0 = v.x0 + this.p * v.w,
       y0 = v.y0 + v.h * (0.215 - 0.06 * this.p + 0.01 * Math.sin(t * 0.5));
     this.flock.forEach((o, i) => {
@@ -229,10 +326,10 @@ export class Geese {
       else o.f += Math.min(step, left < TAU - 0.4 ? left : 0);
       const k = ((Math.round((o.f / TAU) * N) % N) + N) % N,
         w = s * o.size,
-        x = x0 - o.row * s * 0.92 - (o.sd > 0 ? s * 0.22 : 0) + Math.sin(t * 0.6 + i * 1.7) * s * 0.07,
+        x = x0 - o.row * s * 1.12 - (o.sd > 0 ? s * 0.22 : 0) + Math.sin(t * 0.6 + i * 1.7) * s * 0.07,
         y =
-          y0 + o.row * o.sd * s * 0.56 + o.row * s * 0.06 + Math.sin(t * 0.8 + i * 2.1) * s * 0.06 + (rest ? 0 : Math.sin(o.f) * w * 0.035),
-        px = w / 130,
+          y0 + o.row * o.sd * s * 0.66 + o.row * s * 0.06 + Math.sin(t * 0.8 + i * 2.1) * s * 0.06 + (rest ? 0 : Math.sin(o.f) * w * 0.035),
+        px = w / 162,
         l = x - CX * px,
         a = y - CY * px,
         u = (k % COLS) / COLS,
