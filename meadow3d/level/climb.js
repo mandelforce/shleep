@@ -7,6 +7,9 @@ import { ROUTE, STAIRS, BRIDGES, SAG, BRIDGE_BOX, POSTS, LAMP, HUT, BELL, RESTIN
 import { HATBOX, sleepyHat } from './hats.js';
 import { SHOP } from './homeplan.js';
 import { clamp, lerp, smooth } from './util.js';
+import { hoof, bell, baa } from './sound.js';
+import { giftTex } from './gifts.js';
+import { keep } from './keep.js';
 
 const PACE = 215, // how fast it walks, units a second
   UP = 112; // and how fast it gets along on stairs
@@ -255,10 +258,20 @@ export class Climb {
       capAt: [HATBOX.w * 2.5, HATBOX.h * 2.5, 86 - HATBOX.my * 2.5],
       hit: (a, b) => a > HUT.x - 156 * s && a < HUT.x + 96 * s && b < HUT.y + 24 && b > HUT.y - 150 * s,
     });
+    this.host.capTex = this.host.cap.material.map;
+    this.sameHat();
     this.s = 0;
     this.walking = false;
     this.follow = false;
     this.quick = 1;
+  }
+  // the shopkeeper wears outside what it wears inside
+  sameHat() {
+    const w = keep.stock && keep.stock.worn,
+      m = this.host.cap.material;
+    m.map = w ? giftTex(w) : this.host.capTex;
+    m.premultipliedAlpha = !!w;
+    m.needsUpdate = true;
   }
   get where() {
     return this.walking ? 'way' : this.s >= FAR - 1 ? 'top' : this.s < 1 ? 'foot' : 'rest';
@@ -297,6 +310,8 @@ export class Climb {
     const [sx, sy] = this.at;
     if (Math.hypot((x - sx) / 60, (y - sy + 54) / 66) < 1) {
       if (this.walking || this.where === 'top') this.l.q.hop();
+      baa([x, y], this.l.s.seed, this.l.s.size);
+      this.L.touch(this.l);
       this.go();
       return true;
     }
@@ -316,6 +331,7 @@ export class Climb {
   // the bell rings: whoever is up there goes on into the clouds
   ring() {
     this.ding = 0;
+    bell([BELL.x, BELL.y]);
     if (!this.L.going) this.L.goUp();
   }
   // where the view should be while it follows the sheep
@@ -343,6 +359,7 @@ export class Climb {
         this.quick = 1;
         q.hop();
         this.ding = 0;
+        bell([BELL.x, BELL.y]);
         this.onTop && this.onTop();
       }
     } else if (this.s > 0 && !see(...this.at, 200) && v.y0 > -200) this.s = 0; // back at the foot when nobody looks
@@ -359,6 +376,10 @@ export class Climb {
         q.nextLook = 1e9;
         q.face = this.walking ? dir : this.where === 'top' ? -1 : 1;
         q.update(t, dt);
+        const foot = hop ? hop.u >= 0.98 : Math.floor(step / Math.PI);
+        if (this.walking && foot !== this.foot && foot !== false)
+          hoof([x, y], BRIDGES.some(([a, , b]) => x > a && x < b && !hop) ? 2 : 1, hop ? 0.8 : 0.4);
+        this.foot = foot;
         if (this.walking) {
           // in the air the legs are stretched out, on the ground it is just landing or about to jump
           q.p.stride = hop ? 0.75 * Math.sin(Math.PI * hop.u) : 1;

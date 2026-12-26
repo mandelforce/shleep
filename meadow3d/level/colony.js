@@ -18,7 +18,7 @@ const dots = (c, D, col, k = 1) => {
   c.fill();
 };
 // moss that stains the rock, only ever on rock
-export function stain(c, L, a = 0.5) {
+function stain(c, L, a = 0.5) {
   if (!L.length) return;
   const xs = L.map((p) => p[0]),
     ys = L.map((p) => p[1]);

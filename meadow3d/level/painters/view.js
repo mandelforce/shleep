@@ -2,11 +2,11 @@
 // tower's top. x = along the level, d = how far behind the walking path (minus: in front of it), h = height. Each fold of the level
 // is a ridge here: the slope below the tower, the fence hill, the pond's hollow, the oak hill, the village dip, the last knoll before
 // the wood, and behind them the three ranges mid, hillsa, hillsb. Nearer ground hides what lies behind it, as it does outside.
-import { mk, rnd, lerp, mix, vg, hg, poly, N1, N2, curve, yAt } from './wilds.js';
-import { CREST, FOLD, POND, PATHS, FENCE, pondEdge, midLine, PAR } from './plan.js';
-import { windmill } from './props.js';
-import { PANO, EYE } from './homeplan.js';
-import { clamp, smooth } from './util.js';
+import { mk, rnd, lerp, mix, vg, hg, poly, N1, N2, curve, yAt } from '../wilds.js';
+import { CREST, FOLD, POND, PATHS, FENCE, pondEdge, midLine, PAR } from '../plan.js';
+import { windmill } from '../props.js';
+import { PANO, EYE } from '../homeplan.js';
+import { clamp, smooth } from '../util.js';
 const TAU = 6.2832;
 const table = (f, a, b, s) => {
   const T = new Float32Array(Math.ceil((b - a) / s) + 2);
@@ -143,7 +143,7 @@ const WAYP = curve(
 const wayD = table((x) => yAt(WAYP, x), -4040, 4400, 8),
   wayK = table((x) => 1 / Math.sqrt(1 + ((wayD(x + 8) - wayD(x - 8)) / 16) ** 2), -4040, 4400, 8);
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
-export const inWood = (x, d) =>
+const inWood = (x, d) =>
   x > 3560 + 260 * (N1(d * 0.002 + 7) - 0.5) + (d > 0 ? 0.25 * d : 0.42 * d * -1 * smooth(0, 3000, -d) + 0.1 * -d) &&
   x < 9000 &&
   d > -4300 &&

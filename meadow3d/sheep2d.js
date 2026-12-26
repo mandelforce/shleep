@@ -179,8 +179,11 @@ export class Sheep2D {
   begin(p) {
     const q = p.squash + Math.sin(p.t * 1.5) * 0.008;
     this.n = 0;
+    const low = 36 * (p.lie || 0); // lying down: the fleece sinks to the ground
     this.body.scale.set(1 - q * 0.5, 1 + q, 1 - q * 0.5);
-    return [1 - q * 0.5, 0, 0, 1 + q, 0, 0];
+    this.body.position.y = -low;
+    this.legs = [1 - q * 0.5, 0, 0, (1 + q) * (1 - 0.62 * (p.lie || 0)), 0, 0]; // and the legs fold under it
+    return [1 - q * 0.5, 0, 0, 1 + q, 0, -low];
   }
   end() {
     this.geo.setDrawRange(0, this.n * 6);
@@ -204,7 +207,7 @@ export class Sheep2D {
         wig = p.t * 24 + i * 1.9,
         a = Math.sin(p.step + ph) * 0.2 * p.stride + Math.sin(wig) * 0.42 * p.air,
         y = Math.max(0, Math.cos(p.step + ph)) * 12 * p.stride - (16 + 5 * Math.cos(wig)) * p.air;
-      this.put(P.leg, spin(move(B, h[0] - H[0][0], h[1] - H[0][1] + y), H[0], a), 1);
+      this.put(P.leg, spin(move(this.legs, h[0] - H[0][0], h[1] - H[0][1] + y), H[0], a), 1);
     }
     const lift = scale(B, [0, BODY_Y], v.wide, v.tall);
     this.put(P.body, lift, 0);
@@ -223,6 +226,9 @@ export class Sheep2D {
       return;
     }
     if (this.mirror == null) this.mirror = this.L.x > 0;
+    // what it wears turns with the head, and is behind the fleece once we see its back
+    this.headG.position.x = Math.sin(p.yaw) * TURN_STEP * (this.mirror ? -1 : 1);
+    for (const m of this.headG.children) m.renderOrder = p.yaw > 1.7 ? -1 : 6;
     const T = map.turn,
       f = Math.max(0, Math.min(T.n - 1, Math.round((p.yaw / T.max) * (T.n - 1)))),
       yaw = (f / (T.n - 1)) * T.max,

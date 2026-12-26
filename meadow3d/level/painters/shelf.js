@@ -1,10 +1,10 @@
 // The shelf of rock the hut stands on (baking only): the mountain juts out here. A trodden top one can stand on, a broken edge, a face of
 // chiselled planes under it that passes into the cliff, and plants where earth has gathered. From the way's bend to a little past the
 // mountain's edge.
-import { rnd, lerp, clamp, smooth, mix, vg, poly, N1, softly } from './wilds.js';
-import { warm } from './night.js';
-import { footGrass } from './props.js';
-import { colony, fringe } from './colony.js';
+import { rnd, lerp, clamp, smooth, mix, vg, poly, N1, softly } from '../wilds.js';
+import { warm } from '../night.js';
+import { footGrass } from '../props.js';
+import { colony, fringe } from '../colony.js';
 
 const X0 = 9694,
   X1 = 10074,

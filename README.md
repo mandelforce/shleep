@@ -17,6 +17,12 @@ Then open <http://localhost:8173/level.html>. It needs a browser with WebGL; ope
 
 `?view=kraken|bay|fence|pond|oak|village|wood|clearing|stream|all` starts somewhere else.
 
+Tap each sheep as it jumps (or press the space bar) to count it. Every one plays the next bar of a lullaby and makes your eyes heavier; after 17 they fall shut. A tap wakes you up.
+
+On the high mountain is a shop, Naptime. Tap a hat or the folded scarves, take what the shopkeeper tries on, and give it to a sheep outside. It wears it from then on, also tomorrow (kept in your browser).
+
+All sound is made in the code. It begins with the first tap; the button in the top right corner turns it off.
+
 ## What is where
 
 | Folder | What it holds |
@@ -26,7 +32,7 @@ Then open <http://localhost:8173/level.html>. It needs a browser with WebGL; ope
 | `shleep/` | The story engine and all story content (TypeScript, Ink), with tests. See [its README](shleep/README.md). |
 | `deep-forest/src/` | The painters of the pictures in `meadow3d/level/deep/art/`. |
 
-`meadow3d/` also holds the earlier scenes (`index.html`, `signature.html`, `wide.html`). The level's three big trees in `treekit/baked/` are baked from `wide.html`.
+`meadow3d/archive/` holds the earlier scenes. The level's three big trees in `treekit/baked/` are baked from its `wide.html`. [meadow3d/README.md](meadow3d/README.md) says which file does what.
 
 ## Change it
 
@@ -39,7 +45,7 @@ npm test && npm run build:level
 cp dist-level/story.js ../meadow3d/level/deep/story.js
 ```
 
-**Pictures of the level.** The painters in `meadow3d/level/` are cut into tiles. Run this in `meadow3d/` (needs Playwright; `CHROME=/path/to/chrome` uses a browser of your own):
+**Pictures of the level.** The painters in `meadow3d/level/painters/` are cut into tiles. Run this in `meadow3d/` (needs Playwright; `CHROME=/path/to/chrome` uses a browser of your own):
 
 ```sh
 node tools/bake-level.mjs            # everything
@@ -54,9 +60,9 @@ node tools/bake-sheep.mjs
 
 `http://localhost:8173/tools/sheep.html` shows both side by side in any pose and light. Colours are worked out in `sheep2d.js`, so a change of colour or shading has to be made in both files.
 
-**Checking the level.** In `meadow3d/`, `node tools/check.mjs` opens 17 views, compares them with the pictures in `tools/check/` and holds the scene to a budget (draws, triangles, picture memory, download). After a change that is meant to be seen, look at `tools/check/out/`, then run it with `--update`. `npm run lint` (after `npm install`) finds names that don't exist. GitHub runs the lint, the build and the story tests on every push, but not the picture check.
+**Checking the level.** In `meadow3d/`, `node tools/check.mjs` opens 19 views, compares them with the pictures in `tools/check/` and holds the scene to a budget (draws, triangles, picture memory, download). After a change that is meant to be seen, look at `tools/check/out/`, then run it with `--update`. `npm run lint` (after `npm install`) finds names that don't exist. GitHub runs the lint, the build and the story tests on every push, but not the picture check.
 
-**A smaller version for publishing.** In `meadow3d/`, `npm install && npm run build` writes `dist/`: the level in one code file instead of about seventy. While working, `level.html` runs without it. `ROOT=dist node tools/check.mjs` checks the built one.
+**A smaller version for publishing.** In `meadow3d/`, `npm install && npm run build` writes `dist/`: the level in a few code files instead of about ninety. While working, `level.html` runs without it. `ROOT=dist node tools/check.mjs` checks the built one.
 
 **Pictures of the dark walk.** After changing `meadow3d/level/deep/art/`, run `python3 pack.py` in `meadow3d/level/deep/`.
 

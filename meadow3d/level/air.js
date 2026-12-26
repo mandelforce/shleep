@@ -1,5 +1,6 @@
 // The world of clouds above the high mountain. The player comes out at the tip of the sleepy hat; sheep walk over the clouds, jump
 // the fence in front of the great moon and go on to the Luftschloss. Tap its gate: bedtime, one window after the other goes dark.
+import { baa, bell, star } from './sound.js';
 import { POSTS, LAMP, ROUTE } from './climbplan.js';
 import { Curtain } from './curtain.js';
 import * as THREE from 'three';
@@ -69,6 +70,9 @@ const zPic = () => {
 };
 
 export class Air extends Room {
+  get door() {
+    return false; // no door to creak: clouds
+  }
   get files() {
     return Object.keys(PICS);
   }
@@ -254,21 +258,25 @@ export class Air extends Room {
     }
     if (Math.abs(x - BELL2.x) < 70 && y > BELL2.y - 120 && y < BELL2.y + 30) {
       this.ding = 0;
+      bell();
       return;
     }
     for (const h of this.herd)
-      if (h.on && Math.hypot(x - h.x, y - h.y + SIZE * 0.45) < SIZE * 0.6) {
+      if (h.on && Math.hypot(x - h.x, y - h.y + SIZE * 0.45) < SIZE * 0.85) {
         h.q.hop();
+        baa(null, h.q.o.seed, SIZE);
         return;
       }
     if (y < 700 && this.shoot < 0) {
       this.shoot = 0;
       this.from = [x, y];
+      star();
     }
   }
   // bedtime: nobody new sets out, window after window goes dark; another tap and the castle wakes up again
-  sleep() {
-    if (this.bed >= 0) {
+  sleep(on = this.bed < 0) {
+    if (on === this.bed >= 0) return;
+    if (!on) {
       if (this.bed < 1.5) return;
       this.bed = -1;
       this.up = 0;
@@ -323,7 +331,6 @@ export class Air extends Room {
         o.went = Math.floor((c - i * EVERY - 0.6) / LAP);
         o.on = true;
         o.s = this.t < 1 || !this.first ? [900, 560, 200, 0][i] * (i ? 1 : 1) : 0;
-        o.jumped = o.s > LEAP[1] - START;
         o.hop = false;
         if (i === HERD - 1) this.first = 1;
       }
@@ -351,10 +358,6 @@ export class Air extends Room {
         o.hop = true;
       }
       if (!air) o.hop = false;
-      if (u >= 0.5 && !o.jumped) {
-        o.jumped = true;
-        this.onCount && this.onCount();
-      }
       const see = x > this.cx - w / 2 - 140 && x < this.cx + w / 2 + 140;
       m.visible = o.glow.visible = o.puff.visible = see;
       if (!see) return;

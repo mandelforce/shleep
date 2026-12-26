@@ -1,40 +1,28 @@
-# Meadow in three.js (meadow3d/)
+# The level (meadow3d/)
 
-Open index.html over http. Same storybook kits as moonlight/, now drawn by three.js (WebGL, r188, vendored in vendor/, MIT).
+`level.html` is the game: one wide night landscape in three.js (r188, in `vendor/`, MIT), without a build. How to serve, change, bake and check it: [the README above](../README.md).
 
-- layout.js: where things sit (adapted from moonlight/scene.js) + per item depth (parallax), sway (breeze), breathe (sheep);
-  mist bands are slotted into the draw order (`at`).
-- scene3d.js: Meadow3D. Each kit sprite is baked once to a texture on a flat plane (orthographic camera, scene units,
-  height 1000). Shaders: breeze bend (vertex), gentle night grade + moon-facing side, warm pools from up to 24 lights
-  (lanterns + fireflies); mist = domain-warped fbm bands; sky gradient + moon halo; twinkling star points; firefly points.
-  Clouds drift and dim the moon. Selective bloom: glowing objects are also on layer 1, rendered alone, bloomed, added.
-  Final pass: vignette + light grain.
-- URL params: seed, phase, mx/my (moon), k, mist, wind, glow (slider values), ff=0, still=<seconds> (no loop, for screenshots).
-- lib/ = SNAPSHOT of drawkit kits (copied from moonlight/lib, Dec 21 2026).
+## level/ by subject
 
-## The level's code (level/)
-level.js builds the level and draws each frame. Its methods live by subject in camera.js, tiles.js (loading and dropping tiles), heaven.js (sky, moon,
-clouds, light on water, mist), scenery.js (what stands on the ground), flock.js (sheep), visits.js (ways in and out) and curtain.js (the clouds between summit and cloud world). level.js joins them.
-paints.js and shaders.js hold shaders, feeder.js sends pictures to the graphics card, bounds.js the measures, util.js the small helpers.
-The level uses nothing from scene3d.js, pond.js, wilds.js, layout.js or lib/ in this folder: those belong to the earlier scenes.
+| What | Files |
+| --- | --- |
+| The level itself | `level.js` builds it and draws each frame. Its methods live in `camera.js`, `tiles.js` (loading and dropping tiles), `heaven.js` (sky, moon, clouds, mist), `scenery.js` (what stands on the ground), `flock.js` (sheep), `visits.js` (taps, ways in and out) and `gifts.js` (hats and scarves) |
+| Places and measures | `plan.js`, `bounds.js`, `climbplan.js`, `homeplan.js`, `airplan.js`, `wilds.js` |
+| Rooms | `hollow.js` (the cave), `rooms.js` (mill, lighthouse), `shoproom.js` (Naptime), `air.js` (over the clouds), `deep/` (the dark walk; `deepdoor.js` fetches it only when somebody goes near) |
+| Sound | `audio.js` (the one way out, mute), `loops.js` (wind, waves, crickets: painted into buffers once), `sound.js` (what is heard where, and every short sound), `deep/sound.js` |
+| Counting and sleep | `flock.js` `tell()` counts a sheep, `sleep.js` turns that into heavy eyes, `sound.js` plays the next bar of the lullaby |
+| The page's side | `level.html` (view, buttons), `ui.js` (sound button, numbers, bag) |
+| What stays until tomorrow | `keep.js` (localStorage `shleep`: bag, who wears what, the shop's hats, mute) |
+| Painters | `painters/`: only for baking (`tools/bake-level.mjs`), the game never loads them. Files that hold both a painter and its measures (`cave.js`, `crag.js`, `props.js` ...) stay in `level/` |
 
-## Signature scene (signature.html, signature.js)
-The night-meadow scene traced from the original painting (snapshot in signature/: scene.js + background.js; scene.js
-patched for moon o.outline and extra exports). The painting is one texture (crowns removed) plus a depth map (sky 0,
-ground by screen height, trees flat at trunk base) driving haze, parallax and dew. Crowns, sheep (open/blink textures),
-daisies, stems, moon, sparkles, dialog are separate planes. Published as its own artifact (signature.html -> index.html).
+## Sleep
 
-## Signature trees (Dec 21)
-Christian picked mockup D: the signature scene's trees are now drawing-kit trees (refined oak, round tree, side tree),
-fitted to the width of the painting's crowns. They come from `treekit/`, a snapshot of `drawkit/` (engine, elements,
-kits, trunks, elements/oak.json); re-copy it to pick up later kit changes. Mockups: `mockups/trees.html`.
+`M.sleep.s` runs from 0 (awake) to 1 (asleep); whatever changes with tiredness reads it: light, lids, the herd lying down, sounds, the pace of the sheep that jump.
+17 sheep are one whole lullaby (Brahms, 1868), one bar each. Without counting it wears off. While the eyes are shut the world is not drawn at all.
 
-## Flat sheep (Dec 25)
-Every scene now draws the flat sheep (`sheep2d.js`, pictures in `sheep/`), cut out of `sheep3d.js` by `tools/bake-sheep.mjs`; the 3D model is no longer loaded.
-Where the notes below say 3D sheep, that is the look it was cut from.
+## Gifts
 
-## 3D sheep in the signature scene (Dec 22)
-All three sheep and the dialog portrait are the approved 3D sheep in its 2D look, each a tiny bit different (LOOKS in signature.js; options in Sheep3D).
-`sheep3d.js` is a COPY of `../sheep3d/sheep.js` (edit there, copy here). `sheeplife.js` (LivingSheep) gives it a life (glances, blinks,
-naps, hops, tap to hop) and renders it to a small texture per frame, which signature.js uses as a normal layer. `?sheep=drawn` = the old drawings.
-`mendHill` and `mendPeek` in signature.js paints over the old sheep outline on the hill (seen when the sheep hops); it is part of the baked background.
+A gift is a name: `hat:ember`, `hat:plum:stars`, `scarf:moss` (what, cloth, pattern; cloths and patterns in `hats.js`). `gifts.js` makes the picture and hangs it on the sheep's head.
+Sheep are remembered as `h<n>` (the herd, in the order of `scenery.js`), `j<n>` (those that jump) and `c` (the one that climbs): adding a sheep in the middle of the list moves the hats, so add at the end.
+
+`archive/` holds the scenes that came before.

@@ -1,4 +1,4 @@
-// Cuts the level's drawing (level/paint.js) into tiles: level/tiles/<layer>-<i>-<lod>.webp + index.json.
+// Cuts the level's drawing (level/painters/paint.js) into tiles: level/tiles/<layer>-<i>-<lod>.webp + index.json.
 // node tools/bake-level.mjs [layer ...]   (needs Playwright; CHROME=/path/to/chrome for a browser of your own)
 // Only some tiles of a layer: main:15-18 ; one extra picture: x:stream
 import { createRequire } from 'module';
@@ -28,7 +28,7 @@ const dir = new URL('../level/tiles/', import.meta.url),
   b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 const open = async () => {
   const p = await b.newPage();
-  await p.goto(`http://127.0.0.1:${server.address().port}/level/bake.html`);
+  await p.goto(`http://127.0.0.1:${server.address().port}/level/painters/bake.html`);
   await p.waitForFunction('window.ready', null, { timeout: 20000 });
   return p;
 };

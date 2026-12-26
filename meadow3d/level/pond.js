@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { NOISE_GLSL } from './shaders.js';
 import { pondEdge } from './plan.js';
 import { rng, premult } from './util.js';
+import { splash as plop } from './sound.js';
 
 const plainVert = /* glsl */ `
 varying vec2 vUv; varying vec2 vW;
@@ -397,6 +398,7 @@ export class Pond {
     this.water.material.uniforms.uRip.value[this.ripN++ % 3].set(x, y, t);
   }
   splash(x, y, n, up) {
+    plop([x, -y], n / 9);
     let k = 0;
     for (const d of this.drops)
       if (d.a <= 0 && k < n) {

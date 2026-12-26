@@ -1,9 +1,9 @@
 // The far distance, each part on a layer of its own: high clouds, low clouds, mountains. Used only while baking.
 // Every cloud and peak is listed from one fixed random row and drawn on a small canvas of its own at whole units, so all
 // tiles agree on it.
-import { mk, rnd, lerp, smooth, mix, rgba, vg, poly, N1, curl, soften } from './wilds.js';
-import { PAR } from './plan.js';
-import { clamp } from './util.js';
+import { mk, rnd, lerp, smooth, mix, rgba, vg, poly, N1, curl, soften } from '../wilds.js';
+import { PAR } from '../plan.js';
+import { clamp } from '../util.js';
 const TAU = 6.2832;
 const EDGE = [-7960, 8800];
 

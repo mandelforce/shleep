@@ -1,13 +1,13 @@
 // Paints the world of clouds above the mountain and the Luftschloss in it (baking only: x:air0 ... x:air5). Places: airplan.js.
-import { mk, rnd, lerp, clamp, mix, vg, hg, poly, N1, curve, curl, soften } from './wilds.js';
+import { mk, rnd, lerp, clamp, mix, vg, hg, poly, N1, curve, curl, soften } from '../wilds.js';
 import { rockBody } from './peak.js';
-import { BELL } from './climbplan.js';
+import { BELL } from '../climbplan.js';
 import { paintHighMountain } from './highpaint.js';
-import { warm } from './night.js';
+import { warm } from '../night.js';
 import { cloud } from './sky.js';
-import { post, halo, line } from './yard.js';
-import { shelf } from './crag.js';
-import { CASTLE, WINDOWS, FENCE2, PICS, SUMMIT } from './airplan.js';
+import { post, halo, line } from '../yard.js';
+import { shelf } from '../crag.js';
+import { CASTLE, WINDOWS, FENCE2, PICS, SUMMIT } from '../airplan.js';
 const TAU = 6.2832;
 const P = [
   // the sea of clouds from back to front

@@ -36,7 +36,7 @@ void main(){
   }
   gl_FragColor = vec4(col, c.a);
 }`;
-export function owlCanvas(px) {
+function owlCanvas(px) {
   const c = document.createElement('canvas');
   c.width = c.height = Math.max(32, Math.round(px));
   const x = c.getContext('2d'),

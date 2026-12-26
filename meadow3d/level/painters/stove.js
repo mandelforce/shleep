@@ -1,9 +1,9 @@
 // The cast-iron stove in the shop (baking only), with everything round it: a wall of brick that takes the heat, a hearth of stone, the
 // pipe, a kettle, the tools. shoproom.js lets the flames burn behind its glass (FIRE says where) and steam rise from the spout.
-import { rnd, lerp, mix, rgba, vg, hg, poly, curve } from './wilds.js';
+import { rnd, lerp, mix, rgba, vg, hg, poly, curve } from '../wilds.js';
 import { soft, shadow } from './homes.js';
-import { FIRE } from './homeplan.js';
-import { hatMark, twirl } from './hats.js';
+import { FIRE } from '../homeplan.js';
+import { hatMark, twirl } from '../hats.js';
 const TAU = Math.PI * 2,
   INK = '#14122c';
 const line = (c, P, w, col) => {

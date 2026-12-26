@@ -1,10 +1,10 @@
 // The lamps by the way up the high mountain (baking only): a sleepy hat of stitched parchment in a wrought iron frame, lit from inside,
 // on a stem with twirls. Made after a lamp that hangs on a real wall. Own units: the foot at 0, 0, y down, about 92 high.
-import { rnd, curve } from './wilds.js';
-import { KNOT, RIBS, twirl } from './hats.js';
-import { LAMP } from './climbplan.js';
-import { warm } from './night.js';
-import { shade, glow, halo } from './yard.js';
+import { rnd, curve } from '../wilds.js';
+import { KNOT, RIBS, twirl } from '../hats.js';
+import { LAMP } from '../climbplan.js';
+import { warm } from '../night.js';
+import { shade, glow, halo } from '../yard.js';
 
 const IRON = '#12183c',
   EDGE = '#8f9cd6',

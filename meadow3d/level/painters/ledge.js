@@ -1,10 +1,10 @@
 // The way up the high mountain (baking only). It is cut into the rock: a wall behind it under an overhang, a chipped edge in front, hewn
 // steps where it is steep. Where the rock falls away it runs on planks, on posts and braces that are let into the rock.
-import { rnd, lerp, clamp, smooth, poly, N1, soften, softly } from './wilds.js';
-import { warm } from './night.js';
-import { ROUTE, STAIRS, TURNS, wide, POSTS, TERRACE } from './climbplan.js';
-import { footGrass } from './props.js';
-import { fringe } from './colony.js';
+import { rnd, lerp, clamp, smooth, poly, N1, soften, softly } from '../wilds.js';
+import { warm } from '../night.js';
+import { ROUTE, STAIRS, TURNS, wide, POSTS, TERRACE } from '../climbplan.js';
+import { footGrass } from '../props.js';
+import { fringe } from '../colony.js';
 
 const TAU = Math.PI * 2,
   STEP = 6,

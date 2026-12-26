@@ -1,7 +1,6 @@
 // The high mountain at the right end of the level, in world units: where the way up runs, where its falls, bridges, hut and bell are.
 // highpaint.js paints it, climb.js brings it to life.
-export const TIP = { x: 8480, y: -2620 },
-  HIGHEST = 2960; // how far the view may go up there
+export const HIGHEST = 2960; // how far the view may go up there
 // the two falls above the ones in crag.js
 export const FL = [
   { x: 9070, lip: -992, pool: -676, half: 20, foot: 29 },
