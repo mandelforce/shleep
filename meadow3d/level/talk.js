@@ -102,6 +102,10 @@ export class Talk {
     this.now = { l, el, path, w, h, t: 0, time, shape: shout ? burst : outline };
     this.place();
   }
+  // what was said to stay may go now, unless a question follows
+  release() {
+    if (this.now?.time === Infinity) this.now.time = this.now.t + 1;
+  }
   hush() {
     const b = this.now;
     this.now = null;

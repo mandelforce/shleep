@@ -96,6 +96,9 @@ void main(){ ID
   gl_FragColor = vec4(c, 1.); }`;
 
 export class Sheep3D {
+  static fleece = FLEECE; // sheepround.js has a taller one, and a coarser net for small sheep
+  static net = [160, 110];
+  static swirl = 34; // pieces in one swirl
   // v: tiny differences between sheep, all optional. wide, tall (wool), head, eyes [left, right], earLen = scales near 1;
   // ear = how far the ears hang (0.55); wool, face = [r, g, b] tints near 1. The swirls are the same on every sheep.
   constructor(v) {
@@ -156,8 +159,9 @@ export class Sheep3D {
   }
   // the fleece and its swirls are the same on every sheep: worked out once, shared by all
   #fleeceShape() {
-    const [rx, ry, rz] = FLEECE,
-      g = new THREE.SphereGeometry(1, 160, 110),
+    const [rx, ry, rz] = Sheep3D.fleece,
+      [cols, rows] = Sheep3D.net,
+      g = new THREE.SphereGeometry(1, cols, rows),
       P = g.attributes.position,
       smooth = [];
     for (let i = 0; i < P.count; i++) {
@@ -176,9 +180,9 @@ export class Sheep3D {
       v.fromBufferAttribute(N, i).multiplyScalar(0.12).addScaledVector(smooth[i], 0.88).normalize();
       N.setXYZ(i, v.x, v.y, v.z);
     }
-    for (let r = 0; r <= 110; r++) {
-      const a = r * 161;
-      N.setXYZ(a + 160, N.getX(a), N.getY(a), N.getZ(a));
+    for (let r = 0; r <= rows; r++) {
+      const a = r * (cols + 1);
+      N.setXYZ(a + cols, N.getX(a), N.getY(a), N.getZ(a));
     } // no seam where the sphere closes
     return g;
   }
@@ -207,12 +211,12 @@ export class Sheep3D {
   // wool spirals: flat ribbons lying on the fleece, evenly spread, so they stay crisp and turn with the body
   #curls() {
     const R = rng(21),
-      [rx, ry, rz] = FLEECE,
+      [rx, ry, rz] = Sheep3D.fleece,
       pos = [],
       nor = [],
       uv = [],
       idx = [],
-      SEG = 34;
+      SEG = Sheep3D.swirl;
     const c = new THREE.Vector3(),
       a = new THREE.Vector3(),
       b = new THREE.Vector3(),
@@ -304,6 +308,7 @@ export class Sheep3D {
       const m = this.#mat(eyeFrag, { uPupil: new THREE.Vector3(0, 0, 1), uShut: 0, uSide: s, cA: '#96715a', cC: '#7d5b48' }),
         e = this.#part(h, eg, m, 0.6, '#2c1f19', 2.6);
       e.position.set(s * 21, 38, 15);
+      e.children[1].material.uniforms.uBack.value = -0.0072; // the ring lies as far forward as it can, so that the forehead does not cut into it
       this.eyes.push({ g: e, m, s, ring: e.children[1].material.uniforms.cA.value });
       const ear = new THREE.Group();
       ear.position.set(s * 30, 6, -3);

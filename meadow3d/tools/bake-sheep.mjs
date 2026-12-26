@@ -1,5 +1,4 @@
-// Cuts the 3D sheep (sheep3d.js) into the flat one the game draws: sheep/parts.webp, sheep/turn.webp, sheep/sheep.json,
-// and close.webp / close.json: large parts for a sheep right in front of the screen.
+// Cuts the 3D sheep (sheep3d.js) into the flat one the game draws: sheep/parts.webp, sheep/turn.webp, sheep/sheep.json.
 // Run after every change to sheep3d.js, with the meadow3d folder served on :8173:  node tools/bake-sheep.mjs
 // Look at the result in tools/sheep.html. Needs Playwright; PORT and CHROME (path of a browser) can be set.
 import { createRequire } from 'module';
@@ -27,11 +26,6 @@ try {
     console.log(n + '.webp', r.size[n === 'parts' ? 0 : 1].join(' x '), Math.round(d.length / 1024) + ' KB');
   }
   writeFileSync(new URL('sheep.json', dir), JSON.stringify(r.json) + '\n');
-  const c = await p.evaluate(() => window.bake(true)),
-    d = bytes(c.parts);
-  writeFileSync(new URL('close.webp', dir), d);
-  writeFileSync(new URL('close.json', dir), JSON.stringify(c.json.parts) + '\n');
-  console.log('close.webp', c.size[0].join(' x '), Math.round(d.length / 1024) + ' KB');
 } finally {
   await b.close();
 }

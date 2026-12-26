@@ -14,15 +14,14 @@
 import * as THREE from 'three'; import { Sheep3D } from '../sheep3d.js'; import { Sheep2D, loadSheep } from '../sheep2d.js';
 const LOOKS = [{}, { wide: 0.96, tall: 1.035, head: 0.97, eyes: [1.1, 1.1], ear: 0.3, earLen: 0.92, wool: [1, 0.975, 0.92], face: [1.1, 1.06, 1.02] }, { wide: 1.03, tall: 0.97, head: 1.03, eyes: [1.05, 0.95], ear: 0.78, earLen: 1.1, wool: [0.985, 0.99, 1.03], face: [0.84, 0.84, 0.88] }, { wide: 1.02, tall: 0.98, head: 1.06, eyes: [0.98, 0.98], ear: 0.95, earLen: 1.16, wool: [1.02, 1.08, 1.2], face: [0.98, 1, 1.06] }];
 const R = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); R.outputColorSpace = THREE.LinearSRGBColorSpace; R.setClearColor(0x1c7f78, 1); R.autoClear = false;
-let K = 1.6; const SS = 3, PAD = 12, TK = 0.75, TN = 13, TMAX = Math.PI * 0.93, TILT = 0.07;       // pixels per unit, oversampling, free edge; the turning sheep: pixels per unit, how many, how far
+const K = 1.6, SS = 3, PAD = 12, TK = 0.75, TN = 13, TMAX = Math.PI * 0.93, TILT = 0.07;       // pixels per unit, oversampling, free edge; the turning sheep: pixels per unit, how many, how far
 const stage = (m) => { const s = new THREE.Scene(); s.rotation.x = TILT; s.add(m.root); m.root.traverse((q) => { if (q.isMesh) q.renderOrder = q.material.depthWrite ? 0 : 1; }); return s; };
 const REST = { yaw: 0, tip: 0, roll: 0, squash: 0, step: 0, stride: 0, air: 0, headYaw: 0, headTip: 0, look: [0, 0], shut: 0, ears: 0, t: 0 };
 
 // ---- cutting the 3D sheep into parts
 const HEAD = 'uniform float uId; varying vec3 vN, vP; varying vec2 vUv; ';
 function kindOf(m) { const f = m.fragmentShader; return f.includes('uPupil') ? 'eye' : f.includes('uWool') ? 'paint' : f.includes('discard') ? 'curl' : 'line'; }
-// near = the few parts a sheep needs that comes right up to the screen, much larger (the fleece less so, it is only behind the face)
-window.bake = (near = false) => {
+window.bake = () => {
   const m = new Sheep3D({ ear: 0 }), scene = stage(m), all = []; m.root.traverse((q) => { if (q.isMesh) { q.userData.kind = kindOf(q.material); q.userData.frag = q.material.fragmentShader; all.push(q); } });
   const legs = m.legs.map((l) => l.hip), hoof = new Set(legs.map((h) => h.children[1].children[0])), under = (g) => { const s = new Set(); g.traverse((q) => q.isMesh && s.add(q)); return s; };
   const S = { body: under(m.lift), head: under(m.headG), ears: m.ears.map((e) => under(e.g)), eyes: m.eyes.map((e) => under(e.g)), legs: legs.map(under) };
@@ -49,15 +48,14 @@ window.bake = (near = false) => {
   };
   const none = new Set(), P = {}; m.light(-0.45, 0.6, 0.67); m.poseFlat(REST);
   const out = { head: spot(m.headG), ears: m.ears.map((e) => spot(e.g)), eyes: m.eyes.map((e) => spot(e.g)), hips: legs.map(spot), hip3: legs.map((h) => [h.position.x, h.position.z]) };
-  K = near ? 2.4 : 1.6; P.body = cut(S.body, none); if (near) K = 4.2; P.skull = cut(S.skull, none); S.ears.forEach((s, i) => { P['ear' + i] = cut(s, none); }); P.leg = cut(S.legs[0], none);
-  // the second eye lies on top of the first and ends where they meet
-  [-0.9, 0, 0.9].forEach((yaw, side) => [0, 0.5, 1].forEach((shut, lid) => { if (near && side !== 1 && lid) return; m.poseFlat({ ...REST, yaw, shut }); S.eyes.forEach((s, i) => { P[`eye${i}-${side}-${lid}`] = cut(s, i ? new Set([...S.skull, ...S.eyes[0]]) : S.skull, m.headG.position.x); }); }));
+  P.body = cut(S.body, none); P.skull = cut(S.skull, none); S.ears.forEach((s, i) => { P['ear' + i] = cut(s, none); }); P.leg = cut(S.legs[0], none);
+  // each eye is cut whole, with its ring all round; sheep2d.js draws the nearer one over the other
+  [-0.9, 0, 0.9].forEach((yaw, side) => [0, 0.5, 1].forEach((shut, lid) => { m.poseFlat({ ...REST, yaw, shut }); S.eyes.forEach((s, i) => { P[`eye${i}-${side}-${lid}`] = cut(s, S.skull, m.headG.position.x); }); }));
   // pack the parts in rows into one half, the masks go into the other
-  const half = near ? 2048 : 1024, list = Object.entries(P).sort((a, b) => b[1].h - a[1].h); let x = 0, y = 0, row = 0; for (const [, p] of list) { if (x + p.w > half) { x = 0; y += row; row = 0; } p.x = x; p.y = y; x += p.w; row = Math.max(row, p.h); } const H = y + row, W = half * 2, img = new ImageData(W, H); for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
+  const half = 1024, list = Object.entries(P).sort((a, b) => b[1].h - a[1].h); let x = 0, y = 0, row = 0; for (const [, p] of list) { if (x + p.w > half) { x = 0; y += row; row = 0; } p.x = x; p.y = y; x += p.w; row = Math.max(row, p.h); } const H = y + row, W = half * 2, img = new ImageData(W, H); for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
   for (const [, p] of list) for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) { const s = (j * p.w + i) * 3, Y = H - 1 - p.y - j, d = (Y * W + p.x + i) * 4; for (let k = 0; k < 3; k++) { img.data[d + k] = Math.round(p.left[s + k]); img.data[d + half * 4 + k] = p.right[s + k]; } }
   const save = (im, q) => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').putImageData(im, 0, 0); return c.toDataURL('image/webp', q); };
   out.parts = {}; for (const [n, p] of list) out.parts[n] = { box: p.box.map((v) => +v.toFixed(2)), uv: [p.x / W, p.y / H, (p.x + p.w) / W, (p.y + p.h) / H].map((v) => +v.toFixed(6)) };
-  if (near) return { json: out, parts: save(img, 0.94), size: [[W, H]] };
   // the turning sheep: finished pictures without legs
   const box = [-287, 0, 287, 400], fw = Math.round(574 * TK), fh = Math.round(400 * TK), cols = 4, rows = Math.ceil(TN / cols), sheet = new ImageData(cols * fw, rows * fh), upper = new Set([...S.body, ...S.head]); out.turn = { n: TN, max: TMAX, frames: [] };
   m.v.ear = 0.55; for (const n of m.neckU) n.w = 40;
