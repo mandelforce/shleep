@@ -4,7 +4,7 @@
 // A part of Level (level.js). Scenes are generators: `yield 1.5` waits so many seconds, `yield () => x` until x is true.
 import * as THREE from 'three';
 import { Arm } from './kraken.js';
-import { loadClose, STAND } from '../sheeplife.js';
+import { RoundSheep, StandingSheep, STAND } from '../sheepround.js';
 import { giftTex } from './gifts.js';
 import { HATBOX } from './hats.js';
 import { keep, save } from './keep.js';
@@ -19,7 +19,7 @@ const HAT = { x: -2434, y: 850 }; // where the nightcap comes to rest
 const ROUND = [
   [-2582, 822],
   [-2516, 786],
-  [-2430, 772],
+  [-2430, 758],
   [-2344, 794],
   [-2278, 838],
 ];
@@ -27,7 +27,7 @@ const ROUND = [
 const CLOSER = [
   [-2556, 818],
   [-2506, 776],
-  [-2428, 742],
+  [-2428, 734],
   [-2350, 778],
   [-2300, 822],
 ];
@@ -112,10 +112,7 @@ export class Story {
     if (c.type === 'actionRejected') console.warn('The story did not go on:', c.reason);
   }
   fill(text) {
-    const h = new Date().getHours(),
-      hello =
-        this.slept || (h >= 5 && h < 12) ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : h >= 18 ? 'Good evening' : 'Still awake';
-    return text.replaceAll('@greeting', hello).replaceAll('@name', keep.name);
+    return text.replaceAll('@name', keep.name);
   }
   // one step of the script: scenes, then a line or a question
   beat(action) {
@@ -145,7 +142,10 @@ export class Story {
       }
       const { who, text, tags } = b.line;
       if (who === 'app') page.push(b.line);
-      else if (who !== 'narrator') yield this.say(who, text, tags);
+      else if (who !== 'narrator') {
+        yield this.say(who, text, tags);
+        this.talk.release();
+      }
       b = this.beat(NEXT);
     }
   }
@@ -154,7 +154,7 @@ export class Story {
     const l = { nightcap: this.front, news: this.extra[0], colleague: this.extra[1] }[who],
       time = hold == null ? Math.max(1.3, 1.05 + 0.052 * text.length) : +hold;
     if (shout != null && l === this.extra[0]) l.q.hop();
-    this.talk.say(l, text, { time: hold == null ? time + 1 : time || 9, shout: shout != null, whisper: whisper != null });
+    this.talk.say(l, text, { time: hold == null ? Infinity : time || 9, shout: shout != null, whisper: whisper != null });
     if (time) baa([l.act ? l.act.x : l.s.x, 800], l.s.seed, shout != null ? 86 : 150);
     return time + 0.1;
   }
@@ -164,11 +164,11 @@ export class Story {
     const L = this.L,
       f = this.front;
     this.round = keep.round = round;
-    this.slept = keep.slept = false;
     save();
     this.hold = false;
     this.due = this.gloom = 0;
     this.gloomy = false;
+    if (round === 3) this.mould();
     L.sleep.need = need;
     L.sleep.n = 0;
     L.sleep.keep = true;
@@ -178,6 +178,20 @@ export class Story {
     f.q.look = null;
     for (const l of L.jumpers) l.q.stare = l.q.sad = false;
   }
+  // the five that come to the nightcap are round sheep (sheepround.js). They are made now, while nothing moves yet
+  mould() {
+    const R = this.L.renderer,
+      five = (this.five = [this.extra[1], ...this.L.jumpers, this.extra[0]]);
+    this.round3 ??= five.map((l, i) => new (i === 4 ? StandingSheep : RoundSheep)(l.q.o.look));
+    R.setRenderTarget(five[0].q.rt);
+    for (const m of [this.round3[0], this.round3[4]]) R.compile(m.root, five[0].q.cam);
+    R.setRenderTarget(null);
+  }
+  // the layer in the meadow gets the size of the sheep's own picture
+  cut(l) {
+    l.m.geometry.dispose();
+    l.m.geometry = new THREE.PlaneGeometry(l.q.w, l.q.h, 1, 8);
+  }
   *count(n) {
     const Z = this.L.sleep;
     this.due += n;
@@ -186,13 +200,11 @@ export class Story {
   }
   *sleep() {
     keep.round = this.round + 1; // whoever sleeps on goes on with the next evening
-    keep.slept = this.slept = true;
     save();
     yield () => !this.L.sleep.asleep;
   }
   *loseHeart() {
     this.gloomy = true;
-    loadClose(); // needed at the end of this evening
     this.gloom = 0.35;
   }
   // the n-th sheep of this evening was counted
@@ -235,12 +247,15 @@ export class Story {
   draw(l, t, dt, cast, mx, my) {
     const { q, m, s, sh, act: a } = l,
       sc = a.sc ?? 1;
-    a.step += dt * 13 * a.go;
+    if (q.m.round && a.walked != null) {
+      a.step += a.walked / (22 * (s.size / 410) * sc);
+      a.walked = 0;
+    } else a.step += dt * 13 * a.go;
     q.p.stride = a.go;
     q.p.step = a.step;
     q.update(t, dt);
     q.draw(this.L.renderer, [mx - a.x, a.y - s.size * 0.45 - my]);
-    const up = a.up + q.up + Math.abs(Math.sin(a.step)) * 6 * a.go;
+    const up = a.up + q.up + (q.m.round ? 0 : Math.abs(Math.sin(a.step)) * 6 * a.go);
     m.visible = sh.m.visible = true;
     m.material.uniforms.uA.value = 1;
     m.scale.setScalar(sc);
@@ -255,6 +270,7 @@ export class Story {
     }
   }
   walk(l, x, y, speed = 300) {
+    if (l.q.m.round) return this.stroll(l, x, y, speed);
     const a = l.act,
       x0 = a.x,
       y0 = a.y,
@@ -270,6 +286,39 @@ export class Story {
       return u >= 1;
     });
     return time;
+  }
+  // a round sheep faces where it goes, sets off and stops gently, and its legs keep pace with the ground
+  stroll(l, x, y, speed) {
+    const { act: a, q } = l,
+      x0 = a.x,
+      y0 = a.y,
+      far = Math.hypot(x - x0, y - y0),
+      soft = clamp(28 / far, 0.05, 0.45), // the part of the way on which it gets faster, and slower again
+      time = far / speed / (1 - soft),
+      bow = (y0 < y ? 1 : -1) * Math.min(14, far * 0.04); // nobody walks along a ruler
+    let u = 0;
+    q.heading = clamp(Math.atan2(x - x0, (y - y0) * 1.6), -1.35, 1.35);
+    q.look = Math.abs(x - x0) > 20 ? Math.sign(x - x0) : 0;
+    this.moves.add((dt) => {
+      u = Math.min(1, u + dt / time);
+      const k =
+          u < soft
+            ? (u * u) / 2 / soft / (1 - soft)
+            : u > 1 - soft
+              ? 1 - (1 - u) ** 2 / 2 / soft / (1 - soft)
+              : (u - soft / 2) / (1 - soft),
+        [px, py] = [a.x, a.y];
+      a.x = lerp(x0, x, k);
+      a.y = lerp(y0, y, k) + bow * Math.sin(k * Math.PI);
+      a.walked = Math.hypot(a.x - px, a.y - py);
+      a.go = Math.min(1, u / soft, (1 - u) / soft);
+      if (u > 1 - soft) q.heading = this.toCap(x); // the last steps turn it to the nightcap
+      return u >= 1;
+    });
+    return time;
+  }
+  toCap(x) {
+    return clamp((HAT.x - x) / 150, -1, 1) * 0.7;
   }
   // ---- 2: Benjamin
   // the worried one comes running along the path from the right, and does not wait for anybody to open the gate
@@ -409,7 +458,7 @@ export class Story {
   *gather() {
     const L = this.L,
       edge = L.view.x0 - 100,
-      five = (this.five = [this.extra[1], ...L.jumpers, this.extra[0]]),
+      five = this.five,
       come = [
         [2, 742, 0],
         [1, 752, 0.9],
@@ -423,17 +472,19 @@ export class Story {
       yield wait;
       gone += wait;
       const l = this.take(five[i], edge, y);
+      l.q.become(this.round3[i]);
+      this.cut(l);
       l.q.sad = true;
       l.q.wide = l.q.stare = false;
       l.act.sc = 1.03;
-      longest = Math.max(longest, gone + this.walk(l, ...ROUND[i], 105 + 14 * i));
+      longest = Math.max(longest, gone + this.walk(l, ...ROUND[i], 96 + 8 * i));
     }
     yield longest - gone + 0.3;
   }
   // nobody says a word. They look ...
   *lookAtCap() {
     for (const l of this.five) {
-      l.q.look = Math.abs(l.act.x - HAT.x) < 50 ? 0 : Math.sign(HAT.x - l.act.x);
+      l.q.look = clamp((HAT.x - l.act.x) / 190, -1, 1); // the outer ones turn their heads more
       l.q.sad = false;
       l.q.down = true;
       yield 0.12;
@@ -459,7 +510,7 @@ export class Story {
   // heads together, and whispering that nobody understands. Now and then somebody looks over
   *huddle() {
     const F = this.five,
-      inward = (i) => (F[i].q.look = i < 2 ? 1 : i > 2 ? -1 : 0);
+      inward = (i) => (F[i].q.look = [0.9, 0.5, 0, -0.5, -0.9][i]);
     let longest = 0;
     F.forEach((l, i) => {
       l.q.stare = false;
@@ -467,7 +518,7 @@ export class Story {
       inward(i);
     });
     yield longest + 0.2;
-    for (const [i, turn] of [[1, 1], [3, -1], [0], [4], [2, -1], [3], [1]]) {
+    for (const [i, turn] of [[1, 1], [3, -1], [0], [4], [2, -0.4], [3], [1]]) {
       this.talk.say(F[i], '', { time: 0.5, whisper: true });
       murmur(F[i].s.seed);
       if (i === 2) F[2].q.look = turn;
@@ -480,7 +531,7 @@ export class Story {
       inward(3);
     }
     // it is decided who has to go
-    F.slice(0, 4).forEach((l) => (l.q.look = 1));
+    F.slice(0, 4).forEach((l, i) => (l.q.look = [0.9, 0.75, 0.3, 0.55][i]));
     F[4].q.look = -1;
     yield 0.9;
     F[4].q.look = 0;
@@ -499,6 +550,7 @@ export class Story {
       a.x = lerp(N.x0, N.x1, k);
       a.y = lerp(N.y0, N.y1, k);
       a.go = t < time ? 0.75 : 0;
+      a.walked = null; // it hardly moves over the picture, but its legs do
       return t >= time;
     });
     return time;
@@ -508,7 +560,7 @@ export class Story {
     const v = this.L.view,
       u = l.s.size / 410, // the sheep's own units (sheep2d.js)
       s1 = Math.min((v.w * 0.52) / (150 * u), (v.h * 0.44) / (200 * u)),
-      face = { x: v.x0 + v.w * 0.69, y: v.y0 + Math.max(v.h * 0.48, v.h - 240 * u * s1), r: 100 * u * s1 };
+      face = { x: v.x0 + v.w * 0.69, y: v.y0 + Math.max(v.h * 0.48, v.h - 330 * u * s1), r: 100 * u * s1 };
     return { s0: l.act.sc, x0: l.act.x, y0: l.act.y, s1, x1: face.x, y1: face.y + STAND * u * s1, face };
   }
   *stepForward() {
@@ -516,6 +568,7 @@ export class Story {
       { q } = l;
     q.nap = -1;
     q.sad = false;
+    q.heading = 0;
     yield this.near(l, 1.26, 1.1);
     yield 0.5;
     // shy: to the one side, to the other
@@ -532,15 +585,12 @@ export class Story {
     const L = this.L,
       l = this.five[4],
       { q, act: a } = l,
-      N = this.way,
-      big = q.m.sharpen();
-    if (big) L.renderer.initTexture(big);
+      N = this.way;
+    q.widen(1.12);
     // its picture gets as many pixels as the screen can show
-    if (q.grow()) {
-      l.m.geometry.dispose();
-      l.m.geometry = new THREE.PlaneGeometry(q.w, q.h, 1, 8);
-    }
-    const fine = (sc) => q.detail(Math.min((sc * L.W * L.dpr) / L.view.w, 2048 / q.w));
+    q.grow();
+    this.cut(l);
+    const fine = (sc) => q.detail(Math.min((sc * L.W * L.dpr) / L.view.w, 1536 / q.w));
     fine(2.6);
     yield this.near(l, Math.min(2.6, N.s1 * 0.55), 1.9);
     yield 0.35;

@@ -8,7 +8,7 @@
 //   Nightcap:     the sheep in front, with the blue nightcap
 //   News:         the worried one
 //   Colleague:    one more that is on duty
-// @name is the player's name. @greeting is "Good morning" after a sleep, otherwise it goes by the clock.
+// @name is the player's name. It is always evening here: whoever opens the app wants to sleep.
 // Tags:
 //   # fx: name    the picture plays this scene first, then the line appears; several run one after the other
 //   # hold: 2     seconds a bubble stays before the story goes on (without it: as long as it takes to read)
@@ -43,9 +43,9 @@ App: Count along in your mind. It works better that way. # as: tip
 
 // somebody who was here before, but never fell asleep
 === evening_1 ===
-App: @greeting, @name. # as: head # logo
-App: {&The sheep are already lining up.|Put the day down. The meadow has kept your place.|Nothing left to do today, only sheep to count.|Everyone is here tonight. We counted twice.}
-+ [Count the sheep]
+App: Good evening, @name. # as: head # logo
+App: {&Sleep awaits.|The sheep are already lining up.|Put the day down. The meadow has kept your place.|Nothing left to do today, only sheep to count.|Everyone is here tonight. We counted twice.}
++ [Let’s count]
     -> first_evening
 + [Not @name?]
     -> name
@@ -57,10 +57,10 @@ Dark, and quiet. # fx: sleep
 -> evening_2
 
 === evening_2 ===
-App: @greeting, @name. # as: head # logo
-App: You slept. That was all we wanted.
+App: Good evening, @name. # as: head # logo
+App: You’ll be sleeping in no time.
 App: Sheep get by on about four hours of sleep a night. # as: fact
-+ [Once more]
++ [Let’s count]
 + [Not @name?]
     -> name
 - Half of them have jumped when somebody comes running from the right and throws the gate open. # fx: evening 2 10 # fx: count 5 # fx: gate_open
@@ -78,10 +78,10 @@ Dark, and quiet. # fx: sleep
 -> evening_3
 
 === evening_3 ===
-App: @greeting, @name. # as: head # logo
+App: Good evening, @name. # as: head # logo
 App: You may have noticed small glitches last night. Everything is okay and working as intended.
 App: Octopuses change colour in their sleep. # as: fact
-+ [Continue]
++ [Let’s count]
 + [Not @name?]
     -> name
 - The gate is shut again. It takes longer than it should. # fx: evening 3 14 # fx: gloom # fx: count 14

@@ -3,7 +3,7 @@
 // hops on the spot with wiggling legs; hop() makes it jump right away (a tap).
 import * as THREE from 'three';
 import { Sheep2D } from './sheep2d.js';
-export { loadSheep, loadClose, STAND } from './sheep2d.js'; // await loadSheep before the first sheep is made
+export { loadSheep } from './sheep2d.js'; // await loadSheep before the first sheep is made
 
 const lerp = (a, b, k) => a + (b - a) * k,
   ease = (k) => k * k * (3 - 2 * k),
@@ -96,6 +96,27 @@ export class LivingSheep {
     this.cam.updateProjectionMatrix();
     return true;
   }
+  // from now on another sheep is drawn (sheepround.js), with depth and smooth edges. What it wears comes along
+  become(m) {
+    if (this.m === m) return;
+    this.scene.remove(this.m.root);
+    for (const c of [...this.m.headG.children]) m.headG.add(c);
+    m.root.scale.copy(this.m.root.scale);
+    this.scene.add(m.root);
+    this.m = m;
+    this.rt.dispose();
+    this.rt.depthBuffer = true;
+    this.rt.samples = 4;
+    this.widen(1.6); // seen from the side it is longer than wide
+  }
+  // how wide its picture is, in sheep
+  widen(k) {
+    this.w = this.o.size * k;
+    this.cam.right = this.w / 2;
+    this.cam.left = -this.w / 2;
+    this.cam.updateProjectionMatrix();
+    this.detail(this.o.px);
+  }
   // how many pixels its picture has for one unit: more for a sheep that comes near
   detail(px) {
     this.o.px = px;
@@ -161,6 +182,12 @@ export class LivingSheep {
     p.bow = (p.bow || 0) + ((this.down ? 1 : 0) - (p.bow || 0)) * Math.min(1, dt * 6); // looks at the ground before it
     p.droop = (p.droop || 0) + ((this.sad || this.stare ? 0.42 : 0) - (p.droop || 0)) * Math.min(1, dt * 3);
     p.wide = (p.wide || 0) + ((this.wide ? 0.16 : this.stare ? 0.1 : 0) - (p.wide || 0)) * Math.min(1, dt * 9);
+    if (this.m.round) {
+      // a round sheep turns its body to where it goes (heading, 0 = to us) and its head to what it looks at
+      const near = (k, to, v) => (p[k] = (p[k] || 0) + (to - (p[k] || 0)) * Math.min(1, dt * v));
+      near('turn', this.heading || 0, 4.5);
+      near('gaze', Math.max(-1.15, Math.min(1.15, this.face * 0.95 - p.turn)), 5);
+    }
     // the hop: crouch, leap with wiggling legs, land and wobble (same timing and squash as the drawn jump)
     this.up = 0;
     this.tilt = 0;
