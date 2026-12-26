@@ -124,8 +124,8 @@ const landed = (j, s) => begin(j, pick(j, s > 0.6 ? ['roll', 'pirouette'] : ['ro
 
 // a new sheep sets out: where does it look? Mostly ahead, sometimes to us, rarely back
 export function setOut(j) {
-  const r = Math.random();
-  j.way = j.way == null ? 1 : r < 0.07 && j.way !== -1 ? -1 : r < 0.36 ? 0 : 1; // the very first one looks ahead (tools/check.mjs wants the same picture every time)
+  const r = j.q.R(); // its own dice, so that tools/check.mjs sees the same picture every time
+  j.way = r < 0.07 && j.way !== -1 ? -1 : r < 0.36 ? 0 : 1;
   j.trick = j.plan = null;
   j.encore = false;
   j.shake = 9;
