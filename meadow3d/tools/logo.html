@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>The logo</title>
+<!-- The logo: our sheep, half asleep, with the blue hat of the Naptime shop. tools/bake-logo.mjs opens this page and saves what draw() returns. -->
+<style>body{margin:0;background:#334}canvas{width:480px;height:480px;margin:10px}</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js", "three/addons/": "../vendor/addons/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { LivingSheep, loadSheep } from '../sheeplife.js';
+import { putOn, giftCanvas } from '../level/gifts.js';
+await loadSheep();
+const N = 1024, TAU = Math.PI * 2;
+// the sheep on nothing, as a canvas; shut: 0 awake, .6 drowsy, 1 asleep
+const sheep = (shut) => {
+  const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true, premultipliedAlpha: true }), size = 410, q = new LivingSheep({ size, px: 2.4, seed: 1, face: 0, leap: 0, calm: true, nap: false, look: { head: 1.12, eyes: [1.08, 1.08] }, box: [-size * 0.62, size * 0.62, -size * 0.1, size * 1.6] });
+  const m = putOn(q, 'hat:night');
+  const c = giftCanvas('hat:night', 14), t = new THREE.CanvasTexture(c); t.premultiplyAlpha = true; m.material.map = t;
+  Object.assign(q.p, { shut, yaw: 0, lie: 1, t: 0 });
+  q.m.light(-0.42, 0.6, 0.67); q.m.poseFlat(q.p);
+  r.outputColorSpace = THREE.LinearSRGBColorSpace; // the colours as they are painted, as in the game
+  r.setSize(Math.round(q.w * 2.4), Math.round(q.h * 2.4), false); r.setClearColor(0, 0); r.render(q.scene, q.cam);
+  const o = document.createElement('canvas'); o.width = r.domElement.width; o.height = r.domElement.height; o.getContext('2d').drawImage(r.domElement, 0, 0); return { c: o, w: q.w, h: q.h };
+};
+window.draw = ({ shut = 0.6, round = false, close = false, bare = false, size = N } = {}) => {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = N;
+  if (round) { x.beginPath(); x.roundRect(0, 0, N, N, N * 0.225); x.clip(); }
+  // close: for the smallest sizes only hat, face and some wool
+  if (close) { x.translate(512, 470); x.scale(1.42, 1.42); x.translate(-512, -452); }
+  if (!bare) {
+    let g = x.createLinearGradient(0, 0, 0, N); g.addColorStop(0, '#0b1f57'); g.addColorStop(0.6, '#1d4796'); g.addColorStop(1, '#2f69b4'); x.fillStyle = g; x.fillRect(0, 0, N, N);
+    // the moon behind it
+    g = x.createRadialGradient(512, 500, 300, 512, 500, 640); g.addColorStop(0, 'rgba(150,196,255,.75)'); g.addColorStop(1, 'rgba(90,150,240,0)'); x.fillStyle = g; x.fillRect(0, 0, N, N);
+    g = x.createRadialGradient(400, 380, 60, 512, 500, 430); g.addColorStop(0, '#fffbea'); g.addColorStop(1, '#ffe39a'); x.fillStyle = g; x.beginPath(); x.arc(512, 500, 404, 0, TAU); x.fill();
+    for (const [a, b, r] of [[108, 150, 22], [902, 236, 26], [846, 98, 13], [196, 60, 12]]) { x.fillStyle = '#fff1c4'; x.beginPath(); for (let i = 0; i < 8; i++) { const w = i * TAU / 8 - TAU / 4, q = i % 2 ? r * 0.36 : r * 1.25; x.lineTo(a + Math.cos(w) * q, b + Math.sin(w) * q); } x.fill(); }
+    // the hill it lies on
+    g = x.createLinearGradient(0, 800, 0, N); g.addColorStop(0, '#2fae86'); g.addColorStop(1, '#13705f'); x.fillStyle = g; x.beginPath(); x.moveTo(0, 880); x.quadraticCurveTo(512, 770, N, 880); x.lineTo(N, N); x.lineTo(0, N); x.fill();
+    x.fillStyle = 'rgba(6,40,60,.32)'; x.beginPath(); x.ellipse(512, 902, 350, 34, 0, 0, TAU); x.fill();
+  }
+  const s = sheep(shut), k = 1.83, w = s.w * k, h = s.h * k; x.imageSmoothingQuality = 'high'; x.drawImage(s.c, 512 - w / 2, 908 - h + 41 * k, w, h);
+  if (size === N) return c.toDataURL('image/png'); const o = document.createElement('canvas'); o.width = o.height = size; const y = o.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, size, size); return o.toDataURL('image/png');
+};
+for (const o of [{}, { close: true }, { bare: true }]) { const i = new Image(); i.src = draw(o); i.width = 480; document.body.append(i); }
+window.ready = true;
+</script>

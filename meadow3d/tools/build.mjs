@@ -35,6 +35,7 @@ await writeFile(
 await cp(join(root, 'level/deep/deep.css'), join(out, 'deep.css'));
 for (const f of ['sheep', 'level/tiles', 'level/deep/wood.json', 'level/deep/house.json', 'treekit/baked/moon.webp'])
   await cp(join(root, f), join(out, f), { recursive: true });
+for (const f of await readdir(join(root, 'logo'))) if (/^(icon|app)/.test(f)) await cp(join(root, 'logo', f), join(out, 'logo', f));
 let n = 0,
   mb = 0,
   first = 0,
