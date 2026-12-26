@@ -263,7 +263,7 @@ export class Shop extends Room {
     if (kindOf(id) === 'hat') {
       // a new one from the box takes its place
       this.worn = nextHat();
-      this.hat.material.map = giftTex(this.worn);
+      this.hat.material.map = giftTex(this.worn, true);
       this.fresh = 0;
     } else this.dropScarf();
     this.store();
@@ -443,7 +443,7 @@ export class Shop extends Room {
         p.g.visible = true;
         p.k = 1;
         this.worn = s.take;
-        this.hat.material.map = giftTex(s.take);
+        this.hat.material.map = giftTex(s.take, true);
         this.hat.visible = true;
         this.swap = null;
         q.hop();

@@ -18,7 +18,7 @@ for (const who in keep.worn) {
   const w = keep.worn[who];
   for (const k in w) if (!known(w[k]) || kindOf(w[k]) !== k) delete w[k];
 }
-export const giftCanvas = (id, k = 5) => {
+export const giftCanvas = (id, k = 5, worn = false) => {
   const [kind, name, pattern] = id.split(':'),
     B = kind === 'hat' ? HATBOX : SCARFBOX,
     c = document.createElement('canvas'),
@@ -26,20 +26,21 @@ export const giftCanvas = (id, k = 5) => {
   c.width = B.w * k;
   c.height = B.h * k;
   q.setTransform(k, 0, 0, k, -B.x * k, -B.y * k);
-  if (kind === 'hat') sleepyHat(q, name, { pattern });
+  if (kind === 'hat') sleepyHat(q, name, { pattern, worn });
   else scarf(q, name);
   return c;
 };
 // one picture for each, however many wear it
 const T = {};
-export const giftTex = (id) => {
-  if (!T[id]) {
-    const t = (T[id] = new THREE.CanvasTexture(giftCanvas(id)));
+export const giftTex = (id, worn = false) => {
+  const n = worn ? id + '!' : id;
+  if (!T[n]) {
+    const t = (T[n] = new THREE.CanvasTexture(giftCanvas(id, 5, worn)));
     t.premultiplyAlpha = true;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.anisotropy = 4;
   }
-  return T[id];
+  return T[n];
 };
 // puts it on a sheep's head or round its neck (q = LivingSheep); the plane goes with the head
 export function putOn(q, id) {
@@ -49,7 +50,7 @@ export function putOn(q, id) {
     m = new THREE.Mesh(
       new THREE.PlaneGeometry(B.w * k, B.h * k),
       new THREE.MeshBasicMaterial({
-        map: giftTex(id),
+        map: giftTex(id, true),
         transparent: true,
         premultipliedAlpha: true,
         depthTest: false,
@@ -57,7 +58,7 @@ export function putOn(q, id) {
         toneMapped: false,
       }),
     );
-  m.position.set(B.mx * k, hat ? 86 - B.my * k : -32 - B.my * k, 120);
+  m.position.set(B.mx * k, hat ? 78.5 - B.my * k : -32 - B.my * k, 120);
   m.renderOrder = hat ? 6 : 5;
   m.userData.id = id;
   q.m.headG.add(m);
