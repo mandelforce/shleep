@@ -401,7 +401,20 @@ const LULLABY = [
     [0, [0, 0, 3]],
   ],
   KEY = 349.23;
-export const BARS = LULLABY.length;
+// Whatever number of sheep it takes, the last one gets the last bar. A shorter night leaves out whole phrases, so it still sounds like the song;
+// a longer one starts with the end of a verse before
+const ALL = LULLABY.map((_, i) => i),
+  TUNES = [
+    ALL,
+    ALL.filter((i) => i < 3 || i > 5),
+    ALL.filter((i) => i < 9 || i > 12),
+    ALL.filter((i) => (i < 3 || i > 5) && (i < 9 || i > 12)),
+  ];
+export const barOf = (i, need) => {
+  const T = TUNES.find((t) => t.length <= need) || TUNES[3],
+    left = Math.max(1, need - i); // bars to go, this one too
+  return left <= T.length ? T[T.length - left] : ALL.at(-1 - ((left - T.length - 1) % ALL.length));
+};
 const pitch = (h) => KEY * Math.pow(2, h / 12);
 // a music box: a plucked tongue of steel and its two high partials
 const box = (A, to, f, t, v, d = 1.9) => {
@@ -409,8 +422,9 @@ const box = (A, to, f, t, v, d = 1.9) => {
   note(A, to, f * 2.005, t, d * 0.5, v * 0.24, { soft: 0.003 });
   note(A, to, f * 5.4, t, 0.12, v * 0.05, { soft: 0.002 });
 };
-export const lullaby = now((A, t, i, s = 0) => {
-  const [root, ...notes] = LULLABY[((i % BARS) + BARS) % BARS],
+// the i-th of `need` sheep
+export const lullaby = now((A, t, i, need, s = 0) => {
+  const [root, ...notes] = LULLABY[barOf(i, need)],
     beat = lerp(0.92, 1.3, s),
     v = lerp(0.17, 0.1, s);
   for (const [h, b, d] of notes) box(A, hall, pitch(h), t + b * beat, v * (b ? 0.8 : 1), 1.1 + d * beat);

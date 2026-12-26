@@ -18,7 +18,7 @@
 ## Sleep
 
 `M.sleep.s` runs from 0 (awake) to 1 (asleep); whatever changes with tiredness reads it: light, lids, the herd lying down, sounds, the pace of the sheep that jump.
-17 sheep are one whole lullaby (Brahms, 1868), one bar each. Without counting it wears off. While the eyes are shut the world is not drawn at all.
+It takes `M.sleep.need` sheep (10 for now; the player is never told). Each plays one bar of a lullaby (Brahms, 1868); `barOf()` in `sound.js` shortens or lengthens the song so that the last sheep always gets the last bar. Without counting it wears off. While the eyes are shut the world is not drawn at all.
 
 ## Gifts
 

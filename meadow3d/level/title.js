@@ -12,7 +12,7 @@ const WELCOME = [
   'Nothing left to do today, only sheep to count.',
   'No hurry. The night is long and the grass is soft.',
   'Somebody has been waiting for you by the fence.',
-  'All seventeen are here. We counted twice.',
+  'Everyone is here tonight. We counted twice.',
 ];
 const BY_DAY = ['Time for a nap? The sheep are ready.', 'A little rest counts, too.'];
 const welcome = (h) => (h >= 5 && h < 18 ? BY_DAY[keep.visits % 2] : WELCOME[(keep.visits - 1) % (keep.nights > 2 ? 6 : 4)]);
@@ -55,8 +55,8 @@ const pages = {
     head: 'We do it the old way.',
     text: [
       'For centuries, people who couldn’t sleep have counted sheep. One fence, one sheep, one breath at a time.',
-      'Tap each sheep as it jumps. After seventeen, your eyes will close by themselves.',
-      'All seventeen are here tonight. They like being counted.',
+      'Tap each sheep as it jumps. Somewhere along the way, your eyes will close by themselves.',
+      'They are all here tonight. They like being counted.',
     ],
     go: 'Count the sheep',
     next: null,

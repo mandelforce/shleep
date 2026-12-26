@@ -2,7 +2,7 @@
 // blink ever slower, the herd lies down one after the other, the sounds move away. After the last bar of the lullaby they stay closed.
 // Whoever stops counting is slowly awake again.
 import * as THREE from 'three';
-import { BARS, lullaby, nod, morning } from './sound.js';
+import { lullaby, nod, morning } from './sound.js';
 import { CALM } from './bounds.js';
 import { clamp, lerp, smooth, premult } from './util.js';
 import { keep, save } from './keep.js';
@@ -53,6 +53,8 @@ export class Sleep {
     m.frustumCulled = false;
     this.scene.add(m);
   }
+  // how many sheep it takes tonight. The player is never told; the story may change it
+  need = 10;
   get asleep() {
     return this.deep >= 0;
   }
@@ -64,12 +66,12 @@ export class Sleep {
   sheep() {
     if (this.asleep) return;
     if (this.goal < 0.02) this.n = 0;
-    lullaby(this.n, this.s);
+    lullaby(this.n, this.need, this.s);
     this.n++;
     this.since = 0;
-    this.goal = this.n / BARS;
+    this.goal = Math.min(1, this.n / this.need);
     this.dawn = -1;
-    if (this.n >= BARS) {
+    if (this.n >= this.need) {
       this.deep = 0;
       keep.nights++;
       save();
