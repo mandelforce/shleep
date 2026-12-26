@@ -19,7 +19,7 @@
   #tog svg,#fs svg{width:22px;height:22px}
   #fs{position:fixed;right:calc(64px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:50%;
     background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);color:#e6ecff;cursor:pointer;display:grid;place-items:center;padding:0;transition:opacity .4s}
-  body.full #tog,body.full .hud,body.full .hint{display:none}
+  body.full #tog,body.full .hud{display:none}
   body.full #fs{opacity:.18}body.full #fs:hover,body.full #fs:focus-visible{opacity:.9}
   .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
   .chip{background:rgba(160,190,255,.1);color:#e6ecff;border:1px solid rgba(160,190,255,.2);border-radius:999px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:30px}
@@ -54,7 +54,7 @@
   body.full #where{display:none}
   #caveout,#stairs{position:fixed;left:calc(14px + env(safe-area-inset-left));white-space:nowrap;bottom:calc(14px + env(safe-area-inset-bottom));display:none;align-items:center;gap:8px;min-height:46px;padding:0 20px 0 16px;border-radius:23px;border:1px solid var(--line);background:rgba(8,26,58,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#e6ecff;font:600 16px/1 var(--round);cursor:pointer}#caveout svg,#stairs svg{width:18px;height:18px}#stairs{left:auto;right:calc(14px + env(safe-area-inset-right))}#stairs.down svg{transform:scaleY(-1)}body.inlight #stairs{display:flex}@media (max-width:384px){#caveout,#stairs{padding:0 13px 0 10px;font-size:15px}}body.incave #fs{top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));bottom:auto}
   #deeper,.deeper{position:fixed;left:50%;transform:translateX(-50%) translateY(10px);bottom:calc(84px + env(safe-area-inset-bottom));min-height:48px;padding:0 24px;border-radius:24px;border:1px solid var(--line);background:rgba(8,26,58,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff6dc;font:600 18px/1 var(--round);cursor:pointer;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .4s,transform .4s,visibility .4s}#deeper.on,.deeper.on{opacity:1;visibility:visible;transform:translateX(-50%)}
-  body.incave #caveout{display:flex}body.incave:not(.attop) .edge,body.incave #tog,body.incave #hud,body.incave #zoom,body.incave #where,body.incave .hint{display:none}
+  body.incave #caveout{display:flex}body.incave:not(.attop) .edge,body.incave #tog,body.incave #hud,body.incave #zoom,body.incave #where{display:none}
   #snd{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);color:#e6ecff;cursor:pointer;display:grid;place-items:center;padding:0;z-index:3}
   #snd svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#snd[aria-pressed=true] .x,#snd[aria-pressed=false] .w{display:none}
   body.incave #snd{right:calc(70px + env(safe-area-inset-right))}body.indeep #snd{display:none}body.full #snd{opacity:.18}
@@ -64,18 +64,17 @@
   #bag{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(66px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));box-sizing:border-box;display:flex;align-items:center;border-radius:30px;border:1px solid var(--line);background:rgba(8,26,58,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:3}#bag[hidden]{display:none}
   #bagb{position:relative;flex:none;width:56px;height:56px;border:0;background:none;color:#e6ecff;padding:0;cursor:pointer;display:grid;place-items:center;border-radius:50%}#bagb svg{width:30px;height:30px}#bagb i{position:absolute;right:3px;top:3px;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#fde14a;color:#1a1836;font:600 12px/19px var(--round);text-align:center}
   #bagrow{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#bag.open #bagrow{padding:0 14px 0 4px}#bagrow button{flex:none;width:50px;height:54px;border:0;border-radius:14px;background:none;padding:4px;cursor:pointer;transition:background .2s,transform .2s}#bagrow button.on{background:rgba(253,225,74,.26);transform:translateY(-3px)}#bagrow canvas{width:100%;height:100%;object-fit:contain;pointer-events:none}
-  body.incave:not(.inshop) #bag,body.full #bag,body.incave #tip,body.full #tip{display:none}#take{z-index:3}
-  /* the app's voice: a box at the edge of the picture, as in a comic. The sheep speak in bubbles (level/talk.js) */
-  .caption,#tip,#bagsay,.hint{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));max-width:calc(100vw - 96px - env(safe-area-inset-left) - env(safe-area-inset-right));box-sizing:border-box;padding:10px 15px 11px;border:2.5px solid #14265f;border-radius:5px;background:#fff1c9;color:#14265f;font-size:17px;line-height:1.3;text-wrap:balance;box-shadow:0 5px 16px rgba(4,12,40,.35);pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .5s,transform .5s;z-index:3}
-  :is(.caption,#tip,#bagsay).on,.hint:not(.quiet){opacity:1;transform:none}.hint b{font-weight:600}
-  /* one box at a time */
-  body:has(.caption.on) :is(#tip,#bagsay,.hint),body:has(#bagsay.on) :is(#tip,.hint),body:has(#tip.on) .hint{opacity:0}
+  body.incave:not(.inshop) #bag,body.full #bag{display:none}#take{z-index:3}
+  /* sheep speak in bubbles (level/talk.js) */
+  #bagsay{position:fixed;left:50%;top:calc(9vh + env(safe-area-inset-top));width:max-content;max-width:78vw;font-size:19px;font-weight:600;line-height:1.3;text-align:center;text-wrap:balance;color:#fff6dc;text-shadow:0 1px 3px #0a1a44,0 0 16px rgba(4,12,40,.9);pointer-events:none;opacity:0;transform:translateX(-50%);transition:opacity .4s;z-index:3}#bagsay.on{opacity:1}
+  /* the story: only the fence is there, and nothing to go anywhere with */
+  body.story :is(#zoom,#tog,#hud,.hud,.edge,#where,#bag,#climbb,#deeper,#take){display:none}
   .bubble{position:fixed;left:0;top:0;z-index:4;pointer-events:none;color:#14265f}.bubble p{position:relative;margin:0;box-sizing:border-box;width:max-content;max-width:min(270px,74vw);padding:14px 24px 15px;font-size:20px;line-height:1.25;font-weight:600;text-align:center;text-wrap:balance}
-  .bubble svg{position:absolute;left:-30px;top:-30px;filter:drop-shadow(0 5px 9px rgba(4,12,40,.35))}.bubble path{fill:#fffdf6;stroke:#14265f;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.bubble.whisper path{stroke:#4a5f9c;stroke-width:2.4;stroke-dasharray:5 6.5}
+  .bubble svg{position:absolute;left:-30px;top:-30px;filter:drop-shadow(0 5px 9px rgba(4,12,40,.35))}.bubble path{fill:#fffdf6;stroke:#14265f;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.bubble.shout p{font-weight:700;font-size:22px}.bubble.whisper path{stroke:#4a5f9c;stroke-width:2.4;stroke-dasharray:5 6.5}
   .bubble :is(svg,p){animation:pop .35s cubic-bezier(.3,1.5,.5,1) both;transform-origin:var(--tx) 100%}@keyframes pop{from{opacity:0;transform:scale(.4)}}.bubble.off{opacity:0!important;transition:opacity .35s}
   @media (prefers-reduced-motion:reduce){.bubble :is(svg,p){animation:none}}
   #zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud{filter:opacity(var(--awake,1))}
-  body.asleep :is(#zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud,#tip,#bagsay,.caption,.hint){visibility:hidden}
+  body.asleep :is(#zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud,#bagsay){visibility:hidden}
   /* the title screen: words in front of the moon, before the view sinks to the meadow (level/title.js) */
   #title{position:fixed;left:0;right:0;top:0;height:100%;z-index:6;overflow:auto;display:flex;color:#e6ecff;transition:opacity .8s;-webkit-overflow-scrolling:touch}#title[hidden]{display:none}#title.off{opacity:0;pointer-events:none}
   #title::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgba(4,14,48,0) 30%,rgba(4,14,48,.62) 62%,rgba(4,14,48,.72))}
@@ -92,20 +91,17 @@
   #title .other{margin-top:12px;padding:12px 16px;border:0;background:none;color:#c9d6f8;font:500 15px/1.2 var(--round);text-decoration:underline;text-underline-offset:3px;cursor:pointer}#title :is(button,input):focus-visible{outline:3px solid #9cc0ff;outline-offset:3px}
   #title.low .sheep{height:clamp(64px,24vh,110px)}#title.low h1 img{width:220px}#title.low[data-page=name] .art{display:none}#title.low .art{margin-bottom:6px}#title.low form{padding-top:12px;padding-bottom:12px}
   @media (orientation:landscape) and (max-height:520px){#title form{width:min(100%,600px)}#title p{margin-bottom:8px;font-size:16px}}
-  body.titled :is(#zoom,#tog,#fs,#where,.edge,#bag,.hud,#hud,#tip,#bagsay,.hint,#climbb){visibility:hidden}body.titled #snd{z-index:7}
+  body.titled :is(#zoom,#tog,#fs,#where,.edge,#bag,.hud,#hud,#bagsay,#climbb){visibility:hidden}body.titled #snd{z-index:7}
   @media (prefers-reduced-motion:reduce){#title form,#title .sheep{animation:none}}
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
 </head>
 <body>
 <canvas id="c"></canvas><div id="vig"></div>
-<div class="hint" id="hint"><b>The wide meadow.</b> Swipe to wander, pinch to zoom.</div>
 <button class="edge" id="goL" aria-label="Look left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg></button><button class="edge" id="goR" aria-label="Look right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5 16 12l-6.5 7"/></svg></button>
 <button id="snd" aria-pressed="true" aria-label="Mute the sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
-<div id="tip" role="status">Tap a sheep as it jumps to count it.</div>
 <div id="bag" hidden><button id="bagb" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5h12l1.4 10.2a2 2 0 0 1-2 2.3H6.6a2 2 0 0 1-2-2.3z"/><path d="M8.6 11V7.2a3.4 3.4 0 0 1 6.8 0V11"/></svg><i></i></button><div id="bagrow"></div></div>
 <div id="bagsay" role="status"></div><button id="take" class="deeper"></button>
-<div id="caption" class="caption" role="status"></div>
 <div id="title" role="dialog" aria-label="Welcome to shleep" hidden><form novalidate></form></div>
 <div id="where" aria-hidden="true"><i></i></div>
 <button id="caveout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg>Back outside</button><button id="stairs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h5v-5h5V9h5V4"/></svg><span>Up the stairs</span></button><button id="deeper">Go deeper</button><button id="climbb" class="deeper">Climb up</button><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
@@ -124,6 +120,7 @@
 <script type="module">
 import { Level, L0, R1, WW, VH } from './level/level.js';
 import { SEAT, PAR } from './level/plan.js';
+import { keep } from './level/keep.js';
 import { sounds, counting, gifts } from './level/ui.js';
 import { title } from './level/title.js';
 const c = document.getElementById('c'), load = document.getElementById('load'), bar = document.querySelector('#bar i'), $ = (id) => document.getElementById(id);
@@ -137,7 +134,6 @@ flip('handb', () => !!M.hand, (v) => { M.setHand(v); try { localStorage.setItem(
 // controls: a small panel, hidden or shown by the round button (or the H key); starts hidden on small screens
 const hud = document.getElementById('hud'), tog = document.getElementById('tog');
 const showHud = (on) => { hud.classList.toggle('min', !on); tog.setAttribute('aria-expanded', on); };
-if (q.get('ui') === '0') $('hint').style.display = 'none';
 showHud(q.has('ui') ? q.get('ui') !== '0' : innerWidth >= 700 && innerHeight >= 500);
 tog.onclick = () => showHud(hud.classList.contains('min'));
 addEventListener('keydown', (e) => { if ((e.key === 'h' || e.key === 'H') && !e.target.closest('input')) showHud(hud.classList.contains('min')); });
@@ -163,30 +159,31 @@ let wasReal = false; document.addEventListener('fullscreenchange', onFsChange); 
 
 // one finger or the mouse: wander (it glides on), drag the moon, tap a sheep. Two fingers: zoom.
 const P = new Map(); let drag = null, pinch = null, glide = 0, glideY = 0, to = null;
-let hurry = 0; const quiet = () => $('hint').classList.add('quiet'), at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-c.addEventListener('pointerdown', (e) => { if (!ready) return; if (M.sleep.asleep) { M.sleep.wake(); return; } c.setPointerCapture(e.pointerId); const [x, y] = at(e); P.set(e.pointerId, [x, y]); if (M.room) { drag = { cave: true, x, y, sx: x, sy: y, t: performance.now(), v: 0 }; return; } if (M.busyIn) return; to = null; glide = glideY = 0; quiet(); if (M.lift > 0) hurry = 1;
+let hurry = 0; const at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+c.addEventListener('pointerdown', (e) => { if (!ready) return; if (M.sleep.asleep) { M.sleep.wake(); return; } c.setPointerCapture(e.pointerId); const [x, y] = at(e); P.set(e.pointerId, [x, y]); if (M.room) { drag = { cave: true, x, y, sx: x, sy: y, t: performance.now(), v: 0 }; return; } if (M.busyIn) return; to = null; glide = glideY = 0; if (M.lift > 0) hurry = 1;
+  if (M.story.round) { drag = { x, y, sx: x, sy: y, wx: M.toWorld(x, y)[0], wy: M.toWorld(x, y)[1], fixed: true }; return; }
   if (P.size === 2) { const [a, b] = [...P.values()]; M.moonS = null; drag = null; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), vh: M.vh, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; return; }
   const [wx, wy] = M.toWorld(x, y); if (Math.hypot(wx - M.mw.x, wy - M.mw.y) < M.mw.r * 1.05) { drag = { moon: [M.ms.x - x / M.W, M.ms.y - y / M.H], sx: x, sy: y, wx, wy }; M.moonS = { ...M.ms }; return; }
   drag = { x, y, sx: x, sy: y, wx, wy, moved: false, t: performance.now(), v: 0 }; });
 c.addEventListener('pointermove', (e) => { if (!P.has(e.pointerId)) return; const [x, y] = at(e); P.set(e.pointerId, [x, y]);
   if (drag && drag.cave) { if (Math.abs(x - drag.sx) + Math.abs(y - drag.sy) > 8) drag.moved = true; if (!drag.moved || !M.room) return; const k = M.room.wh[0] / M.W, n = performance.now(), dx = (x - drag.x) * k, dy = (y - drag.y) * k; M.room.pan(dx, dy); drag.v = drag.v * 0.6 - dx / Math.max(1, n - drag.t) * 400; drag.w = (drag.w || 0) * 0.6 - dy / Math.max(1, n - drag.t) * 400; drag.x = x; drag.y = y; drag.t = n; return; }
   if (pinch && P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; M.cx -= (m[0] - pinch.m[0]) / M.W * M.view.w; M.setView(); pinch.m = m; M.zoomTo(pinch.vh * pinch.d / Math.max(20, d), m[0], m[1]); return; }
-  if (!drag) return; if (drag.moon) { if (!drag.moved && Math.abs(x - drag.sx) + Math.abs(y - drag.sy) <= 8) return; drag.moved = true; M.moonS = { x: Math.max(0.03, Math.min(0.97, x / M.W + drag.moon[0])), y: Math.max(0.06, Math.min(0.8, y / M.H + drag.moon[1])) }; return; }
+  if (!drag || drag.fixed) return; if (drag.moon) { if (!drag.moved && Math.abs(x - drag.sx) + Math.abs(y - drag.sy) <= 8) return; drag.moved = true; M.moonS = { x: Math.max(0.03, Math.min(0.97, x / M.W + drag.moon[0])), y: Math.max(0.06, Math.min(0.8, y / M.H + drag.moon[1])) }; return; }
   if (Math.abs(x - drag.sx) + Math.abs(y - drag.sy) > 8) drag.moved = true; if (!drag.moved) return; M.climb.follow = false;
   const k = M.view.w / M.W, now = performance.now(), dx = -(x - drag.x) * k, dy = (y - drag.y) * k; M.cx += dx; M.cy += dy; const over = M.cy; M.clampCam(); drag.w = (drag.w || 0) * 0.6 + dy / Math.max(1, now - drag.t) * 400;
   if (M.cy > 2400 && over > M.cy) { drag.past = (drag.past || 0) + over - M.cy; if (drag.past > M.vh * 0.22) { drag = null; M.goUp(); return; } } drag.v = drag.v * 0.6 + dx / Math.max(1, now - drag.t) * 400; drag.x = x; drag.y = y; drag.t = now; });
 const up = (e) => { P.delete(e.pointerId); if (pinch) { if (P.size < 2) pinch = null; drag = null; return; } if (!drag) return; if (drag.cave) { if (M.room) { if (!drag.moved) M.room.tap(drag.sx, drag.sy, M.W, M.H); else if (performance.now() - drag.t < 120) M.room.glide(drag.v * 2.5, (drag.w || 0) * 2.5); } drag = null; return; }
   if (drag.moon && !drag.moved) { M.moonS = null; M.tap(drag.wx, drag.wy); } else if (drag.moon) { M.moonS = null; M.settled = false; M.arc.p = Math.max(0.06, Math.min(0.94, (M.ms.x + 0.04) / 1.08)); } else if (!drag.moved) M.tap(drag.wx, drag.wy); else { const k = performance.now() - drag.t < 120 ? 1 : 0; glide = drag.v * k; glideY = (drag.w || 0) * k; } drag = null; };
 c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-c.addEventListener('wheel', (e) => { if (!ready) return; e.preventDefault(); if (M.room) { if (e.ctrlKey && e.deltaY > 0) M.room.leave(); else { if (M.room === M.light) M.room.pan(-e.deltaX, -e.deltaY); else M.room.pan(-(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY)); } return; } if (M.busyIn) return; to = null; glide = 0; const [x, y] = at(e); if (e.ctrlKey || e.metaKey) M.zoomTo(M.vh * Math.exp(e.deltaY * 0.01), x, y); else { const k = M.view.w / M.W, side = Math.abs(e.deltaX) > Math.abs(e.deltaY); M.climb.follow = false; if (!side && M.cx > 8500 && (e.deltaY > 0 ? M.cx >= Math.min(9300, R1 - M.view.w / 2 - 2) : M.cy > 1)) M.cy += e.deltaY * k; else M.cx += (side ? e.deltaX : e.deltaY) * k; M.clampCam(); } }, { passive: false });
+c.addEventListener('wheel', (e) => { if (!ready) return; e.preventDefault(); if (M.story.round) return; if (M.room) { if (e.ctrlKey && e.deltaY > 0) M.room.leave(); else { if (M.room === M.light) M.room.pan(-e.deltaX, -e.deltaY); else M.room.pan(-(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY)); } return; } if (M.busyIn) return; to = null; glide = 0; const [x, y] = at(e); if (e.ctrlKey || e.metaKey) M.zoomTo(M.vh * Math.exp(e.deltaY * 0.01), x, y); else { const k = M.view.w / M.W, side = Math.abs(e.deltaX) > Math.abs(e.deltaY); M.climb.follow = false; if (!side && M.cx > 8500 && (e.deltaY > 0 ? M.cx >= Math.min(9300, R1 - M.view.w / 2 - 2) : M.cy > 1)) M.cy += e.deltaY * k; else M.cx += (side ? e.deltaX : e.deltaY) * k; M.clampCam(); } }, { passive: false });
 addEventListener('gesturestart', (e) => e.preventDefault());
-const go = (d) => { if (M.room) { M.room.glide(d * (M.room === M.light ? 2700 : 900)); M.light.follow = false; return; } if (M.busyIn) return; glide = glideY = 0; M.climb.follow = false; const b = to || { cx: M.cx, vh: M.vh }, w = M.vh * M.asp; to = { vh: b.vh, cx: Math.max(L0 + w / 2, Math.min(R1 - w / 2, b.cx + d * M.view.w * 0.8)) }; quiet(); };
-const zoom = (f) => { if (M.room) { if (f > 1) M.room.leave(); return; } if (M.busyIn) return; glide = 0; to = { cx: to ? to.cx : M.cx, vh: Math.max(M.minVh, Math.min(M.maxVh, (to ? to.vh : M.vh) * f)) }; quiet(); };
+const go = (d) => { if (M.room) { M.room.glide(d * (M.room === M.light ? 2700 : 900)); M.light.follow = false; return; } if (M.busyIn) return; glide = glideY = 0; M.climb.follow = false; const b = to || { cx: M.cx, vh: M.vh }, w = M.vh * M.asp; to = { vh: b.vh, cx: Math.max(L0 + w / 2, Math.min(R1 - w / 2, b.cx + d * M.view.w * 0.8)) }; };
+const zoom = (f) => { if (M.room) { if (f > 1) M.room.leave(); return; } if (M.busyIn) return; glide = 0; to = { cx: to ? to.cx : M.cx, vh: Math.max(M.minVh, Math.min(M.maxVh, (to ? to.vh : M.vh) * f)) }; };
 $('goL').onclick = () => go(-1); $('goR').onclick = () => go(1); $('zin').onclick = () => zoom(1 / 1.6); $('zout').onclick = () => zoom(1.6);
-addEventListener('keydown', (e) => { if (e.target.closest('input')) return; if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !M.room && !M.busyIn) { e.preventDefault(); M.climb.follow = false; to = { cx: M.cx, vh: M.vh, cy: Math.max(0, (to && to.cy != null ? to.cy : M.cy) + (e.key === 'ArrowUp' ? 1 : -1) * M.vh * 0.6) }; } else if (e.key === '+' || e.key === '=') zoom(1 / 1.6); else if (e.key === '-') zoom(1.6); });
+addEventListener('keydown', (e) => { if (e.target.closest('input') || M.story.round) return; if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !M.room && !M.busyIn) { e.preventDefault(); M.climb.follow = false; to = { cx: M.cx, vh: M.vh, cy: Math.max(0, (to && to.cy != null ? to.cy : M.cy) + (e.key === 'ArrowUp' ? 1 : -1) * M.vh * 0.6) }; } else if (e.key === '+' || e.key === '=') zoom(1 / 1.6); else if (e.key === '-') zoom(1.6); });
 // buildings: the first tap moves closer, the second one calls whoever works there. True = moved closer, that was all
 // up the high mountain: the sheep leads and the view goes with it; any swipe lets the view go again
-const climbB = $('climbb'); climbB.onclick = () => { const k = M.climb; to = null; glide = glideY = 0; quiet(); if (climbB.dataset.go === 'clouds') { k.ding = 0; M.goUp(); } else if (climbB.dataset.go === 'back') k.follow = true; else k.go(); };
+const climbB = $('climbb'); climbB.onclick = () => { const k = M.climb; to = null; glide = glideY = 0; if (climbB.dataset.go === 'clouds') { k.ding = 0; M.goUp(); } else if (climbB.dataset.go === 'back') k.follow = true; else k.go(); };
 const climbing = () => { const k = M.climb, w = k.where, y = M.view.y0 + M.view.h / 2; if (M.busyIn || M.lift > 0 || M.vh > 1700 || k.follow) return ''; if (w === 'top' && y < -1950) return 'clouds'; if (w === 'way') return 'back'; return w !== 'way' && y > 0 && Math.abs(M.cx - 9500) < Math.max(420, M.view.w * 0.42) ? 'up' : ''; };
 let looked = null; $('deeper').onclick = () => M.goDeep(); M.onLook = (name) => {
   const a = M.asp, s = name === 'deep' ? { cx: 4195, cy: 36, vh: 440 } : name === 'light' ? { cx: -4085, cy: 470, vh: 420 } : name === 'shop' ? { cx: 9836, cy: 1546, vh: 400 } : { cx: -1851, cy: 0, vh: Math.max(330, Math.min(520, 236 / a)) }; if (name === 'mill') s.cy = 941 - 500 - s.vh / 2; const near = M.vh < s.vh * 1.3 && Math.abs(M.cx - s.cx) < Math.max(60, M.view.w * 0.3), now = performance.now();
@@ -239,9 +236,12 @@ const places = { kraken: -6230, sea: -6230, bay: -4130, fence: SEAT.x + 30, hedg
 if (q.has('view') && q.get('view') !== 'all') M.cx = places[q.get('view')] ?? SEAT.x; else M.cx = places.fence; if (q.has('x')) M.cx = +q.get('x');
 const t0 = performance.now(); M.resize(); if (q.get('view') === 'all') M.vh = M.maxVh; if (M.asp < 1 && !q.has('x') && (!q.has('view') || q.get('view') === 'fence')) { M.cx = -2382; M.vh = 880; } if (q.has('vh')) M.vh = +q.get('vh'); if (q.has('cy')) M.cy = +q.get('cy'); else if (q.get('view') === 'top') M.cy = 2600; M.clampCam(); M.setView();
 await M.build((p) => { bar.style.width = Math.round(p * 100) + '%'; }); sounds(); counts = counting(M); const bag = gifts(M); perf.build = (performance.now() - t0) / 1000; ready = true;
-const opening = still == null && !q.has('x') && !q.has('view') && !q.has('vh') && q.get('open') !== '0'; let waiting = opening; if (opening) { M.lift = 760; M.tiles(); title(M, () => { waiting = false; if (slow < 1) M.lift = 0; setTimeout(quiet, 9000); }); } else setTimeout(quiet, 8000);
+// the game opens with the story: only the fence. ?world=1 (or any ?view=, ?x=, ?vh=) opens the whole world for us instead; ?round=1|2|3 starts with that evening
+const opening = still == null && !['x', 'view', 'vh', 'world'].some((k) => q.has(k)) && q.get('open') !== '0'; let waiting = opening;
+function evening() { waiting = true; hurry = keep.round > 1 ? 0.6 : 0; rose = 0; M.lift = 760; title(M, () => { waiting = false; M.story.begin(keep.round); if (slow < 1) M.lift = 0; }); }
+let rose = 0; if (opening) { if (+q.get('round') in { 1: 1, 2: 1, 3: 1 }) { keep.round = +q.get('round'); keep.slept = keep.round > 1; } document.body.classList.add('story'); M.onMorning = evening; M.story.round = keep.round; evening(); M.tiles(); }
 load.style.opacity = 0; setTimeout(() => { load.style.display = 'none'; }, 400);
-let rose = 0; function loop(now) { const ms = now - last, slack = calm(now); if (ms < (M.sleep.dark ? (M.sleep.deep > 80 ? 900 : 60) : slack ? 30 : 10.5)) { requestAnimationFrame(loop); return; } const dt = Math.min(0.1, ms / 1000) * slow; last = now; t += dt; steer(dt); counts(dt); if (M.lift > 0 && !waiting) { rose += dt * (hurry ? 4 : 1); const u = Math.min(1, rose / 5.2), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; M.lift = u >= 1 ? 0 : 760 * (1 - e); } if (!slack && !M.sleep.dark) keepPace(ms); M.frame(t, dt); perfTick(ms); requestAnimationFrame(loop); }
+function loop(now) { const ms = now - last, slack = calm(now); if (ms < (M.sleep.dark ? (M.sleep.deep > 80 ? 900 : 60) : slack ? 30 : 10.5)) { requestAnimationFrame(loop); return; } const dt = Math.min(0.1, ms / 1000) * slow; last = now; t += dt; steer(dt); counts(dt); if (M.lift > 0 && !waiting) { rose += dt * (1 + 3 * hurry); const u = Math.min(1, rose / 5.2), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; M.lift = u >= 1 ? 0 : 760 * (1 - e); } if (!slack && !M.sleep.dark) keepPace(ms); M.frame(t, dt); perfTick(ms); requestAnimationFrame(loop); }
 if (still == null) requestAnimationFrame(loop);
 else { window.renderAt = async (tt) => { for (let s = 0; s <= tt; s += 0.1) M.frame(s, 0.1); for (let i = 0; i < 100 && (M.queue.length || M.run.length); i++) M.feeder.feed(6e7), await new Promise((r) => setTimeout(r, 50)); M.frame(tt, 0); steer(0); }; await window.renderAt(still); window.ready = true; }
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => M.resize(), 120); });

@@ -111,13 +111,19 @@ export class LivingSheep {
     t = this.T = (this.T || 0) + dt; // its own clock, so a rebuild starts it calmly
     // bed: the player falls asleep, and so does it (level/sleep.js)
     this.stir = Math.max(0, (this.stir || 0) - dt);
-    const down = this.bed && !this.stir ? 1 : 0;
+    // the story (level/story.js) may tell it where to look (-1, 0, 1), to stare at the player, to lose heart, to open its eyes wide
+    const told = this.look != null || this.stare,
+      down = this.bed && !this.stir && !told ? 1 : 0;
     if (down || p.lie > 0) p.lie = Math.max(0, Math.min(1, p.lie + dt * (down ? 0.55 : -1.6)));
     if (down) {
       this.face = 0;
       this.nap = -1;
     }
-    const busy = this.hopT >= 0 || this.nap >= 0 || down;
+    const busy = this.hopT >= 0 || this.nap >= 0 || down || told;
+    if (told) {
+      this.face = this.stare ? 0 : this.look;
+      this.nap = -1;
+    }
     if (!busy && t > this.nextLook) {
       const r = R();
       this.face = r < 0.5 ? o.face : r < 0.75 ? -1 : 1;
@@ -144,6 +150,10 @@ export class LivingSheep {
       if (n > 7.8) this.nap = -1;
     }
     if (p.lie > 0) p.shut = Math.max(p.shut, p.lie > 0.75 && !this.murmur ? 1 : p.lie > 0.2 ? 0.6 : 0);
+    if (this.sad) p.shut = Math.max(p.shut, 0.6);
+    if (this.stare || this.wide) p.shut = 0;
+    p.droop = (p.droop || 0) + ((this.sad || this.stare ? 0.42 : 0) - (p.droop || 0)) * Math.min(1, dt * 3);
+    p.wide = (p.wide || 0) + ((this.wide ? 0.16 : this.stare ? 0.1 : 0) - (p.wide || 0)) * Math.min(1, dt * 9);
     // the hop: crouch, leap with wiggling legs, land and wobble (same timing and squash as the drawn jump)
     this.up = 0;
     this.tilt = 0;

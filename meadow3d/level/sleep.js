@@ -30,6 +30,7 @@ export class Sleep {
     this.shut = 0;
     this.deep = -1; // seconds asleep
     this.dawn = -1; // seconds since waking
+    this.jolt = -1; // seconds since the player was startled
     this.blink = 0;
     this.scene = new THREE.Scene();
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
@@ -82,6 +83,14 @@ export class Sleep {
     morning();
     this.onWake && this.onWake();
   }
+  // something tears the player out of it, just before the eyes are shut
+  startle() {
+    this.deep = -1;
+    this.goal = this.n = 0;
+    this.blink = 0;
+    this.jolt = 0;
+    this.from = this.shut;
+  }
   // here = the player still looks at the sheep that jump
   update(dt, here) {
     this.since += dt;
@@ -91,11 +100,16 @@ export class Sleep {
       this.goal = 1;
     } else if (this.goal > 0 && (this.since > 16 || !here)) this.goal = Math.max(0, this.goal - dt / (here ? 40 : 14));
     this.s += (this.goal - this.s) * Math.min(1, dt * (this.dawn >= 0 ? 1.1 : 0.7));
+    if (this.jolt >= 0) this.s *= Math.exp(-dt * 5);
     if (this.goal === 0 && this.s < 0.002) this.s = 0;
     const s = this.s;
     let shut = 0.6 * Math.pow(s, 1.3);
     if (this.asleep) shut = lerp(lerp(shut, 0.16, smooth(0, 1.1, this.deep)), 1, smooth(4.2, CLOSED, this.deep));
-    else if (this.dawn >= 0) {
+    else if (this.jolt >= 0) {
+      this.jolt += dt;
+      shut = Math.max(shut, this.from * (1 - smooth(0, 0.3, this.jolt)));
+      if (this.jolt > 3) this.jolt = -1;
+    } else if (this.dawn >= 0) {
       // the eyes open, close once more, and are open
       const d = (this.dawn += dt);
       shut = Math.max(shut, 1 - smooth(0, 1.5, d) + 0.75 * smooth(1.3, 1.9, d) * smooth(2.8, 2, d));

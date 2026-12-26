@@ -1,5 +1,5 @@
-// Words as in a comic. A sheep speaks in a bubble that points to it and goes where it goes; the app itself speaks in a box at the edge of
-// the picture (caption). A whisper has a dashed outline. The bubble is one drawn line round the text, made to its size.
+// Words as in a comic: a sheep speaks in a bubble that points to it and goes where it goes. A whisper has a dashed outline, a shout a
+// jagged one. The bubble is one drawn line round the text, made to its size.
 import { clamp, smooth } from './util.js';
 
 const NS = 'http://www.w3.org/2000/svg',
@@ -18,21 +18,45 @@ const outline = (w, h, tx, tip, up) => {
   return `M${r} 0 ${up ? tail : ''} L${w - r} 0 C${w - c} 0 ${w} ${c} ${w} ${r} L${w} ${h - r} C${w} ${h - c} ${w - c} ${h} ${w - r} ${h} ${up ? '' : tail} L${r} ${h} C${c} ${h} 0 ${h - c} 0 ${h - r} L0 ${r} C0 ${c} ${c} 0 ${r} 0Z`;
 };
 
+// a shout: spikes all round, the longest one points to the speaker
+const burst = (w, h, tx, tip, up) => {
+  const n = 2 * Math.round((w + h) / 26),
+    at = [];
+  let far = 0,
+    best = 1e9;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * Math.PI,
+      c = Math.cos(a),
+      s = Math.sin(a),
+      out = i & 1 ? 9 + 7 * Math.abs(Math.sin(i * 2.7)) : -1, // no two spikes alike
+      p = [
+        w / 2 + Math.sign(c) * Math.pow(Math.abs(c), 0.55) * (w / 2 + out),
+        h / 2 + Math.sign(s) * Math.pow(Math.abs(s), 0.55) * (h / 2 + out),
+      ],
+      d = Math.abs(p[0] - tx) + (s > 0 === up ? 1e6 : 0);
+    if (i & 1 && d < best) {
+      best = d;
+      far = i;
+    }
+    at.push(p);
+  }
+  at[far] = [tip[0], tip[1] + (up ? -6 : 6)];
+  return 'M' + at.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z';
+};
+
 export class Talk {
   constructor(M) {
     this.M = M;
     this.now = null; // { l: who, el, path, w, h, t, time }
-    this.box = document.getElementById('caption');
-    this.left = 0;
   }
   // a sheep (l = one of M.living, M.jumpers ...) says something for `time` seconds
-  say(l, text, { time = 5, whisper = false } = {}) {
+  say(l, text, { time = 5, whisper = false, shout = false } = {}) {
     this.hush();
     const el = document.createElement('div'),
       svg = document.createElementNS(NS, 'svg'),
       path = document.createElementNS(NS, 'path'),
       p = document.createElement('p');
-    el.className = 'bubble' + (whisper ? ' whisper' : '');
+    el.className = 'bubble' + (whisper ? ' whisper' : shout ? ' shout' : '');
     el.setAttribute('role', 'status');
     svg.setAttribute('aria-hidden', 'true');
     svg.append(path);
@@ -44,7 +68,7 @@ export class Talk {
     svg.setAttribute('viewBox', `${-PAD} ${-PAD} ${w + 2 * PAD} ${h + 2 * PAD}`);
     svg.setAttribute('width', w + 2 * PAD);
     svg.setAttribute('height', h + 2 * PAD);
-    this.now = { l, el, path, w, h, t: 0, time };
+    this.now = { l, el, path, w, h, t: 0, time, shape: shout ? burst : outline };
     this.place();
   }
   hush() {
@@ -54,15 +78,9 @@ export class Talk {
     b.el.classList.add('off');
     setTimeout(() => b.el.remove(), 400);
   }
-  // the app says something
-  caption(text, time = 5) {
-    this.box.textContent = text;
-    this.box.classList.add('on');
-    this.left = time;
-  }
   // over the head of whoever speaks, but always on the screen; the tail leans to the speaker
   place() {
-    const { l, el, path, w, h } = this.now,
+    const { l, el, path, w, h, shape } = this.now,
       M = this.M,
       v = M.view,
       k = M.W / v.w,
@@ -73,12 +91,11 @@ export class Talk {
       x = clamp(hx - w * 0.42, EDGE, Math.max(EDGE, M.W - w - EDGE)),
       y = up ? Math.min(top + s * k * 0.95, M.H - h - EDGE) : Math.min(top - h - 20, M.H - h - 40),
       tx = clamp(hx - x, 34, w - 34);
-    path.setAttribute('d', outline(w, h, tx, [clamp(hx - x, tx - 16, tx + 16), up ? -17 : h + 17], up));
+    path.setAttribute('d', shape(w, h, tx, [clamp(hx - x, tx - 16, tx + 16), up ? -17 : h + 17], up));
     el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
     el.style.setProperty('--tx', tx + 'px');
   }
   update(dt) {
-    if (this.left > 0 && (this.left -= dt) <= 0) this.box.classList.remove('on');
     const b = this.now;
     if (!b) return;
     if ((b.t += dt) > b.time || this.M.room) return this.hush();

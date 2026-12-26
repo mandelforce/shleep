@@ -56,6 +56,7 @@ export class Flock {
   }
   moveHerd(t, dt, inView, cast, mx, my) {
     for (const l of this.living) {
+      if (l.act || l.gone) continue; // it plays its part (story.js)
       if (l === this.guide && (this.back >= 0 || (this.going && this.going.deep))) {
         l.m.visible = true;
         const p = this.guideWalk(l, t, dt, (y) => [mx - l.s.x, y - 60 - my]);
@@ -80,19 +81,20 @@ export class Flock {
     // one sheep after another comes along and is counted: over the fence while the gate is shut, along the path once it stands
     // open. One that finds the gate shut in its face simply hops over it.
     // the sleepier the player, the more time they take
-    this.lag = (this.lag || 0) + dt * 0.32 * this.sleep.s;
+    this.lag = (this.lag || 0) + dt * (0.32 * this.sleep.s + 0.12 * this.story.gloom);
     t -= this.lag;
     const lap = 10.2,
       live = this.jumpers;
     let inGate = false;
     this.running = false; // is one of them in view? (level.html: no saving of frames then)
     for (const j of live) {
+      if (j.act) continue;
       const { q, m, s, sh } = j;
       sh.jump = true;
       const p = (((t - j.t0) % lap) + lap) % lap;
       if (t >= j.t0 && (!j.on || p < j.p)) {
         j.walk = this.gate.isOpen;
-        j.on = !this.sleep.asleep; // nobody new sets out when the player sleeps
+        j.on = !this.sleep.asleep && !this.story.hold; // nobody new sets out when the player sleeps
         j.told = j.hopping = false;
         j.over = null;
       }
@@ -109,7 +111,7 @@ export class Flock {
         k = (x - mid + (j.walk ? 170 : 290)) / (j.walk ? 340 : 720);
       if (j.walk && k > 0 && j.over == null) j.over = !this.gate.isOpen && this.gate.a.value < 0.9;
       const air = k > 0 && k < 1 && (!j.walk || j.over),
-        top = j.walk ? 150 : 205,
+        top = j.walk ? 150 : 205 - 48 * this.story.gloom, // without joy they only just clear it
         step = p * (j.walk ? 9 : 13),
         lift = air ? Math.sin(Math.PI * k) * top : Math.abs(Math.sin(step)) * (j.walk ? 5 : 6),
         y = j.walk ? this.pathY(x) + 9 : SEAT.y + 6 + 18 * smooth(-60, 400, x - SEAT.x),
@@ -151,6 +153,7 @@ export class Flock {
     j.told = true;
     this.count++;
     this.sleep.sheep();
+    this.story.counted(this.sleep.n);
     baa([j.m.position.x, -j.m.position.y], j.s.seed, j.s.size);
     const v = this.view;
     this.onCounted && this.onCounted((j.m.position.x - v.x0) / v.w, (-j.m.position.y - j.s.size * 0.7 - v.y0) / v.h);

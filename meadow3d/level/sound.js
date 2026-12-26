@@ -550,3 +550,22 @@ export const morning = now((A, t) => {
   quiet(1, 0.9);
   [0, 4, 7, 12].forEach((h, i) => box(A, hall, pitch(h), t + i * 0.2, 0.07, 1.8));
 });
+
+// ---- the story: something wet and heavy comes over the grass, closes, and a nightcap lands
+export const slither = now((A, t, where) => {
+  const g = spot(A, where);
+  puff(A, g, t, 1.5, 0.5, 240, { bend: 520, rise: 0.75, q: 1.6 });
+  for (let i = 0; i < 7; i++) note(A, g, 150 + 50 * R(), t + 0.35 + i * 0.15 + 0.05 * R(), 0.07, 0.07, { bend: 260 });
+  note(A, g, 46, t, 1.7, 0.3, { soft: 0.6, bend: 62 });
+});
+export const snatch = now((A, t, where) => {
+  const g = spot(A, where);
+  note(A, g, 74, t, 0.32, 0.6, { bend: 38 });
+  puff(A, g, t, 0.16, 0.5, 700, { rise: 0.05, bend: 240 });
+  puff(A, g, t + 0.95, 0.6, 0.55, 500, { bend: 1900, rise: 0.55, q: 0.9 });
+});
+export const land = now((A, t, where) => {
+  puff(A, spot(A, where), t, 0.16, 0.22, 420, { rise: 0.15 });
+  // the last tone of the lullaby, a little too low
+  box(A, hall, pitch(-1), t + 0.7, 0.09, 4);
+});

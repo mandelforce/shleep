@@ -19,6 +19,7 @@ import { Flock } from './flock.js';
 import { Visits } from './visits.js';
 import { Gifts } from './gifts.js';
 import { Sleep } from './sleep.js';
+import { Story } from './story.js';
 import { listen } from './sound.js';
 export { L0, R1, WW, VH } from './bounds.js';
 
@@ -149,6 +150,7 @@ export class Level {
     this.lay(idx, T);
     this.paintAir();
     this.dress();
+    this.story = new Story(this);
     this.dressAll();
     this.need = total;
     for (const L of this.layers) for (const t of L.tiles) this.want(t, 2, L.name === 'peak' ? 4 : 3);
@@ -183,7 +185,8 @@ export class Level {
         o.visible = true;
       }
     });
-    for (const l of [...this.living, ...this.jumpers, this.keeper, this.miller, this.climb.l, this.climb.host]) l.q.draw(R, null);
+    for (const l of [...this.living, ...this.jumpers, this.keeper, this.miller, this.climb.l, this.climb.host, ...this.story.extra])
+      l.q.draw(R, null);
     R.setViewport(0, 0, 4, 4);
     R.render(this.scene, this.cam);
     R.setViewport(0, 0, this.W, this.H);
@@ -301,6 +304,7 @@ export class Level {
     }
     this.moveHerd(t, dt, inView, cast, mx, my);
     const inGate = this.moveJumpers(t, dt, inView, cast, mx, my);
+    this.story.update(t, dt, inView, cast, mx, my);
     this.gate.update(dt, inGate);
     {
       const on = inView(POND.x, 470);

@@ -11,7 +11,8 @@
 | Rooms | `hollow.js` (the cave), `rooms.js` (mill, lighthouse), `shoproom.js` (Naptime), `air.js` (over the clouds), `deep/` (the dark walk; `deepdoor.js` fetches it only when somebody goes near) |
 | Sound | `audio.js` (the one way out, mute), `loops.js` (wind, waves, crickets: painted into buffers once), `sound.js` (what is heard where, and every short sound), `deep/sound.js` |
 | Counting and sleep | `flock.js` `tell()` counts a sheep, `sleep.js` turns that into heavy eyes, `sound.js` plays the next bar of the lullaby |
-| The page's side | `level.html` (view, buttons), `title.js` (title screen, name, welcome), `ui.js` (sound button, stars, bag), `talk.js` (words as in a comic: a sheep speaks in a bubble, `M.talk.say(sheep, text)`, the app in a box, `M.talk.caption(text)`) |
+| The story | `story.js`: three evenings at the fence, written as scenes (`yield 2` waits two seconds); what the app says before each stands in `title.js` (`AGAIN`). The page opens with it and shows only the fence; `?round=1`, `2` or `3` starts with that evening, `?world=1` opens the whole world |
+| The page's side | `level.html` (view, buttons), `title.js` (title screen, name, welcome), `ui.js` (sound button, stars, bag), `talk.js` (words as in a comic: a sheep speaks in a bubble, `M.talk.say(sheep, text)`, whispered or shouted if need be) |
 | What stays until tomorrow | `keep.js` (localStorage `shleep`: name, bag, who wears what, the shop's hats, mute) |
 | Painters | `painters/`: only for baking (`tools/bake-level.mjs`), the game never loads them. Files that hold both a painter and its measures (`cave.js`, `crag.js`, `props.js` ...) stay in `level/` |
 

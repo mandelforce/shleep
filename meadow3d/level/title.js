@@ -1,5 +1,6 @@
 // The title screen. The game opens in the night sky: here the name of the game floats in front of the moon, and only when the player is
-// ready does the view sink to the fence. The first time it asks for a name and says what the night is for; later it only says good evening.
+// ready does the view sink to the fence. The first time it asks for a name and says what the night is for. After every sleep the player
+// comes back here, and the app has something else to say (AGAIN).
 import { keep, save } from './keep.js';
 
 const LOGO = new URL(import.meta.url.includes('/level/title.js') ? '../logo/' : './logo/', import.meta.url).href;
@@ -19,23 +20,32 @@ const welcome = (h) => (h >= 5 && h < 18 ? BY_DAY[keep.visits % 2] : WELCOME[(ke
 const greeting = (h) =>
   h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : h >= 18 ? 'Good evening' : 'Still awake';
 
+// what the app says before each evening of the story (story.js); the facts are true
+const AGAIN = {
+  2: { text: 'You slept. That was all we wanted.', fact: 'Sheep get by on about four hours of sleep a night.', go: 'Once more' },
+  3: {
+    text: 'You may have noticed small glitches last night. Everything is okay and working as intended.',
+    fact: 'Octopuses change colour in their sleep.',
+    go: 'Continue',
+  },
+};
+
 // the pages: which sheep, headline, words, small print, button. Keep them short
 const pages = {
-  title: (slept) => ({
-    sheep: 'leap',
-    word: true,
-    text: keep.name
-      ? [slept ? 'You slept. That was all we wanted.' : welcome(new Date().getHours())]
-      : ['If you can’t sleep, just count the sheep.'],
-    head: !keep.name
-      ? ''
-      : slept
-        ? `Good morning, ${keep.name}`
-        : `${greeting(new Date().getHours())}, ${keep.name}${new Date().getHours() < 5 ? '?' : ''}`,
-    go: keep.name ? 'Count the sheep' : 'Begin',
-    next: keep.name ? null : 'name',
-    other: keep.name ? `Not ${keep.name}?` : '',
-  }),
+  title: (slept) => {
+    const h = new Date().getHours(),
+      a = AGAIN[keep.round];
+    return {
+      sheep: 'leap',
+      word: true,
+      head: !keep.name ? '' : slept ? `Good morning, ${keep.name}.` : `${greeting(h)}, ${keep.name}${h < 5 ? '?' : '.'}`,
+      text: [!keep.name ? 'If you can’t sleep, just count the sheep.' : a ? a.text : welcome(h)],
+      fact: keep.name && a?.fact,
+      go: !keep.name ? 'Begin' : a ? a.go : 'Count the sheep',
+      next: keep.name ? null : 'name',
+      other: keep.name ? `Not ${keep.name}?` : '',
+    };
+  },
   name: () => ({
     sheep: 'lie',
     head: 'Oh. Hello there.',
@@ -73,7 +83,7 @@ export function title(M, done) {
       if (txt) e.textContent = txt;
       return e;
     };
-  // fell asleep over the phone the last time: it is morning, whatever the clock says
+  // whoever has slept is wished a good morning, whatever the clock says
   const slept = keep.slept;
   keep.slept = false;
   let first = true,
@@ -82,6 +92,7 @@ export function title(M, done) {
   save();
   document.body.classList.add('titled');
   el.hidden = false;
+  el.classList.remove('off');
   // the moon stands behind the sheep, wherever the page puts it; without a sheep it waits above
   const moon = () => {
     if (leaving) return;
@@ -109,7 +120,7 @@ export function title(M, done) {
       const h = vv ? vv.height : innerHeight;
       el.style.height = h + 'px';
       el.style.top = (vv ? vv.offsetTop : 0) + 'px';
-      el.classList.toggle('low', h < 520);
+      el.classList.toggle('low', h < 600);
     };
   fit();
   vv?.addEventListener('resize', fit);
@@ -127,7 +138,8 @@ export function title(M, done) {
     vv?.removeEventListener('scroll', fit);
     document.body.classList.remove('titled');
     M.moonS = null;
-    setTimeout(() => el.remove(), 900);
+    el.removeEventListener('keydown', inside);
+    setTimeout(() => leaving && el.classList.contains('off') && (el.hidden = true), 900);
     done();
   };
   const show = (name) => {
@@ -154,9 +166,9 @@ export function title(M, done) {
       box.append(head);
     }
     for (const s of p.text) box.append(make('p', '', s));
-    if (p.tip) {
+    if (p.tip || p.fact) {
       const e = make('p', 'tip');
-      e.append(make('b', '', 'Tip: '), p.tip);
+      e.append(make('b', '', p.tip ? 'Tip: ' : 'Fun fact: '), p.tip || p.fact);
       box.append(e);
     }
     let ask = null;
@@ -196,6 +208,8 @@ export function title(M, done) {
         save();
         // somebody new hears it all; a corrected name does not
         if (known && known.toLowerCase() === n.toLowerCase()) return show('title');
+        keep.round = 1;
+        save();
       }
       if (p.next) show(p.next);
       else leave();

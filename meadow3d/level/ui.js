@@ -41,8 +41,8 @@ const nearest = (M) => {
 const named = (s) => (keep.name ? `${s}, ${keep.name}` : s);
 
 export function counting(M) {
-  const tip = $('tip'),
-    talk = (M.talk = new Talk(M));
+  const talk = (M.talk = new Talk(M)),
+    story = M.story;
   let who = null;
   let seen = 0;
   // a little star rises from every sheep that was counted. No number, anywhere: the player counts in the mind
@@ -56,44 +56,50 @@ export function counting(M) {
     e.style.top = Math.max(0.12, Math.min(0.9, v)) * 100 + '%';
     document.body.append(e);
     setTimeout(() => e.remove(), 2400);
-    tip.classList.remove('on');
-    $('hint').classList.add('quiet');
     seen = -1;
   };
   M.sleep.onSleep = () => {
     document.body.classList.add('asleep');
-    keep.slept = true; // whoever sleeps on is wished a good morning at the next visit (title.js)
+    keep.slept = true; // the next time it is morning (title.js)
     save();
-    who = nearest(M);
+    story.slept();
+    who = story.round ? story.front : nearest(M);
     who.q.murmur = true;
-    talk.say(who, named('Good night') + '.', { time: 9, whisper: true });
+    talk.say(who, named('Good night') + '.', { time: story.round === 3 ? 5 : 9, whisper: true });
+  };
+  const up = () => {
+    document.body.classList.remove('asleep');
+    who.q.murmur = false;
   };
   M.sleep.onWake = () => {
-    document.body.classList.remove('asleep');
+    up();
+    talk.hush();
+    if (story.round) M.onMorning();
+    else keep.slept = false;
+    save();
+  };
+  story.onStartle = () => {
+    up();
     keep.slept = false;
     save();
-    talk.hush();
-    who.q.murmur = false;
-    setTimeout(() => talk.caption(named('Good morning') + '.', 6), 2600);
   };
   addEventListener('keydown', (e) => {
     if ((e.key !== ' ' && e.key !== 'Enter') || e.target.closest('button, input') || e.repeat) return;
     if (M.sleep.asleep) M.sleep.wake();
-    else if (!M.room && !M.busyIn) M.tellNext();
+    else if (!M.room && !M.busyIn && !M.lift) M.tellNext();
     else return;
     e.preventDefault();
   });
-  // whoever watches the sheep for a while without counting is told how
+  // whoever watches the sheep for a while without counting is told how, by a sheep
   return (dt) => {
     talk.update(dt);
     document.body.style.setProperty('--awake', (1 - 0.8 * M.sleep.s).toFixed(2));
-    if (seen < 0 || M.room || M.lift > 0) {
-      tip.classList.remove('on');
-      return;
-    }
-    const at = Math.abs(M.cx - SEAT.x) < M.view.w * 0.5 && M.vh < 1600;
+    if (seen < 0 || M.room || M.lift > 0 || M.giving || story.run || story.over) return;
+    const at = Math.abs(M.cx - SEAT.x) < M.view.w * 0.5 && M.vh < 1600,
+      was = seen;
     seen = at ? seen + dt : 0;
-    tip.classList.toggle('on', seen > 9 && !M.giving);
+    if (was < 7 && seen >= 7) talk.say(story.round ? story.front : nearest(M), 'Psst. Tap the one that jumps.', { time: 5, whisper: true });
+    if (seen > 22) seen = 0;
   };
 }
 
@@ -139,7 +145,6 @@ export function gifts(M) {
   };
   const show = (on) => {
     shown = on;
-    $('hint').classList.add('quiet');
     if (!on) choose(null);
     draw();
   };

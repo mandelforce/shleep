@@ -212,9 +212,11 @@ export class Sheep2D {
     const lift = scale(B, [0, BODY_Y], v.wide, v.tall);
     this.put(P.body, lift, 0);
     const head = scale(move(lift, x, 0), map.head, v.head, v.head);
-    for (const e of [0, 1]) this.put(P['ear' + e], scale(spin(head, map.ears[e], (e ? -1 : 1) * v.ear), map.ears[e], v.earLen, 1), 2, 1);
+    for (const e of [0, 1])
+      this.put(P['ear' + e], scale(spin(head, map.ears[e], (e ? -1 : 1) * (v.ear + (p.droop || 0))), map.ears[e], v.earLen, 1), 2, 1);
     this.put(P.skull, head, 2);
-    for (const e of [0, 1]) this.put(P[`eye${e}-${side}-${lid}`], scale(head, map.eyes[e], v.eyes[e], v.eyes[e]), 3);
+    for (const e of [0, 1])
+      this.put(P[`eye${e}-${side}-${lid}`], scale(head, map.eyes[e], v.eyes[e] * (1 + (p.wide || 0)), v.eyes[e] * (1 + (p.wide || 0))), 3);
     this.headG.position.x = x;
     this.mat.uniforms.uHeadX.value = x;
     this.end();
