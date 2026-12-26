@@ -5,6 +5,7 @@ import { WALK } from './bounds.js';
 import { SEAT, GATE } from './plan.js';
 import { clamp, lerp, smooth } from './util.js';
 import { woodPath } from './wilds.js';
+import { hoof, leap, baa } from './sound.js';
 
 // small differences between the sheep (approved): 1 = the big one, 3 = small and lively, 8 = shy
 const LOOKS = {
@@ -65,7 +66,10 @@ export class Flock {
         was = m.visible;
       m.visible = inView(s.x, s.size);
       if (!m.visible) continue;
+      q.bed = this.sleep.s > 0.18 + 0.7 * ((s.seed * 0.37) % 1);
+      const before = q.hopT;
       q.update(t, dt);
+      if (before >= 0 && before < 0.96 && (q.hopT < 0 || q.hopT >= 0.96)) hoof([s.x, s.y], s.up ? 1 : 0);
       if (!was || !dt || q.hopT >= 0 || (s.seed & 1) === +this.odd) q.draw(this.renderer, [mx - s.x, s.y - s.size * 0.45 - my]);
       m.position.y = -(s.y - q.h / 2 + q.foot) + q.up;
       m.rotation.z = q.tilt;
@@ -75,6 +79,9 @@ export class Flock {
   moveJumpers(t, dt, inView, cast, mx, my) {
     // one sheep after another comes along and is counted: over the fence while the gate is shut, along the path once it stands
     // open. One that finds the gate shut in its face simply hops over it.
+    // the sleepier the player, the more time they take
+    this.lag = (this.lag || 0) + dt * 0.32 * this.sleep.s;
+    t -= this.lag;
     const lap = 10.2,
       live = this.jumpers;
     let inGate = false;
@@ -85,8 +92,8 @@ export class Flock {
       const p = (((t - j.t0) % lap) + lap) % lap;
       if (t >= j.t0 && (!j.on || p < j.p)) {
         j.walk = this.gate.isOpen;
-        j.on = true;
-        j.counted = j.hopping = false;
+        j.on = !this.sleep.asleep; // nobody new sets out when the player sleeps
+        j.told = j.hopping = false;
         j.over = null;
       }
       j.p = p;
@@ -94,7 +101,6 @@ export class Flock {
         on = !!j.on && p < run;
       m.visible = sh.m.visible = on;
       if (!on) {
-        j.counted = false;
         continue;
       }
       const span = j.walk ? 1034 : 1246,
@@ -114,11 +120,15 @@ export class Flock {
       if (air && !j.hopping) {
         q.hop();
         j.hopping = true;
+        leap([x, y]);
       }
-      if (!air) j.hopping = false;
-      if (k >= 0.5 && !j.counted) {
-        j.counted = true;
-        this.count++;
+      if (!air && j.hopping) {
+        j.hopping = false;
+        hoof([x, y], 0, 1.2);
+      }
+      if (!air && Math.floor(step / Math.PI) !== j.foot) {
+        j.foot = Math.floor(step / Math.PI);
+        hoof([x, y], 0, 0.4);
       }
       const fade = Math.min(1, p / 0.4, (run - p) / 0.4);
       m.scale.setScalar(sc);
@@ -135,6 +145,30 @@ export class Flock {
     }
     return inGate;
   }
+  // counting is up to the player: a tap on a sheep that comes along to jump. Each one counts once a round
+  tell(j) {
+    if (j.told) return false;
+    j.told = true;
+    this.count++;
+    this.sleep.sheep();
+    baa([j.m.position.x, -j.m.position.y], j.s.seed, j.s.size);
+    const v = this.view;
+    this.onCounted && this.onCounted((j.m.position.x - v.x0) / v.w, (-j.m.position.y - j.s.size * 0.7 - v.y0) / v.h);
+    return true;
+  }
+  // the one nearest to its jump, for whoever counts with the space bar, or with closed eyes
+  tellNext() {
+    let best = null,
+      d = 700;
+    for (const j of this.jumpers) {
+      const k = Math.abs(j.m.position.x - (j.walk ? GATE.x : SEAT.x));
+      if (j.m.visible && !j.told && k < d) {
+        d = k;
+        best = j;
+      }
+    }
+    return !!best && this.tell(best);
+  }
   // the sheep on the path: u = 0 at home .. 1 at the end, where the wood swallows it. Even steps look smaller and smaller
   guideWalk(l, t, dt, moon) {
     const g = this.going && this.going.deep ? this.going : null,
@@ -147,7 +181,12 @@ export class Flock {
       step = t * 11,
       k = stop ? 0 : Math.min(1, u * 14);
     q.hopT = -1;
+    q.bed = false;
     q.update(t, dt);
+    if (k > 0.5 && Math.floor(step / Math.PI) !== l.foot) {
+      l.foot = Math.floor(step / Math.PI);
+      hoof(null, 0, 0.7 / z);
+    }
     q.turn = (q.turn || 0) + ((g ? 1 : 0) - (q.turn || 0)) * Math.min(1, dt * 7);
     q.back = q.turn > 0.02;
     if (q.back) q.p.yaw = q.turn * Math.PI * 0.93;

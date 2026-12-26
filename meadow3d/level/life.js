@@ -228,53 +228,6 @@ const geo = (V, T, size, I) => {
   g.setIndex(I);
   return g;
 };
-// smoke: a thin trail that rises from the chimney and ends in one curl
-const smokeVert = /* glsl */ `attribute vec2 aT; uniform float uTime, uWind, uSeed; varying vec2 vT; void main(){ vT = aT; vec3 p = position; float t = aT.x; p.x += (sin(t * 5. - uTime * .8 + uSeed) * 5. + sin(uTime * .37 + uSeed) * 5. * t) * smoothstep(0., .5, t) * (.5 + .5 * uWind); p.y += sin(uTime * .5 + uSeed) * 3. * t; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
-const smokeFrag = /* glsl */ `uniform float uTime, uSeed; varying vec2 vT;
-${NOISE_GLSL}
-void main(){ float t = vT.x, n = vnoise(vec2(t * 7. - uTime * .5, uSeed)), a = smoothstep(1., .35, abs(vT.y)) * smoothstep(0., .06, t) * smoothstep(1., .85, t) * (.5 + .4 * n); gl_FragColor = vec4(vec3(.80, .89, 1.) * a, a); }`;
-export class Smoke {
-  constructor(scene, S, x, y, w, h, seed, order) {
-    this.x = x;
-    const r = w * 0.3,
-      P = curve(
-        [
-          [0, 0],
-          [-w * 0.05, -h * 0.2],
-          [w * 0.1, -h * 0.42],
-          [w * 0.02, -h * 0.62],
-          [w * 0.16, -h * 0.8],
-        ],
-        8,
-      ),
-      V = [],
-      T = [],
-      I = [];
-    P.pop();
-    spiral(P, w * 0.16 + r, -h * 0.82, r, Math.PI, 1.7, 1);
-    ribbon(P, (t) => w * (0.022 + 0.085 * Math.sin(Math.PI * Math.min(1, t * 0.75))), V, T, I);
-    this.m = new THREE.Mesh(
-      geo(V, T, 2, I),
-      premult(
-        new THREE.ShaderMaterial({
-          vertexShader: smokeVert,
-          fragmentShader: smokeFrag,
-          side: THREE.DoubleSide,
-          uniforms: { uTime: S.uTime, uWind: S.uWind, uSeed: { value: seed * 7.3 } },
-        }),
-      ),
-    );
-    this.m.position.y = -y;
-    this.m.frustumCulled = false;
-    this.m.renderOrder = order;
-    scene.add(this.m);
-  }
-  update(cx, v) {
-    const x = this.x + cx * (1 - PAR.mid);
-    this.m.position.x = x;
-    this.m.visible = x > v.x0 - 200 && x < v.x0 + v.w + 200;
-  }
-}
 // a few waves near the front of the sea that rise, roll over into a curl and sink again: [x, y, phase]
 const WAVES = [
   [-7290, 760, 0.1],

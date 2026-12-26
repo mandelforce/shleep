@@ -1,0 +1,163 @@
+// The page's side of sound, counting, sleep and gifts: the loudspeaker button, the numbers that rise from counted sheep, the words when the
+// player falls asleep, and the bag with everything taken from the Naptime shop. The elements stand in level.html.
+import { wake, mute, muted, onMute } from './sound.js';
+import { giftCanvas } from './gifts.js';
+import { keep } from './keep.js';
+import { SEAT } from './plan.js';
+
+const $ = (id) => document.getElementById(id);
+const COLOUR = { ember: 'orange', night: 'blue', plum: 'purple', moss: 'green', rose: 'pink', snow: 'white' },
+  LOOK = { stars: 'with stars', stripes: 'with stripes', dots: 'with dots', moons: 'with moons', checks: 'with checks' };
+const words = (id) => {
+  const [k, c, p] = id.split(':');
+  return `${COLOUR[c]} ${k}${p ? ' ' + LOOK[p] : ''}`;
+};
+const picture = (id) => {
+  const c = giftCanvas(id, 3);
+  c.setAttribute('aria-hidden', 'true');
+  return c;
+};
+
+export function sounds() {
+  const b = $('snd'),
+    show = (m) => {
+      b.setAttribute('aria-pressed', !m);
+      b.setAttribute('aria-label', m ? 'Turn the sound on' : 'Mute the sound');
+    };
+  onMute(show);
+  show(muted());
+  b.onclick = () => mute(!muted());
+  // a page may only make sound once it has been touched. Phones count the end of a touch, not its beginning
+  for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => wake(), { capture: true, passive: true });
+}
+
+export function counting(M) {
+  const tip = $('tip'),
+    night = $('night');
+  let seen = 0;
+  // the number rises from the sheep like a little bubble
+  M.onCounted = (u, v) => {
+    const e = document.createElement('div');
+    e.className = 'num';
+    e.textContent = M.sleep.n;
+    e.style.left = Math.max(0.06, Math.min(0.94, u)) * 100 + '%';
+    e.style.top = Math.max(0.12, Math.min(0.9, v)) * 100 + '%';
+    document.body.append(e);
+    setTimeout(() => e.remove(), 2400);
+    tip.classList.remove('on');
+    $('hint').classList.add('quiet');
+    seen = -1;
+  };
+  M.sleep.onSleep = () => {
+    if (M.air.on) M.air.sleep(true);
+    document.body.classList.add('asleep');
+    night.querySelector('b').textContent = `${M.sleep.n} sheep`;
+  };
+  M.sleep.onWake = () => {
+    if (M.air.on) M.air.sleep(false);
+    document.body.classList.remove('asleep');
+  };
+  addEventListener('keydown', (e) => {
+    if ((e.key !== ' ' && e.key !== 'Enter') || e.target.closest('button, input') || e.repeat) return;
+    if (M.sleep.asleep) M.sleep.wake();
+    else if (M.air.on) M.air.tellNext();
+    else if (!M.room && !M.busyIn) M.tellNext();
+    else return;
+    e.preventDefault();
+  });
+  // whoever watches the sheep for a while without counting is told how
+  return (dt) => {
+    document.body.style.setProperty('--awake', (1 - 0.8 * M.sleep.s).toFixed(2));
+    if (seen < 0 || M.room || M.lift > 0) {
+      tip.classList.remove('on');
+      return;
+    }
+    const at = Math.abs(M.cx - SEAT.x) < M.view.w * 0.5 && M.vh < 1600;
+    seen = at ? seen + dt : 0;
+    tip.classList.toggle('on', seen > 9 && !M.giving);
+  };
+}
+
+export function gifts(M) {
+  const box = $('bag'),
+    open = $('bagb'),
+    row = $('bagrow'),
+    take = $('take'),
+    say = $('bagsay');
+  let shown = false,
+    timer = 0;
+  const speak = (s, ms = 0) => {
+    clearTimeout(timer);
+    say.textContent = s;
+    say.classList.toggle('on', !!s);
+    if (ms) timer = setTimeout(() => speak(''), ms);
+  };
+  const choose = (id) => {
+    M.giving = id;
+    for (const b of row.children) b.classList.toggle('on', b.dataset.id === id);
+    speak(id ? 'Tap the sheep that shall have it' : '');
+  };
+  const draw = () => {
+    const n = keep.bag.length;
+    box.hidden = !n;
+    open.querySelector('i').textContent = n;
+    open.setAttribute('aria-label', `Your bag, ${n} ${n === 1 ? 'thing' : 'things'}`);
+    open.setAttribute('aria-expanded', shown);
+    box.classList.toggle('open', shown);
+    if (!n) shown = false;
+    row.replaceChildren(
+      ...(shown
+        ? keep.bag.map((id) => {
+            const b = document.createElement('button');
+            b.dataset.id = id;
+            b.setAttribute('aria-label', words(id));
+            b.append(picture(id));
+            b.onclick = () => choose(M.giving === id ? null : id);
+            return b;
+          })
+        : []),
+    );
+  };
+  const show = (on) => {
+    shown = on;
+    $('hint').classList.add('quiet');
+    if (!on) choose(null);
+    draw();
+  };
+  open.onclick = () => show(!shown);
+  M.onBag = () => {
+    M.giving = null;
+    if (!keep.bag.length) shown = false;
+    draw();
+    speak('');
+  };
+  // in the shop: what the shopkeeper has on can be taken along
+  M.shop.onOffer = (id) => {
+    take.classList.toggle('on', !!id);
+    if (!id) return;
+    take.textContent = `Take the ${words(id).split(' with')[0]}`;
+    take.onclick = () => {
+      if (M.shop.take()) {
+        draw();
+        speak('It is in your bag. Give it to a sheep outside.', 4200);
+      } else if (keep.bag.length >= 24) speak('Your bag is full', 2500);
+    };
+  };
+  // outside: a sheep that wears something was tapped
+  let wearer = 0;
+  M.onTouch = (l) => {
+    clearTimeout(wearer);
+    take.classList.toggle('on', !!l);
+    if (!l) return;
+    const k = l.wears.hat ? 'hat' : 'scarf';
+    take.textContent = `Take the ${k} back`;
+    take.onclick = () => {
+      take.classList.remove('on');
+      M.takeBack(l);
+    };
+    wearer = setTimeout(() => take.classList.remove('on'), 4000);
+  };
+  addEventListener('keydown', (e) => e.key === 'Escape' && shown && show(false));
+  draw();
+  return { close: () => show(false) };
+}

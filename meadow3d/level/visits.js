@@ -6,23 +6,54 @@ import { WALK, CALM, CLOUD, HAZE } from './bounds.js';
 import { PAR, MILL } from './plan.js';
 import { clamp, smooth } from './util.js';
 import { LIGHT, woodPath } from './wilds.js';
+import { baa, hinge, kraken, rise, cloth } from './sound.js';
 
 export class Visits {
   tap(x, y) {
-    if (this.kraken.tap(x, y) || this.house('light', this.keeper, x, y) || this.fall.tap(x, y)) return true;
-    if (this.deer.tap(x, y)) return true;
+    // something from the bag is in the player's hand (gifts.js)
+    if (this.giving) {
+      const l = this.sheepAt(x, y);
+      if (l) {
+        this.give(l, this.giving);
+        return true;
+      }
+    }
+    for (const j of this.jumpers) {
+      const r = j.s.size * (0.85 + 0.9 * this.sleep.s); // the sleepier, the more generous
+      if (j.m.visible && Math.hypot(x - j.m.position.x, y + j.m.position.y) < r) {
+        if (!this.tell(j)) baa([x, y], j.s.seed, j.s.size);
+        this.touch(j);
+        return true;
+      }
+    }
+    const deep = this.kraken.rise;
+    if (this.kraken.tap(x, y)) {
+      if (deep < 0.1) kraken([x, y]);
+      return true;
+    }
+    if (this.house('light', this.keeper, x, y) || this.fall.tap(x, y)) return true;
+    if (this.deer.tap(x, y)) {
+      cloth();
+      return true;
+    }
     if (this.gate.hit(x, y)) {
-      this.gate.toggle();
+      hinge([x, y], this.gate.toggle());
       return true;
     }
     for (const l of this.living) {
       const s = l.s;
       if (Math.hypot((x - s.x) / 0.55, (y - (s.y - s.size * 0.47)) / 0.5) < s.size) {
         l.q.hop();
+        baa([x, y], s.seed, s.size);
+        this.touch(l);
         return true;
       }
     }
     return this.climb.tap(x, y) || this.pathTap(x, y) || this.house('mill', this.miller, x, y);
+  }
+  // a sheep that wears something was tapped: the page may offer to take it back
+  touch(l) {
+    this.onTouch && this.onTouch(l.wears && (l.wears.hat || l.wears.scarf) ? l : null);
   }
   // the bluebell path: the first tap moves closer, the next one leads the sheep into the deep wood
   pathTap(x, y) {
@@ -49,6 +80,7 @@ export class Visits {
     if (this.busyIn || this.room) return;
     const room = this.air;
     room.load(this.airPx());
+    rise();
     this.climb.walking = this.climb.follow = false;
     this.going = { name: 'air', air: true, room, t: 0 };
     this.onRoom && this.onRoom('open', 'air');
@@ -61,6 +93,7 @@ export class Visits {
       return true;
     }
     if (who.k > 0.7 && this.goIn(name)) return true;
+    if (who.k < 0) hinge([x, y], true);
     return who.tap(x, y);
   }
   // ---- the inside of the two buildings: the view goes up to the open door, it gets dark, and the room opens
@@ -78,6 +111,7 @@ export class Visits {
     const room = this[name];
     if (this.going || this.busyIn) return false;
     if (room.state === 0) room.load(this.roomPx());
+    if (this.owner(name).k < 0) hinge(null, true);
     this.going = { name, room, t: 0, who: this.owner(name) };
     this.onRoom && this.onRoom('open', name);
     return true;

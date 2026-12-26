@@ -646,7 +646,7 @@ const label = (c, x, y, text, w) => {
   c.strokeText(text, x, y + 6.5);
   c.fillText(text, x, y + 6.5);
 };
-export function paintShop(c) {
+function paintShop(c) {
   warm(() => {
     const R = rnd(515),
       { door: D, win: W, counter: K, board: B, stove: S } = SHOP;
@@ -1290,7 +1290,7 @@ function till(c, x, y, R) {
   c.fill();
 }
 // close to the eye, dark and out of the light: a beam, a basket of rolled blankets, a barrel of umbrellas
-export function paintShopFront(c) {
+function paintShopFront(c) {
   warm(() => {
     const R = rnd(67),
       Q = { hi: '#4a3550', body: '#2c2040', lo: '#17122c' };
@@ -1393,7 +1393,7 @@ export function paintShopFront(c) {
   });
 }
 // the lamps that hang over the counter, side by side (x:shop2)
-export function paintShopLamps(c) {
+function paintShopLamps(c) {
   ['ember', 'moon', 'moss', 'rose'].forEach((light, i) => {
     c.save();
     c.beginPath();
@@ -1404,7 +1404,7 @@ export function paintShopLamps(c) {
   });
 }
 // the four sides of the postcard rack (x:shop3)
-export function paintShopCards(c) {
+function paintShopCards(c) {
   const N = ['light', 'moon', 'peak', 'mill', 'sheep', 'kraken', 'bell', 'hat', 'cloud', 'star'],
     { w, h, n } = CARDCELL;
   warm(() => {

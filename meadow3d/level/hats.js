@@ -101,8 +101,161 @@ export const CLOTHS = {
 };
 // a picture that holds the whole hat, and where the middle of that picture is as seen from the middle of the brim
 export const HATBOX = { x: -26, y: -58, w: 56, h: 68, mx: 2, my: -24 };
+// what can be printed on the cloth
+export const PATTERNS = ['stars', 'stripes', 'dots', 'moons', 'checks'];
+const SPOTS = [
+  [-9, -52, 3.1],
+  [2.5, -50.5, 2.7],
+  [10.5, -52, 2.3],
+  [-12.5, -62, 2.5],
+  [-3.5, -61.5, 3.2],
+  [4.5, -61, 2.3],
+  [-8, -71.5, 2.9],
+  [0.4, -71, 2.2],
+  [-3, -80.5, 2.3],
+  [4.6, -90, 1.9],
+  [13, -90, 1.6],
+];
+function figure(c, pattern, col) {
+  c.save();
+  c.fillStyle = c.strokeStyle = col;
+  c.globalAlpha = 0.92;
+  if (pattern === 'stripes') {
+    c.lineWidth = 3.6;
+    for (let y = -40; y > -100; y -= 9.6) {
+      c.beginPath();
+      c.moveTo(-24, y - 1);
+      c.quadraticCurveTo(0, y + 7, 26, y - 5);
+      c.stroke();
+    }
+  } else if (pattern === 'checks') {
+    c.globalAlpha = 0.42;
+    c.lineWidth = 3.2;
+    for (let k = -5; k < 7; k++) {
+      c.beginPath();
+      c.moveTo(-24, k * 8 - 66);
+      c.lineTo(26, k * 8 - 48);
+      c.moveTo(k * 8 - 14, -100);
+      c.lineTo(k * 8 - 22, -40);
+      c.stroke();
+    }
+  } else
+    for (const [x, y, r] of SPOTS) {
+      c.beginPath();
+      if (pattern === 'dots') c.arc(x, y, r * 0.8, 0, 7);
+      else if (pattern === 'stars')
+        for (let i = 0; i < 10; i++) {
+          const a = (i * Math.PI) / 5 - 1.4 + x,
+            q = r * (i % 2 ? 0.52 : 1.15);
+          c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+        }
+      else {
+        c.arc(x, y, r, 0.9, 5.0);
+        c.quadraticCurveTo(x - r * 0.35, y + r * 0.1, x + Math.cos(0.9) * r, y + Math.sin(0.9) * r);
+      }
+      c.fill();
+    }
+  c.restore();
+}
+// a scarf of the same cloths: once round the neck, a knot, two ends with a fringe. The middle of the neck line at 0,0
+export const SCARFBOX = { x: -40, y: -18, w: 80, h: 64, mx: 0, my: 14 };
+export function scarf(c, name = 'ember') {
+  const [hi, mid, low, band, thread] = CLOTHS[name];
+  c.save();
+  c.lineJoin = c.lineCap = 'round';
+  const end = (x0, y0, x1, y1, w) => {
+    const a = Math.atan2(y1 - y0, x1 - x0),
+      nx = -Math.sin(a) * w,
+      ny = Math.cos(a) * w,
+      shape = () => {
+        c.beginPath();
+        c.moveTo(x0 + nx * 0.7, y0 + ny * 0.7);
+        c.lineTo(x1 + nx, y1 + ny);
+        c.lineTo(x1 - nx, y1 - ny);
+        c.lineTo(x0 - nx * 0.7, y0 - ny * 0.7);
+        c.closePath();
+      };
+    for (const [lw, col] of [
+      [3.6, thread],
+      [1.7, band],
+    ]) {
+      c.strokeStyle = col;
+      c.lineWidth = lw;
+      for (let i = -2; i <= 2; i++) {
+        c.beginPath();
+        c.moveTo(x1 + (nx * i) / 2.2, y1 + (ny * i) / 2.2);
+        c.lineTo(x1 + (nx * i) / 2 + Math.cos(a) * 5.5, y1 + (ny * i) / 2 + Math.sin(a) * 5.5);
+        c.stroke();
+      }
+    }
+    shape();
+    c.strokeStyle = thread;
+    c.lineWidth = 2.4;
+    c.stroke();
+    const g = c.createLinearGradient(x0 - w, y0, x0 + w, y0);
+    g.addColorStop(0, hi);
+    g.addColorStop(0.5, mid);
+    g.addColorStop(1, low);
+    c.fillStyle = g;
+    c.fill();
+    c.save();
+    c.clip();
+    c.strokeStyle = band;
+    c.lineWidth = 2.6;
+    for (const u of [0.55, 0.78]) {
+      const x = x0 + (x1 - x0) * u,
+        y = y0 + (y1 - y0) * u;
+      c.beginPath();
+      c.moveTo(x + nx * 1.2, y + ny * 1.2);
+      c.lineTo(x - nx * 1.2, y - ny * 1.2);
+      c.stroke();
+    }
+    c.restore();
+  };
+  end(12, 9, 7, 26, 4.6);
+  end(14, 9, 19, 29, 5);
+  const line = (w, col, dy = 0) => {
+    c.strokeStyle = col;
+    c.lineWidth = w;
+    c.beginPath();
+    c.moveTo(-27, -13 + dy);
+    c.bezierCurveTo(-21, 11 + dy, 19, 12 + dy, 27, -13 + dy);
+    c.stroke();
+  };
+  line(12.6, thread);
+  line(10.2, low);
+  line(7.6, mid, -1);
+  line(2.2, hi, -3.4);
+  // stripes across it
+  for (const u of [0.08, 0.2, 0.33, 0.46, 0.84, 0.95]) {
+    const v = 1 - u,
+      x = v * v * v * -27 + 3 * v * v * u * -21 + 3 * v * u * u * 19 + u * u * u * 27,
+      y = v * v * v * -13 + 3 * v * v * u * 11 + 3 * v * u * u * 12 + u * u * u * -13,
+      a = (u - 0.5) * -2.7;
+    c.strokeStyle = band;
+    c.lineWidth = 2.6;
+    c.beginPath();
+    c.moveTo(x - Math.sin(-a) * 4.4, y - Math.cos(a) * 4.4);
+    c.lineTo(x + Math.sin(-a) * 4.4, y + Math.cos(a) * 4.4);
+    c.stroke();
+  }
+  // the knot
+  c.beginPath();
+  c.ellipse(13, 7, 7.6, 7, 0.3, 0, 7);
+  c.fillStyle = mid;
+  c.strokeStyle = thread;
+  c.lineWidth = 2.4;
+  c.stroke();
+  c.fill();
+  c.strokeStyle = hi;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(12.4, 6.6, 4, 3.3, 4.9);
+  c.stroke();
+  c.restore();
+}
 // the hat of cloth
-export function sleepyHat(c, name = 'ember', { cuff = true } = {}) {
+export function sleepyHat(c, name = 'ember', { cuff = true, pattern } = {}) {
   const [hi, mid, low, band, thread] = CLOTHS[name];
   c.save();
   c.translate(0, 45);
@@ -131,6 +284,7 @@ export function sleepyHat(c, name = 'ember', { cuff = true } = {}) {
   c.fill();
   c.save();
   c.clip();
+  if (pattern) figure(c, pattern, band);
   // the side away from the light: its shade thins out toward the twirl
   g = c.createLinearGradient(0, -86, 0, -56);
   g.addColorStop(0, low + '00');

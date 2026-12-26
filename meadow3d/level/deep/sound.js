@@ -1,24 +1,16 @@
-// All sound is made here, no files: the wood, steps, dying lights, the Kraken, and the hold music through a telephone.
+// The sounds of the deep wood, made here, no files (the way out to the loudspeaker: ../audio.js): the wood, steps, dying lights, the Kraken, and the hold music through a telephone.
+import { ctx, wake as on, bus } from '../audio.js';
 let A,
   out,
   noise,
   wood,
   holdBus,
-  holdTimer = 0,
-  muted = false;
-const V = 0.8;
+  holdTimer = 0;
 export const start = () => {
-  if (A) {
-    A.resume?.();
-    return;
-  }
-  const C = window.AudioContext || window.webkitAudioContext;
-  if (!C) return;
-  A = new C();
-  out = A.createGain();
-  out.gain.value = muted ? 0 : V;
-  const c = A.createDynamicsCompressor();
-  out.connect(c).connect(A.destination);
+  on();
+  if (A || !ctx()) return;
+  A = ctx();
+  out = bus();
   noise = A.createBuffer(1, A.sampleRate * 3, A.sampleRate);
   const d = noise.getChannelData(0);
   let s = 1,
@@ -29,13 +21,6 @@ export const start = () => {
     d[i] = l * 8;
   }
   bed();
-};
-export const mute = (m) => {
-  muted = m;
-  if (A) out.gain.setTargetAtTime(m ? 0 : V, A.currentTime, 0.05);
-};
-export const rest = (hidden) => {
-  if (A) hidden ? A.suspend() : A.resume();
 };
 const tone = (f, t, d, v, type = 'sine', to = out, f2) => {
   const o = A.createOscillator(),

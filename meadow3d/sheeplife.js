@@ -6,7 +6,8 @@ import { Sheep2D } from './sheep2d.js';
 export { loadSheep } from './sheep2d.js'; // await it before the first sheep is made
 
 const lerp = (a, b, k) => a + (b - a) * k,
-  ease = (k) => k * k * (3 - 2 * k);
+  ease = (k) => k * k * (3 - 2 * k),
+  was = new THREE.Color();
 export class LivingSheep {
   // o: size (width of the wool in design units), px (texture pixels per design unit), seed, face (-1 left, 0 front, 1 right), leap (0..1), calm (no hops of its own), nap (false = never dozes),
   // look (tiny differences, see Sheep2D), pace (how often it does things, 1 = normal), hill (outline it hides behind, design units
@@ -68,6 +69,7 @@ export class LivingSheep {
       headTip: 0,
       look: [0, 0],
       shut: 0,
+      lie: 0,
       ears: 0,
       t: 0,
     };
@@ -83,7 +85,19 @@ export class LivingSheep {
     this.nextNap = 11 + this.R() * 10;
     this.nextHop = 6 + this.R() * 6;
   }
+  // room above its head for a hat. True = the picture has grown
+  grow() {
+    const o = this.o;
+    if (o.box || this.tall) return false;
+    this.tall = true;
+    this.h = o.size * 1.68;
+    this.rt.setSize(Math.ceil(this.w * o.px), Math.ceil(this.h * o.px));
+    this.cam.top = this.h - this.foot;
+    this.cam.updateProjectionMatrix();
+    return true;
+  }
   hop() {
+    this.stir = 4; // whoever lay down gets up
     if (this.hopT < 0) {
       this.hopT = 0;
       this.nap = -1;
@@ -95,7 +109,15 @@ export class LivingSheep {
       R = this.R;
     p.t = t + o.seed;
     t = this.T = (this.T || 0) + dt; // its own clock, so a rebuild starts it calmly
-    const busy = this.hopT >= 0 || this.nap >= 0;
+    // bed: the player falls asleep, and so does it (level/sleep.js)
+    this.stir = Math.max(0, (this.stir || 0) - dt);
+    const down = this.bed && !this.stir ? 1 : 0;
+    if (down || p.lie > 0) p.lie = Math.max(0, Math.min(1, p.lie + dt * (down ? 0.55 : -1.6)));
+    if (down) {
+      this.face = 0;
+      this.nap = -1;
+    }
+    const busy = this.hopT >= 0 || this.nap >= 0 || down;
     if (!busy && t > this.nextLook) {
       const r = R();
       this.face = r < 0.5 ? o.face : r < 0.75 ? -1 : 1;
@@ -121,6 +143,7 @@ export class LivingSheep {
       p.shut = n < 1.2 ? 0.6 : n < 2 ? 1 : n < 3 ? 0.6 : n < 7 ? 1 : 0.6;
       if (n > 7.8) this.nap = -1;
     }
+    if (p.lie > 0) p.shut = Math.max(p.shut, p.lie > 0.75 ? 1 : p.lie > 0.2 ? 0.6 : 0);
     // the hop: crouch, leap with wiggling legs, land and wobble (same timing and squash as the drawn jump)
     this.up = 0;
     this.tilt = 0;
@@ -145,6 +168,7 @@ export class LivingSheep {
         this.tilt = -lean * (1 - Math.min(1, r * 4));
       } else this.hopT = -1;
     }
+    if (p.lie > 0) p.squash += 0.014 * p.lie * Math.sin(p.t * 1.25); // the slow breath of sleep
   }
   // moon = direction to the moon on screen (x right, y up), or null for the painting's own top-left light
   draw(renderer, moon) {
@@ -159,7 +183,7 @@ export class LivingSheep {
     if (this.mask) this.mask.position.y = -this.up;
     const old = renderer.getRenderTarget(),
       a = renderer.getClearAlpha(),
-      k = renderer.getClearColor(new THREE.Color());
+      k = renderer.getClearColor(was);
     renderer.setRenderTarget(this.rt);
     renderer.setClearColor(0, 0);
     renderer.clear();

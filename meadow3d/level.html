@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Wide meadow in three.js</title>
+<title>shleep</title>
 <meta name="claude:search" content="One continuous storybook night level in three.js (WebGL) to wander through and zoom: chalk cliffs with a lighthouse above the sea, a hill where sheep jump a wooden fence and are counted, a pond with a shy koi, a great oak, a village, a bluebell wood and a mossy stream. The moon arcs behind everything, sheep blink and hop, trees sway.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap" media="print" onload="this.media='all'">
@@ -59,14 +59,35 @@
   #count{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));pointer-events:none;padding:6px 14px 7px;border-radius:22px;background:rgba(8,26,58,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:600 30px/1 var(--round);color:#fff6dc;text-shadow:0 0 12px rgba(255,236,170,.6);opacity:0;transition:opacity .6s;transform-origin:30% 50%}
   #count small{font-size:13px;font-weight:500;opacity:.75;margin-left:6px;letter-spacing:.02em;text-shadow:none}
   #count.on{opacity:.95}
+  #snd{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);color:#e6ecff;cursor:pointer;display:grid;place-items:center;padding:0;z-index:3}
+  #snd svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#snd[aria-pressed=true] .x,#snd[aria-pressed=false] .w{display:none}
+  body.incave #snd{right:calc(70px + env(safe-area-inset-right))}body.indeep #snd{display:none}body.full #snd{opacity:.18}
+  .num{position:fixed;transform:translate(-50%,-50%);pointer-events:none;font:600 clamp(40px,7vw,64px)/1 var(--round);color:#fff6dc;text-shadow:0 2px 14px rgba(4,16,52,.8),0 0 30px rgba(255,232,160,.5);animation:rise 2.3s ease-out both;z-index:2}
+  @keyframes rise{0%{opacity:0;transform:translate(-50%,-20%) scale(.5)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}24%{transform:translate(-50%,-56%) scale(1)}65%{opacity:.9}100%{opacity:0;transform:translate(-50%,-150%) scale(.95)}}
+  @media (prefers-reduced-motion:reduce){.num{animation:fade 2.3s both}@keyframes fade{0%,100%{opacity:0}15%,70%{opacity:1}}}
+  #tip,#bagsay{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;pointer-events:none;padding:9px 18px;border-radius:20px;background:rgba(8,26,58,.72);color:#fff6dc;font-size:16px;opacity:0;transition:opacity .7s}#tip.on,#bagsay.on{opacity:1}
+  #tip,#bagsay{top:calc(74px + env(safe-area-inset-top))}#bagsay{z-index:3}
+  #bag{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(66px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));box-sizing:border-box;display:flex;align-items:center;border-radius:30px;border:1px solid var(--line);background:rgba(8,26,58,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:3}#bag[hidden]{display:none}
+  #bagb{position:relative;flex:none;width:56px;height:56px;border:0;background:none;color:#e6ecff;padding:0;cursor:pointer;display:grid;place-items:center;border-radius:50%}#bagb svg{width:30px;height:30px}#bagb i{position:absolute;right:3px;top:3px;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#fde14a;color:#1a1836;font:600 12px/19px var(--round);text-align:center}
+  #bagrow{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#bag.open #bagrow{padding:0 14px 0 4px}#bagrow button{flex:none;width:50px;height:54px;border:0;border-radius:14px;background:none;padding:4px;cursor:pointer;transition:background .2s,transform .2s}#bagrow button.on{background:rgba(253,225,74,.26);transform:translateY(-3px)}#bagrow canvas{width:100%;height:100%;object-fit:contain;pointer-events:none}
+  body.incave:not(.inshop) #bag,body.full #bag,body.incave #tip,body.full #tip{display:none}#take{z-index:3}
+  #night{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none;color:#fff0cf;font-size:17px;opacity:0;visibility:hidden}#night b{font:600 clamp(34px,7vw,54px)/1.1 var(--round);text-shadow:0 0 34px rgba(255,232,160,.3)}#night span{opacity:.75}
+  body.asleep #night{visibility:visible;animation:night 24s 4.5s ease both}@keyframes night{0%{opacity:0}10%,45%{opacity:.9}100%{opacity:.16}}
+  #zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud{filter:opacity(var(--awake,1))}
+  body.asleep :is(#zoom,#tog,#fs,#snd,#where,.edge,#bag,.deeper,#deeper,#caveout,#stairs,.hud,#count,#tip,#bagsay){visibility:hidden}
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
 </head>
 <body>
 <canvas id="c"></canvas><div id="vig"></div>
-<div class="hint" id="hint"><b>The wide meadow</b><br>Swipe to wander · pinch to zoom<br>Tap the gate, the sheep, the sea</div>
+<div class="hint" id="hint"><b>The wide meadow</b><br>Swipe to wander · pinch to zoom<br>Tap each sheep that jumps to count it</div>
 <button class="edge" id="goL" aria-label="Look left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg></button><button class="edge" id="goR" aria-label="Look right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5 16 12l-6.5 7"/></svg></button>
 <div id="count" aria-live="polite"></div>
+<button id="snd" aria-pressed="true" aria-label="Mute the sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+<div id="tip" role="status">Tap a sheep as it jumps to count it</div>
+<div id="bag" hidden><button id="bagb" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5h12l1.4 10.2a2 2 0 0 1-2 2.3H6.6a2 2 0 0 1-2-2.3z"/><path d="M8.6 11V7.2a3.4 3.4 0 0 1 6.8 0V11"/></svg><i></i></button><div id="bagrow"></div></div>
+<div id="bagsay" role="status"></div><button id="take" class="deeper"></button>
+<div id="night" role="status"><b></b><span>Good night. Tap to wake up.</span></div>
 <div id="where" aria-hidden="true"><i></i></div>
 <button id="caveout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg>Back outside</button><button id="stairs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h5v-5h5V9h5V4"/></svg><span>Up the stairs</span></button><button id="deeper">Go deeper</button><button id="climbb" class="deeper">Climb up</button><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
 <button id="fs" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -84,6 +105,7 @@
 <script type="module">
 import { Level, L0, R1, WW, VH } from './level/level.js';
 import { SEAT, PAR } from './level/plan.js';
+import { sounds, counting, gifts } from './level/ui.js';
 const c = document.getElementById('c'), load = document.getElementById('load'), bar = document.querySelector('#bar i'), $ = (id) => document.getElementById(id);
 let M; try { M = window.M = new Level(c); } catch (e) { $('err').style.display = 'flex'; load.remove(); throw e; }
 const q = new URLSearchParams(location.search);
@@ -122,7 +144,7 @@ let wasReal = false; document.addEventListener('fullscreenchange', onFsChange); 
 // one finger or the mouse: wander (it glides on), drag the moon, tap a sheep. Two fingers: zoom.
 const P = new Map(); let drag = null, pinch = null, glide = 0, glideY = 0, to = null;
 let hurry = 0; const quiet = () => $('hint').classList.add('quiet'), at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-c.addEventListener('pointerdown', (e) => { if (!ready) return; c.setPointerCapture(e.pointerId); const [x, y] = at(e); P.set(e.pointerId, [x, y]); if (M.room) { drag = { cave: true, x, y, sx: x, sy: y, t: performance.now(), v: 0 }; return; } if (M.busyIn) return; to = null; glide = glideY = 0; quiet(); if (M.lift > 0) hurry = 1;
+c.addEventListener('pointerdown', (e) => { if (!ready) return; if (M.sleep.asleep) { M.sleep.wake(); return; } c.setPointerCapture(e.pointerId); const [x, y] = at(e); P.set(e.pointerId, [x, y]); if (M.room) { drag = { cave: true, x, y, sx: x, sy: y, t: performance.now(), v: 0 }; return; } if (M.busyIn) return; to = null; glide = glideY = 0; quiet(); if (M.lift > 0) hurry = 1;
   if (P.size === 2) { const [a, b] = [...P.values()]; M.moonS = null; drag = null; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), vh: M.vh, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; return; }
   const [wx, wy] = M.toWorld(x, y); if (Math.hypot(wx - M.mw.x, wy - M.mw.y) < M.mw.r * 1.05) { drag = { moon: [M.ms.x - x / M.W, M.ms.y - y / M.H], sx: x, sy: y, wx, wy }; M.moonS = { ...M.ms }; return; }
   drag = { x, y, sx: x, sy: y, wx, wy, moved: false, t: performance.now(), v: 0 }; });
@@ -158,8 +180,8 @@ let came = null; const backB = $('caveout'); M.onCave = (what) => {
 const backT = backB.lastChild, stairB = $('stairs'), stairs = (up) => { stairB.classList.toggle('down', up); stairB.querySelector('span').textContent = up ? 'Down the stairs' : 'Up the stairs'; }; stairB.onclick = () => M.light.climb();
 M.onRoom = (what, name) => { if (name === 'deep') { deepRoom(what); return; } if (name === 'air') { airRoom(what); return; } const who = M.owner(name), door = () => { const D = who.D, vh = D.h * 1.5; return { cx: name === 'mill' ? D.x / PAR.mid : D.x, vh, cy: M.bottom(vh) - vh / 2 - (D.y - D.h * 0.55) }; };
   if (what === 'open') { came = { cx: M.cx, cy: M.cy, vh: M.vh }; glide = 0; to = door(); }
-  if (what === 'in') { document.body.classList.add('incave'); document.body.classList.toggle('inlight', name === 'light'); stairs(false); to = null; }
-  if (what === 'out' || what === 'no') { document.body.classList.remove('incave', 'inlight'); if (came) { to = { ...came }; came = null; } } }; M.onUp = stairs;
+  if (what === 'in') { document.body.classList.add('incave'); document.body.classList.toggle('inlight', name === 'light'); document.body.classList.toggle('inshop', name === 'shop'); bag.close(); stairs(false); to = null; }
+  if (what === 'out' || what === 'no') { document.body.classList.remove('incave', 'inlight', 'inshop'); if (came) { to = { ...came }; came = null; } } }; M.onUp = stairs;
 // along the bluebell path into the deep wood: the view follows the sheep into the mist, and later comes out of it again
 const deepRoom = (what) => { if (what === 'open') { came = { cx: M.cx, cy: M.cy, vh: M.vh }; glide = 0; to = { cx: 4186, cy: 226, vh: 190, k: 1.5 }; }
   if (what === 'in') { document.body.classList.add('incave'); to = null; }
@@ -176,7 +198,7 @@ const pace = { n: -40, sum: 0, res: 1, last: 0, done: q.has('still') }; function
 }
 // nobody touching anything and nothing quick in view: half the pictures are enough, and the phone stays cool. Screens faster than 100 Hz get every second one.
 let stir = 0; for (const n of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(n, (e) => { if (n !== 'pointermove' || e.buttons) stir = performance.now(); }, { capture: true, passive: true });
-const calm = (now) => now - stir > 4000 && !to && !drag && !pinch && !glide && !glideY && !M.lift && !M.room && !M.busyIn && !M.running && !M.climb.walking && q.get('calm') !== '0';
+const calm = (now) => now - stir > 4000 && !to && !drag && !pinch && !glide && !glideY && !M.lift && !M.room && !M.busyIn && !M.running && !M.climb.walking && !M.landing && M.sleep.dawn < 0 && q.get('calm') !== '0';
 function steer(dt) {
   if (M.room) { const l = M.light.on && M.light.scope ? 'Put it down' : M.air.on ? 'Back down' : 'Back outside'; if (M.air.on) tally(true); if (backT.data !== l) backT.data = l; const t = M.light.on && M.light.top && !M.light.scope && M.light.t > 0.1; document.body.classList.toggle('attop', !!t); if (t) ['goL', 'goR'].forEach((id, i) => $(id).classList.toggle('off', M.light.ends[i])); return; } if (document.body.classList.contains('attop')) document.body.classList.remove('attop');
   if (M.climb.follow && !drag && !pinch && M.climb.walking) to = M.climb.cam();
@@ -196,15 +218,15 @@ function tally(on) {
 const perf = window.perf = { el: $('perf'), on: q.get('fps') === '1', n: 0, acc: 0, worst: 0, build: 0 }; flip('perfb', () => perf.on, (v) => { perf.on = v; perf.el.classList.toggle('on', v); }); perf.el.classList.toggle('on', perf.on);
 function perfTick(ms) { if (!perf.on) return; perf.n++; perf.acc += ms; perf.worst = Math.max(perf.worst, ms); if (perf.acc < 1000) return; perf.el.innerHTML = `<b>${(perf.n * 1000 / perf.acc).toFixed(0)}</b> fps  slowest ${perf.worst.toFixed(0)} ms\nready in ${perf.build.toFixed(1)} s\n${c.width}×${c.height} px · ${M.renderer.info.render.calls} draws\n~${M.mb.toFixed(0)} MB of tiles`; perf.n = perf.acc = perf.worst = 0; }
 // starts at the fence; ?view=bay|fence|pond|oak|village|wood|stream|all or ?x=<world x>, ?vh=<height shown>
-let ready = false, t = 0, last = performance.now(); const still = q.has('still') ? +q.get('still') : null, slow = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.25 : 1;
+let ready = false, counts = () => {}, t = 0, last = performance.now(); const still = q.has('still') ? +q.get('still') : null, slow = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.25 : 1;
 if (q.has('hut')) M.hostAt = +q.get('hut'); if (q.has('kraken')) M.krakenAt = +q.get('kraken'); if (q.has('keeper')) M.keeperAt = +q.get('keeper'); if (q.has('miller')) M.millerAt = +q.get('miller');
 const places = { kraken: -6230, sea: -6230, bay: -4130, fence: SEAT.x + 30, hedge: SEAT.x, pond: -800, oak: 760, meadow: 760, village: 1700, wood: 4190, forest: 4190, clearing: 5850, glade: 5850, stream: 7552, deep: 7552, fall: 8860, cave: 8860, mountain: 9400, top: 8700 };
 if (q.has('view') && q.get('view') !== 'all') M.cx = places[q.get('view')] ?? SEAT.x; else M.cx = places.fence; if (q.has('x')) M.cx = +q.get('x');
 const t0 = performance.now(); M.resize(); if (q.get('view') === 'all') M.vh = M.maxVh; if (M.asp < 1 && !q.has('x') && (!q.has('view') || q.get('view') === 'fence')) { M.cx = -2382; M.vh = 880; } if (q.has('vh')) M.vh = +q.get('vh'); if (q.has('cy')) M.cy = +q.get('cy'); else if (q.get('view') === 'top') M.cy = 2600; M.clampCam(); M.setView();
-await M.build((p) => { bar.style.width = Math.round(p * 100) + '%'; }); perf.build = (performance.now() - t0) / 1000; ready = true;
+await M.build((p) => { bar.style.width = Math.round(p * 100) + '%'; }); sounds(); counts = counting(M); const bag = gifts(M); perf.build = (performance.now() - t0) / 1000; ready = true;
 const opening = still == null && slow === 1 && !q.has('x') && !q.has('view') && !q.has('vh') && q.get('open') !== '0'; if (opening) { M.lift = 760; M.tiles(); }
 load.style.opacity = 0; setTimeout(() => { load.style.display = 'none'; }, 400);
-let rose = 0; function loop(now) { const ms = now - last, slack = calm(now); if (ms < (slack ? 30 : 10.5)) { requestAnimationFrame(loop); return; } const dt = Math.min(0.1, ms / 1000) * slow; last = now; t += dt; steer(dt); if (M.lift > 0) { rose += dt * (hurry ? 4 : 1); const u = Math.min(1, rose / 5.2), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; M.lift = u >= 1 ? 0 : 760 * (1 - e); } if (!slack) keepPace(ms); M.frame(t, dt); perfTick(ms); requestAnimationFrame(loop); }
+let rose = 0; function loop(now) { const ms = now - last, slack = calm(now); if (ms < (M.sleep.dark ? (M.sleep.deep > 80 ? 900 : 60) : slack ? 30 : 10.5)) { requestAnimationFrame(loop); return; } const dt = Math.min(0.1, ms / 1000) * slow; last = now; t += dt; steer(dt); counts(dt); if (M.lift > 0) { rose += dt * (hurry ? 4 : 1); const u = Math.min(1, rose / 5.2), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; M.lift = u >= 1 ? 0 : 760 * (1 - e); } if (!slack && !M.sleep.dark) keepPace(ms); M.frame(t, dt); perfTick(ms); requestAnimationFrame(loop); }
 if (still == null) requestAnimationFrame(loop);
 else { window.renderAt = async (tt) => { for (let s = 0; s <= tt; s += 0.1) M.frame(s, 0.1); for (let i = 0; i < 100 && (M.queue.length || M.run.length); i++) M.feeder.feed(6e7), await new Promise((r) => setTimeout(r, 50)); M.frame(tt, 0); steer(0); }; await window.renderAt(still); window.ready = true; }
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => M.resize(), 120); });

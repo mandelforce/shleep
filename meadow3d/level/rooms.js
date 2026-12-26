@@ -11,6 +11,7 @@ import { boatCanvas, BOAT } from './life.js';
 import { Kraken, HOME } from './kraken.js';
 import { STACKS, HUB } from './props.js';
 import { water } from './fall.js';
+import { baa, chime, crackle, hinge, hoof } from './sound.js';
 import { RW, RH, MILLROOM, DRIVE, VIEW, WING, TX0, TX1, TY1, LAMP_H, LAMP_W, PILLAR, WAY, TOWER, PANO } from './homeplan.js';
 const TAU = Math.PI * 2,
   V3 = (a) => ({ value: new THREE.Vector3(...a) }),
@@ -133,7 +134,10 @@ export class Room {
     this.v = this.vy = 0;
   }
   leave() {
-    if (this.on && this.out < 0) this.out = 0;
+    if (this.on && this.out < 0) {
+      this.out = 0;
+      if (this.door !== false) hinge(null, false);
+    }
   }
   glide(v, w = 0) {
     this.v = v;
@@ -610,6 +614,7 @@ export class Mill extends Room {
       D = M.door;
     if (Math.abs(x - this.mx) < 118 && y > this.millerY - 262 && y < this.millerY + 20) {
       this.q.hop();
+      baa(null, 53, 150);
       return;
     }
     if (Math.abs(x - D.x) < D.w * 0.62 && y > D.y - D.h - 20 && y < D.y + 40) {
@@ -631,6 +636,7 @@ export class Mill extends Room {
     }
     if (near(M.lantern[0], M.lantern[1] + 50, 90) || near(M.candle[0], M.candle[1] - 30, 50)) {
       for (const m of this.glows) if (near(m.position.x, -m.position.y, 100)) m.userData.hit = 0.8;
+      chime(1);
       this.swing = 1;
     }
   }
@@ -1158,6 +1164,7 @@ export class Lighthouse extends Room {
     }
     if (Math.abs(x - this.kx) < 84 && y > this.ky - 190 && y < this.ky + 14) {
       const go = Math.abs(this.want - this.s) > 1;
+      baa(null, 59, 150);
       if (go || this.up) this.q.hop();
       else this.climb(true);
       return;
@@ -1177,6 +1184,7 @@ export class Lighthouse extends Room {
       }
       if (Math.abs(x - lx) < rx * 1.15 && y > ly - ry - 50 && y < ly + ry + 90) {
         this.flash = 1;
+        chime(2, 3);
         return;
       }
       if (x > 420 && x < 700 && y > 780) {
@@ -1192,11 +1200,13 @@ export class Lighthouse extends Room {
     }
     if (near(...TOWER.stove, 90)) {
       this.stove.userData.hit = 0.9;
+      crackle();
       return;
     }
     for (const m of this.lamps)
       if (near(m.position.x, -m.position.y, 64)) {
         m.userData.hit = 0.8;
+        chime(1);
         return;
       }
     if (x > 460 && x < 1210) this.climb(!this.up);
@@ -1228,6 +1238,8 @@ export class Lighthouse extends Room {
           : [0, 1, 0, -1][Math.floor(this.rest / 3) % 4];
     q.p.stride = lerp(q.p.stride, go ? 1 : 0, Math.min(1, dt * 9));
     q.p.step = this.steps0 * 0.082;
+    if (go && Math.floor(q.p.step / Math.PI) !== this.foot) hoof(null, p.steep ? 1 : 2, 0.7);
+    this.foot = Math.floor(q.p.step / Math.PI);
     q.update(t, dt);
     this.lantern.visible = p.y > 900 || go;
     this.lantern.rotation.z = Math.sin(t * 2.1) * 0.1;

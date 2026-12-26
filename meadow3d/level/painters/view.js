@@ -143,7 +143,7 @@ const WAYP = curve(
 const wayD = table((x) => yAt(WAYP, x), -4040, 4400, 8),
   wayK = table((x) => 1 / Math.sqrt(1 + ((wayD(x + 8) - wayD(x - 8)) / 16) ** 2), -4040, 4400, 8);
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
-export const inWood = (x, d) =>
+const inWood = (x, d) =>
   x > 3560 + 260 * (N1(d * 0.002 + 7) - 0.5) + (d > 0 ? 0.25 * d : 0.42 * d * -1 * smooth(0, 3000, -d) + 0.1 * -d) &&
   x < 9000 &&
   d > -4300 &&

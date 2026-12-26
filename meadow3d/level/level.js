@@ -17,6 +17,9 @@ import { Heaven } from './heaven.js';
 import { Scenery } from './scenery.js';
 import { Flock } from './flock.js';
 import { Visits } from './visits.js';
+import { Gifts } from './gifts.js';
+import { Sleep } from './sleep.js';
+import { listen } from './sound.js';
 export { L0, R1, WW, VH } from './bounds.js';
 
 export class Level {
@@ -37,6 +40,7 @@ export class Level {
     this.arc = { on: true, p: 0.27, period: 90 };
     this.mw = { x: 0, y: 0, r: 100 };
     this.count = 0;
+    this.sleep = new Sleep();
     this.wind = 1;
     this.mist = 1;
     this.flies = true;
@@ -145,6 +149,7 @@ export class Level {
     this.lay(idx, T);
     this.paintAir();
     this.dress();
+    this.dressAll();
     this.need = total;
     for (const L of this.layers) for (const t of L.tiles) this.want(t, 2, L.name === 'peak' ? 4 : 3);
     this.tiles(true);
@@ -190,6 +195,14 @@ export class Level {
   }
 
   frame(t, dt) {
+    const Z = this.sleep;
+    Z.update(dt, this.air.on || (!this.room && Math.abs(this.cx - SEAT.x) < this.view.w * 0.8 + 300));
+    listen(this, dt, Z.s);
+    if (Z.dark) {
+      this.renderer.clear();
+      Z.draw(this.renderer, t, this.asp);
+      return;
+    }
     if (this.light && this.threshold(dt)) {
       this.feeder.feed(BUDGET);
     }
@@ -198,7 +211,10 @@ export class Level {
       if (room) {
         this.feeder.feed(BUDGET);
         room.frame(t, dt, this.asp, this.W, this.H, this.dpr);
-        if (room.on) return;
+        if (room.on) {
+          Z.draw(this.renderer, t, this.asp);
+          return;
+        }
       }
     }
     const S = this.S,
@@ -315,11 +331,13 @@ export class Level {
     this.ex.seedPts.material.uniforms.uPx.value = Math.min(this.upx, 2);
     this.ex.view = { x0: v.x0, w: v.w };
     this.ex.update(t, dt, () => 0, this.wind);
+    this.moveGifts(dt);
     this.renderer.render(this.scene, this.cam);
+    Z.draw(this.renderer, t, this.asp);
   }
 }
 // the level's methods are kept in files of their own, by subject
-for (const part of [Camera, Tiles, Heaven, Scenery, Flock, Visits]) {
+for (const part of [Camera, Tiles, Heaven, Scenery, Flock, Visits, Gifts]) {
   const { constructor, ...own } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Level.prototype, own);
 }

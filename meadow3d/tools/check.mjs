@@ -15,6 +15,17 @@ const ROOT = process.env.ROOT ? resolve(process.env.ROOT) : fileURLToPath(new UR
   OUT = join(REF, 'out');
 const WIDE = { width: 800, height: 450 },
   PHONE = { width: 390, height: 844 };
+// half asleep, and two sheep with presents
+const sleepy = () => {
+  M.dressUp(M.living[1], 'hat:plum:stars');
+  M.dressUp(M.living[1], 'scarf:ember');
+  M.dressUp(M.living[2], 'hat:moss:stripes');
+  for (let t = 1; t < 5; t += 0.1) {
+    M.sleep.s = M.sleep.goal = 0.75;
+    M.sleep.since = M.sleep.blink = 0;
+    M.frame(t, 0.1);
+  }
+};
 const VIEWS = {
   fence: ['view=fence'],
   pond: ['view=pond'],
@@ -34,6 +45,7 @@ const VIEWS = {
   shop: ['view=top', WIDE, 'shop'],
   cave: ['view=fall', WIDE, 'cave'],
   air: ['view=top', WIDE, 'air'],
+  sleepy: ['view=fence', WIDE, null, sleepy],
 };
 // a view may differ by this much, compared at a third of its size so that the compression of the stored pictures doesn't
 // count: mean difference per colour channel (0..255), and share of pixels that are clearly different
@@ -82,7 +94,7 @@ await mkdir(OUT, { recursive: true });
 let bad = 0;
 
 async function look(name) {
-  const [query, size = WIDE, room] = VIEWS[name],
+  const [query, size = WIDE, room, act] = VIEWS[name],
     p = await b.newPage({ viewport: size }),
     errors = [];
   let requests = 0,
@@ -117,6 +129,7 @@ async function look(name) {
         for (let t = 0; t < 3; t += 0.1) M.frame(20 + t, 0.1);
         document.body.classList.add('incave');
       }, room);
+    if (act) await p.evaluate(act);
     await p.waitForTimeout(500);
     const now = await p.evaluate(() => ({
       calls: M.renderer.info.render.calls,

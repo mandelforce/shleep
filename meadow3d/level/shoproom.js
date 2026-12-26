@@ -4,7 +4,10 @@ import * as THREE from 'three';
 import { LivingSheep } from '../sheeplife.js';
 import { Room } from './rooms.js';
 import { clamp, lerp, smooth, vert, mat, tex, prep } from './hollow.js';
-import { CLOTHS, HATBOX, sleepyHat } from './hats.js';
+import { CLOTHS, HATBOX } from './hats.js';
+import { giftTex, kindOf, nextHat, putOn } from './gifts.js';
+import { keep, save } from './keep.js';
+import { baa, click, cloth, crackle, pop, ratchet, snow, till } from './sound.js';
 import { RW, RH, FIRE, SPOUT, SHOP, LAMPCELL, CARDCELL } from './homeplan.js';
 const TAU = Math.PI * 2,
   hash = (i, a) => {
@@ -30,11 +33,6 @@ const HATK = 1.8, // a hat on its peg, in hat units
     [0.66, 0.95, 0.4],
     [1, 0.56, 0.6],
   ];
-const hatTex = (name, k = 5) =>
-  tex(HATBOX.w * k, HATBOX.h * k, (q) => {
-    q.setTransform(k, 0, 0, k, -HATBOX.x * k, -HATBOX.y * k);
-    sleepyHat(q, name);
-  });
 const zPic = () =>
   tex(64, 64, (q) => {
     q.lineJoin = q.lineCap = 'round';
@@ -78,16 +76,17 @@ export class Shop extends Room {
     put(RW, RH, pic(T.shop0), RW / 2, RH / 2, 0);
     yield next();
     // the hats on their pegs
-    this.cloth = {};
-    for (const n in CLOTHS) {
-      this.cloth[n] = hatTex(n);
-      this.r.initTexture(this.cloth[n]);
-      yield;
-    }
-    this.worn = SHOP.worn;
-    this.pegs = SHOP.pegs.map(([x, y, name], i) => {
+    const stock = (keep.stock ??= { worn: 'hat:' + SHOP.worn, pegs: SHOP.pegs.map((p) => p[2] && 'hat:' + p[2]) });
+    for (const n of [stock.worn, ...stock.pegs])
+      if (n) {
+        this.r.initTexture(giftTex(n));
+        yield;
+      }
+    this.worn = stock.worn;
+    this.pegs = SHOP.pegs.map(([x, y], i) => {
+      const name = stock.pegs[i];
       const g = group(x, y - 14),
-        m = put(HATBOX.w * HATK, HATBOX.h * HATK, pic(this.cloth[name || 'ember']), 0, 0, 3, g);
+        m = put(HATBOX.w * HATK, HATBOX.h * HATK, pic(giftTex(name || this.worn)), 0, 0, 3, g);
       m.position.set(-HATBOX.mx * HATK, -(66 + HATBOX.my * HATK), 0);
       g.visible = !!name;
       return { x, y: y + 24, g, m, name, ph: i * 1.7, k: 0 };
@@ -107,8 +106,8 @@ export class Shop extends Room {
         box: [-size * 0.75, size * 0.75, -size * 0.2, size * 1.62],
       }));
     yield;
-    this.hat = this.wear(this.cloth[this.worn], HATBOX.w * 2.5, HATBOX.h * 2.5, 86 - HATBOX.my * 2.5);
-    this.hat.position.x = HATBOX.mx * 2.5;
+    this.hat = putOn(q, this.worn);
+    this.scarf = null;
     this.keeper = put(q.w, q.h, mat(behindFrag, { map: { value: q.rt.texture }, uY: { value: -(SHOP.counter.top - 4) } }), hx, 0, 4);
     this.keeper.material.vertexShader = behindVert;
     this.keeper.frustumCulled = false;
@@ -118,7 +117,7 @@ export class Shop extends Room {
     yield next();
     // two hats that fly when they are swapped
     this.fly = [0, 1].map(() => {
-      const m = put(HATBOX.w, HATBOX.h, pic(this.cloth.ember), 0, 0, 12);
+      const m = put(HATBOX.w, HATBOX.h, pic(giftTex(this.worn)), 0, 0, 12);
       m.visible = false;
       return m;
     });
@@ -200,9 +199,6 @@ export class Shop extends Room {
   }
   free() {
     super.free();
-    if (this.state) return;
-    for (const n in this.cloth) this.cloth[n].dispose();
-    this.cloth = null;
   }
   enter() {
     super.enter();
@@ -229,11 +225,61 @@ export class Shop extends Room {
     const p = this.pegs[i],
       old = this.worn;
     this.swap = { i, t: 0, take: p.name, give: old };
-    this.fly[0].material.uniforms.map.value = this.cloth[p.name || old];
-    this.fly[1].material.uniforms.map.value = this.cloth[old];
+    this.fly[0].material.uniforms.map.value = giftTex(p.name || old);
+    this.fly[1].material.uniforms.map.value = giftTex(old);
+    cloth();
     this.hat.visible = false;
     p.g.visible = false;
     this.q.face = Math.sign(p.x - this.keeper.position.x);
+  }
+  // the scarves lie folded on the bench: every tap takes the next one from the pile
+  wearScarf() {
+    const C = Object.keys(CLOTHS);
+    this.pile = ((this.pile ?? 0) + 1) % C.length;
+    this.dropScarf();
+    this.scarf = putOn(this.q, 'scarf:' + C[this.pile]);
+    this.scarf.userData.t = 0;
+    this.q.face = -1;
+    cloth();
+    this.offer(this.scarf.userData.id);
+  }
+  dropScarf() {
+    const m = this.scarf;
+    if (!m) return;
+    m.parent.remove(m);
+    m.geometry.dispose();
+    m.material.dispose();
+    this.scarf = null;
+  }
+  // what the shopkeeper has just tried on is for the taking; the page shows the button (level.html)
+  offer(id) {
+    this.offered = id;
+    this.onOffer && this.onOffer(id);
+  }
+  take() {
+    const id = this.offered;
+    if (!id || this.swap || keep.bag.length >= 24) return null;
+    keep.bag.push(id);
+    if (kindOf(id) === 'hat') {
+      // a new one from the box takes its place
+      this.worn = nextHat();
+      this.hat.material.map = giftTex(this.worn);
+      this.fresh = 0;
+    } else this.dropScarf();
+    this.store();
+    this.till = 0;
+    till();
+    this.q.hop();
+    this.offer(null);
+    return id;
+  }
+  store() {
+    keep.stock = { worn: this.worn, pegs: this.pegs.map((p) => p.name) };
+    save();
+  }
+  leave() {
+    super.leave();
+    this.offer(null);
   }
   tap(px, py) {
     this.tour = false;
@@ -248,6 +294,7 @@ export class Shop extends Room {
       if (near(l.x, l.y, 72)) {
         l.on = l.on ? 0 : 1;
         l.swing = 1;
+        click(!!l.on);
         return;
       }
     const i = this.pegs.findIndex((p) => p.name && Math.abs(x - p.x) < 46 && Math.abs(y - p.y) < 72);
@@ -258,23 +305,35 @@ export class Shop extends Room {
     const [gx, gy, gr] = SHOP.globe;
     if (near(gx, gy, gr + 16)) {
       this.shake = 1;
+      snow();
+      return;
+    }
+    const B = SHOP.scarves;
+    if (x > B.x0 && x < B.x1 && y > B.y0 && y < B.y1) {
+      this.wearScarf();
       return;
     }
     const K = SHOP.rack;
     if (Math.abs(x - K.x) < 66 && y > K.y - K.h && y < K.y) {
       this.spin = 5.2;
+      ratchet();
       return;
     }
     if (Math.abs(x - SHOP.till[0]) < 56 && y < SHOP.till[1] + 24 && y > SHOP.till[1] - 100) {
       if (this.till < 0) this.till = 0;
+      till();
       this.q.hop();
       return;
     }
     if (Math.abs(x - this.keeper.position.x) < 130 && y > 340 && y < 640) {
       this.q.hop();
+      baa(null, 47, 150);
       return;
     }
-    if (Math.abs(x - SHOP.stove.x) < 90 && y > 440 && y < 740) for (const m of this.fire) m.userData.hit = 0.6;
+    if (Math.abs(x - SHOP.stove.x) < 90 && y > 440 && y < 740) {
+      for (const m of this.fire) m.userData.hit = 0.6;
+      crackle();
+    }
   }
   frame(t, dt, asp, W, H, dpr) {
     if (!this.tick(t, dt, asp, W, H, dpr)) return;
@@ -351,6 +410,17 @@ export class Shop extends Room {
     const [hx] = SHOP.keeper;
     this.keeper.position.set(hx + Math.sin(t * 0.23) * 16, -(this.keeperY - (q.h / 2 - q.o.size * 0.2)) + q.up, 0);
     this.keeper.rotation.z = q.tilt;
+    // a scarf is wound round its neck, a new hat comes out of the box
+    if (this.scarf) {
+      const u = smooth(0, 1, (this.scarf.userData.t += dt / 0.35));
+      this.scarf.scale.set(lerp(1.5, 1, u), lerp(0.4, 1, u), 1);
+    }
+    if (this.fresh != null) {
+      this.fresh += dt / 0.5;
+      const u = smooth(0.2, 1, this.fresh);
+      this.hat.scale.set(1, Math.max(0.01, u * (1 + 0.25 * Math.sin(Math.PI * u))), 1);
+      if (this.fresh >= 1) this.fresh = null;
+    }
     // the hat from the peg flies onto its head, the one it wore goes to the peg
     if (s) {
       s.t += dt / 0.75;
@@ -369,14 +439,17 @@ export class Shop extends Room {
       if (s.t >= 1) {
         for (const m of this.fly) m.visible = false;
         p.name = s.give;
-        p.m.material.uniforms.map.value = this.cloth[s.give];
+        p.m.material.uniforms.map.value = giftTex(s.give);
         p.g.visible = true;
         p.k = 1;
         this.worn = s.take;
-        this.hat.material.map = this.cloth[s.take];
+        this.hat.material.map = giftTex(s.take);
         this.hat.visible = true;
         this.swap = null;
         q.hop();
+        pop();
+        this.store();
+        this.offer(this.worn);
       }
     }
     if ((this.odd = !this.odd)) q.draw(this.r, [0.4, 0.8]);

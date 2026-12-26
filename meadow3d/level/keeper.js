@@ -264,7 +264,7 @@ export class Keeper {
       q.m.headG.add(m);
       return m;
     };
-    hang((o.cap || capPic)(), ...(o.capAt || [84, 49, 74]));
+    this.cap = hang((o.cap || capPic)(), ...(o.capAt || [84, 49, 74]));
     this.lamp = hang(lampPic(), 50, 82, -92);
     if (o.drop) this.lamp.visible = false;
     this.m = reg(

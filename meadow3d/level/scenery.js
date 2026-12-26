@@ -6,7 +6,7 @@ import { Extras } from '../fx.js';
 import { Air } from './air.js';
 import { VH, crest, WALK } from './bounds.js';
 import { Climb } from './climb.js';
-import { Deep } from './deep/deep.js';
+import { DeepDoor } from './deepdoor.js';
 import { Deer } from './deer.js';
 import { Fall } from './fall.js';
 import { Gate } from './gate.js';
@@ -370,11 +370,12 @@ export class Scenery {
         const w = this.owner(n);
         w.k = 9.6;
         w.guest = 0;
+        if (n === 'shop') this.climb.sameHat();
         this.onRoom && this.onRoom('out', n);
       };
       room.onUp = (u) => this.onUp && this.onUp(u);
     }
-    this.deep = new Deep(this.renderer, this.feeder, S, this.base);
+    this.deep = new DeepDoor(this.renderer, this.feeder, S, this.base);
     this.deep.onOut = () => {
       this.reopen = 0;
       this.back = 0;
@@ -385,8 +386,10 @@ export class Scenery {
       this.reopen = 0;
       this.onRoom && this.onRoom('out', 'air');
     };
-    this.air.onCount = () => {
+    this.air.onCount = (x, y) => {
       this.count++;
+      this.sleep.sheep();
+      this.onCounted && this.onCounted(x, y);
     };
     this.curtain = new Curtain(scene, X, 96);
     this.climb = new Climb(this);
@@ -448,7 +451,8 @@ export class Scenery {
       });
       P.needsUpdate = true;
     }
-    for (const g of this.glows) g.g.material.uniforms.uA.value = g.a * (0.86 + 0.14 * Math.sin(t * 1.7 + g.ph));
+    const wake = 1 - 0.75 * this.sleep.s; // the lights burn low when the player gets sleepy
+    for (const g of this.glows) g.g.material.uniforms.uA.value = wake * g.a * (0.86 + 0.14 * Math.sin(t * 1.7 + g.ph));
     this.flyPts.visible = this.flies;
     {
       const P = this.flyPts.geometry.attributes.position,
@@ -462,7 +466,9 @@ export class Scenery {
         P.setXYZ(i, x, -(f.y + Math.sin(t * 0.5 * f.s + f.ph * 2) * 26), 0);
         B.setX(
           i,
-          x < -3600 ? 0 : Math.max(0, Math.sin(t * (0.6 + f.s) + f.ph)) * 0.8 * smooth(0, 0.08, (x - o) / w) * smooth(1, 0.92, (x - o) / w),
+          x < -3600
+            ? 0
+            : wake * Math.max(0, Math.sin(t * (0.6 + f.s) + f.ph)) * 0.8 * smooth(0, 0.08, (x - o) / w) * smooth(1, 0.92, (x - o) / w),
         );
       });
       P.needsUpdate = B.needsUpdate = true;

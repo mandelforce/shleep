@@ -1,6 +1,7 @@
 // The cave as the player sees it: the painting (cave.js), the water falling past the way out, glow-worms, crystals that answer
 // a tap, a lantern, and the two who live here: the old and wise hermit sheep and the pet frog. Loaded only when the player
 // comes near the waterfall; while the player is inside, the world outside is not drawn.
+import { chime, croaks, baa } from './sound.js';
 import * as THREE from 'three';
 import { LivingSheep } from '../sheeplife.js';
 import { flyVert, flyFrag } from './shaders.js';
@@ -832,15 +833,20 @@ export class Hollow {
     }
     if (near(this.frog.position.x, -this.frog.position.y - 34, 66) && this.hop < 0) {
       this.hop = 0;
+      croaks();
       return;
     }
     for (const m of this.gems)
       if (near(m.position.x, -m.position.y, 78 * m.userData.s + 14)) {
         m.userData.hit = 1;
+        chime(this.gems.indexOf(m), 2);
         return;
       }
     const [hx, hy] = SPOT.hermit;
-    if (Math.abs(x - hx) < 130 && y > hy - 250 && y < hy + 20) this.hello = 3.4;
+    if (Math.abs(x - hx) < 130 && y > hy - 250 && y < hy + 20) {
+      this.hello = 3.4;
+      baa(null, 67, 190);
+    }
   }
   frame(t, dt, asp, W, H, dpr) {
     this.t += dt;

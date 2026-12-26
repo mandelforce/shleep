@@ -28,17 +28,24 @@ await build({
 });
 const js = (await readdir(out)).find((f) => /^(level|stdin)\.js$/.test(f));
 // a function as the replacement: the code is full of $
-await writeFile(join(out, 'level.html'), page.replace(map[0], () => '').replace(code[0], () => `<script type="module" src="./${js}"></script>`));
+await writeFile(
+  join(out, 'level.html'),
+  page.replace(map[0], () => '').replace(code[0], () => `<script type="module" src="./${js}"></script>`),
+);
 await cp(join(root, 'level/deep/deep.css'), join(out, 'deep.css'));
 for (const f of ['sheep', 'level/tiles', 'level/deep/wood.json', 'level/deep/house.json', 'treekit/baked/moon.webp'])
   await cp(join(root, f), join(out, f), { recursive: true });
 let n = 0,
-  mb = 0;
+  mb = 0,
+  first = 0,
+  later = 0; // script that is only fetched when somebody goes near the deep wood
 for (const f of await readdir(out, { recursive: true })) {
   const s = await stat(join(out, f));
   if (s.isFile()) {
     n++;
     mb += s.size / 1e6;
+    if (/^(deep|story)-.*\.js$/.test(f)) later += s.size / 1e3;
+    else if (/\.js$/.test(f)) first += s.size / 1e3;
   }
 }
-console.log(`dist: ${n} files, ${mb.toFixed(1)} MB, code ${((await stat(join(out, js))).size / 1e3).toFixed(0)} KB`);
+console.log(`dist: ${n} files, ${mb.toFixed(1)} MB, code ${first.toFixed(0)} KB at the start and ${later.toFixed(0)} KB later`);

@@ -113,6 +113,7 @@ export const SHOP = {
     [556, 350, 'snow'],
   ],
   worn: 'ember',
+  scarves: { x0: 296, x1: 408, y0: 572, y1: 676 }, // the pile on the bench
   // the lamps that hang from the beam [x, how far down, colour of the light: 0 ember, 1 moon, 2 moss, 3 rose]
   lamps: [
     [186, 180, 0],
