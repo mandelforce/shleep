@@ -49,18 +49,15 @@ export function counting(M) {
     seen = -1;
   };
   M.sleep.onSleep = () => {
-    if (M.air.on) M.air.sleep(true);
     document.body.classList.add('asleep');
     night.querySelector('b').textContent = `${M.sleep.n} sheep`;
   };
   M.sleep.onWake = () => {
-    if (M.air.on) M.air.sleep(false);
     document.body.classList.remove('asleep');
   };
   addEventListener('keydown', (e) => {
     if ((e.key !== ' ' && e.key !== 'Enter') || e.target.closest('button, input') || e.repeat) return;
     if (M.sleep.asleep) M.sleep.wake();
-    else if (M.air.on) M.air.tellNext();
     else if (!M.room && !M.busyIn) M.tellNext();
     else return;
     e.preventDefault();

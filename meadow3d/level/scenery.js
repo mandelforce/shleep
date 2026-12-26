@@ -386,11 +386,6 @@ export class Scenery {
       this.reopen = 0;
       this.onRoom && this.onRoom('out', 'air');
     };
-    this.air.onCount = (x, y) => {
-      this.count++;
-      this.sleep.sheep();
-      this.onCounted && this.onCounted(x, y);
-    };
     this.curtain = new Curtain(scene, X, 96);
     this.climb = new Climb(this);
     this.guide = this.living.find((l) => l.s.x === WALK.x && l.s.y === WALK.y);

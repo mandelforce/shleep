@@ -196,7 +196,7 @@ export class Level {
 
   frame(t, dt) {
     const Z = this.sleep;
-    Z.update(dt, this.air.on || (!this.room && Math.abs(this.cx - SEAT.x) < this.view.w * 0.8 + 300));
+    Z.update(dt, !this.room && Math.abs(this.cx - SEAT.x) < this.view.w * 0.8 + 300);
     listen(this, dt, Z.s);
     if (Z.dark) {
       this.renderer.clear();

@@ -263,7 +263,8 @@ export class Air extends Room {
     }
     for (const h of this.herd)
       if (h.on && Math.hypot(x - h.x, y - h.y + SIZE * 0.45) < SIZE * 0.85) {
-        this.tell(h);
+        h.q.hop();
+        baa(null, h.q.o.seed, SIZE);
         return;
       }
     if (y < 700 && this.shoot < 0) {
@@ -271,22 +272,6 @@ export class Air extends Room {
       this.from = [x, y];
       star();
     }
-  }
-  // the player counts the sheep on their way to the castle, each of them once
-  tell(h) {
-    baa(null, h.q.o.seed, SIZE);
-    if (h.told) {
-      h.q.hop();
-      return false;
-    }
-    h.told = true;
-    const [w, hh] = this.wh;
-    this.onCount && this.onCount((h.x - this.cam.left) / w, (h.y - SIZE + this.cam.top) / hh);
-    return true;
-  }
-  tellNext() {
-    const h = this.herd.filter((o) => o.on && o.m.visible && !o.told).sort((a, b) => b.x - a.x)[0];
-    return !!h && this.tell(h);
   }
   // bedtime: nobody new sets out, window after window goes dark; another tap and the castle wakes up again
   sleep(on = this.bed < 0) {
@@ -346,7 +331,6 @@ export class Air extends Room {
         o.went = Math.floor((c - i * EVERY - 0.6) / LAP);
         o.on = true;
         o.s = this.t < 1 || !this.first ? [900, 560, 200, 0][i] * (i ? 1 : 1) : 0;
-        o.told = false;
         o.hop = false;
         if (i === HERD - 1) this.first = 1;
       }

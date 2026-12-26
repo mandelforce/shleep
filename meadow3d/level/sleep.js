@@ -1,4 +1,4 @@
-// Falling asleep. The player counts the sheep that jump (flock.js, air.js); with every one the eyes grow heavier: the light sinks, the lids droop and
+// Falling asleep. The player counts the sheep that jump the fence (flock.js); with every one the eyes grow heavier: the light sinks, the lids droop and
 // blink ever slower, the herd lies down one after the other, the sounds move away. After the last bar of the lullaby they stay closed.
 // Whoever stops counting is slowly awake again.
 import * as THREE from 'three';
