@@ -11,6 +11,7 @@ import * as THREE from 'three';
 const TURN_STEP = 150,
   BODY_Y = 196,
   HIP_Y = 78,
+  UP = 112, // how much higher the head is when it stands on its hind feet
   TILT = 0.07; // TILT: the camera looks down a little (LivingSheep's scene)
 const MAX = 12; // pictures in one sheep: 4 legs, body, 2 ears, skull, 2 eyes (and some spare)
 const at = (f) => new URL('./sheep/' + f, import.meta.url).href;
@@ -47,6 +48,14 @@ export function loadSheep() {
   }));
 }
 
+// large parts, for a sheep that comes right up to the screen (story.js). Without them it is only a little blurred
+let near = null,
+  nearing = null;
+export const loadClose = () =>
+  (nearing ??= Promise.all([fetch(at('close.json')).then((r) => r.json()), picture(at('close.webp'))])
+    .then(([parts, value]) => (near = { parts, value }))
+    .catch(() => (nearing = null)));
+
 const vert = /* glsl */ `attribute vec2 aAt; attribute vec3 aKind; attribute vec2 aRot; varying vec2 vUv, vAt; varying vec3 vKind; varying vec2 vRot;
 void main(){ vUv = uv; vAt = aAt; vKind = aKind; vRot = aRot; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 // the same paint as in sheep3d.js: keep the two in step
@@ -65,7 +74,7 @@ void main(){
       vec3 h = (p - vec3(uHeadX, -23., 229.)) / vec3(86., 112., 100.); float bare = t; t -= .13 * exp(-dot(h, h) * 1.1) + .08 * smoothstep(-70., -165., p.y);
       vec3 cA = vec3(.9647, .9020, .8118) * uWool, cB = vec3(.8627, .7333, .5843) * uWool, cC = vec3(.6627, .4902, .3843) * uWool; c = mix(cB, cA, smoothstep(.4, 1., t));
       float e = t + .018 * sin(p.x * .05 + p.y * .031) * sin(p.z * .043 + 1.); c = night(mix(c, cC, smoothstep(.445, .415, e) * .36 + smoothstep(.62, .1, t) * .3), t);
-      c = mix(c, night(vec3(1., .9804, .9412), bare), min(1., m.b / max(m.r, .01)) * mix(.5, .92, smoothstep(.1, .7, bare))); line = vec3(.4824, .3373, .2627);
+      c = mix(c, night(vec3(1., .9804, .9412), bare), min(1., m.b / max(m.r, .01)) * (1. - vKind.y) * mix(.5, .92, smoothstep(.1, .7, bare))); line = vec3(.4824, .3373, .2627);
     } else if (kind < 1.5) {
       vec3 cA = mix(vec3(.2902, .2196, .1882), vec3(.1804, .1412, .1255), m.b), cB = mix(vec3(.2275, .1686, .1412), vec3(.1216, .0941, .0784), m.b), cC = mix(vec3(.1569, .1137, .0941), vec3(.0824, .0627, .0510), m.b);
       c = night(mix(mix(cB, cA, smoothstep(.4, 1., t)), cC, smoothstep(.5, .08, t) * .75), t); line = c;
@@ -87,6 +96,7 @@ const mul = (m, n) => [
   m[0] * n[4] + m[2] * n[5] + m[4],
   m[1] * n[4] + m[3] * n[5] + m[5],
 ];
+const I = [1, 0, 0, 1, 0, 0];
 const move = (m, x, y) => mul(m, [1, 0, 0, 1, x, y]);
 const scale = (m, [x, y], sx, sy) => mul(m, [sx, 0, 0, sy, x - x * sx, y - y * sy]);
 const spin = (m, [x, y], a) => {
@@ -96,6 +106,7 @@ const spin = (m, [x, y], a) => {
 };
 
 // Same face to the outside as Sheep3D: root, headG (hats and beards hang on it), light, pose, poseFlat.
+export const STAND = 145 + UP; // the middle of the face over the ground, when it stands
 export class Sheep2D {
   constructor(v) {
     if (!map) throw new Error('await loadSheep() before making a sheep');
@@ -154,6 +165,13 @@ export class Sheep2D {
     this.body.add(this.lift);
     this.lift.add(this.headG);
   }
+  // take the large parts from now on. True = they are there; hand their texture to the graphics card with renderer.initTexture(it)
+  sharpen() {
+    if (!near) return null;
+    this.near = near.parts;
+    this.mat.uniforms.uParts = { value: near.value };
+    return near.value;
+  }
   light(x, y, z) {
     this.L.set(x, y, z).normalize();
   }
@@ -191,7 +209,8 @@ export class Sheep2D {
   }
   // facing us; the head snaps between three places, the lids between three states (see Sheep3D.poseFlat)
   poseFlat(p) {
-    const P = map.parts,
+    const P = this.near || map.parts,
+      up = p.stand || 0, // 0 .. 1: on its hind feet, the front ones at the glass
       H = map.hips,
       v = this.v,
       s = Math.sin(p.yaw),
@@ -202,6 +221,7 @@ export class Sheep2D {
       B = this.begin(p);
     this.mirror = null;
     for (const i of [2, 3, 0, 1]) {
+      if (up > 0 && i < 2) continue;
       const h = H[i],
         ph = i === 1 || i === 2 ? Math.PI : 0,
         wig = p.t * 24 + i * 1.9,
@@ -209,14 +229,37 @@ export class Sheep2D {
         y = Math.max(0, Math.cos(p.step + ph)) * 12 * p.stride - (16 + 5 * Math.cos(wig)) * p.air;
       this.put(P.leg, spin(move(this.legs, h[0] - H[0][0], h[1] - H[0][1] + y), H[0], a), 1);
     }
-    const lift = scale(B, [0, BODY_Y], v.wide, v.tall);
+    const lift = scale(move(B, 0, 50 * up), [0, BODY_Y], v.wide * (1 - 0.22 * up), v.tall * (1 + 0.45 * up));
     this.put(P.body, lift, 0);
-    const head = scale(move(lift, x, 0), map.head, v.head, v.head);
+    const head = scale(
+      move(up ? move(B, 0, UP * up - 14 * (p.bow || 0)) : move(lift, 0, -14 * (p.bow || 0)), x, 0),
+      map.head,
+      v.head,
+      v.head,
+    );
     for (const e of [0, 1])
       this.put(P['ear' + e], scale(spin(head, map.ears[e], (e ? -1 : 1) * (v.ear + (p.droop || 0))), map.ears[e], v.earLen, 1), 2, 1);
     this.put(P.skull, head, 2);
     for (const e of [0, 1])
-      this.put(P[`eye${e}-${side}-${lid}`], scale(head, map.eyes[e], v.eyes[e] * (1 + (p.wide || 0)), v.eyes[e] * (1 + (p.wide || 0))), 3);
+      this.put(
+        P[`eye${e}-${side}-${lid}`] || P[`eye${e}-${side}-0`],
+        scale(head, map.eyes[e], v.eyes[e] * (1 + (p.wide || 0)), v.eyes[e] * (1 + (p.wide || 0))),
+        3,
+      );
+    if (up > 0)
+      for (const i of [0, 1]) {
+        // from under the fleece up to both sides of the face; paw = [left, right], how far each is from the glass
+        const g = i ? 1 : -1,
+          off = p.paw ? p.paw[i] : 0,
+          k = 1.25 - 0.2 * off,
+          to = move(B, g * 112 * up - H[0][0] + g * 46 * (1 - up), (140 - 22 * off) * up),
+          m = scale(spin(to, H[0], g * (2.72 - 0.3 * off) * up), H[0], k * (i ? -1 : 1), k),
+          [x0, y0] = [H[0][0], H[0][1] - 4];
+        this.put(P.leg, m, 1);
+        // a tuft of wool where the leg comes out
+        const c = move(I, m[0] * x0 + m[2] * y0 + m[4], m[1] * x0 + m[3] * y0 + m[5] - BODY_Y);
+        this.put(P.body, scale(c, [0, BODY_Y], 0.2 * up, 0.2 * up), 0, 1); // 1 = without swirls, they would be tiny
+      }
     this.headG.position.x = x;
     this.mat.uniforms.uHeadX.value = x;
     this.end();

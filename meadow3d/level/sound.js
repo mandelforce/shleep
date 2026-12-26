@@ -578,3 +578,15 @@ export const land = now((A, t, where) => {
   // the last tone of the lullaby, a little too low
   box(A, hall, pitch(-1), t + 0.7, 0.09, 4);
 });
+// a hoof on the glass
+export const knock = now((A, t) => {
+  const k = 0.95 + 0.1 * R();
+  note(A, fx, 1850 * k, t, 0.05, 0.12, { bend: 1500 });
+  note(A, fx, 520 * k, t, 0.09, 0.26, { bend: 380 });
+  puff(A, fx, t, 0.03, 0.2, 2600, { rise: 0.02 });
+});
+export const murmur = now((A, t, seed) => {
+  const q = dice(seed * 311 + 5);
+  for (let i = 0; i < 4; i++)
+    note(A, fx, 190 + 90 * q() + 30 * R(), t + i * 0.13 + 0.03 * R(), 0.1, 0.045, { type: 'triangle', bend: 170 + 80 * q(), soft: 0.02 });
+});

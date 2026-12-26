@@ -3,6 +3,7 @@
 //
 // Who speaks:
 //   no name       a stage direction. Nobody sees it; it says what happens
+//   + [answer]    what the player can say: bubbles at the lower edge, or buttons if it follows App lines
 //   App:          the start screen. All lines up to the next question make one page, the answers are its buttons
 //   Nightcap:     the sheep in front, with the blue nightcap
 //   News:         the worried one
@@ -18,7 +19,7 @@
 //   evening 2 10  the second evening begins; it takes 10 sheep to fall asleep
 //   count 5       until 5 more sheep are counted       gloom      the sheep lose heart, jump lower, and stare in the end
 //   sleep         the player sleeps, until a tap       gate_open, colleague, all_look, back_to_work
-//   arm, pull, nightcap_falls, five_come
+//   arm, pull, nightcap_falls, five_come, look_at_cap, look_left, look_at_player, huddle, step_forward, come_close, knock
 
 === first_time ===
 App: If you can’t sleep, just count the sheep. # logo
@@ -88,6 +89,18 @@ Nightcap: Good night, @name. # whisper # hold: 0
 The eyes are falling shut when an arm comes over the grass. # fx: arm
 Nightcap: Baa! # shout # hold: 0.95
 It is pulled out of the picture. The nightcap does not notice at first. # fx: pull # fx: nightcap_falls
-Nobody jumps any more. # fx: five_come
-// what the five say, and what the player answers, is not written yet
+Nobody jumps any more. Five of them come, and nobody says a word. # fx: five_come
+First they look at the nightcap. # fx: look_at_cap
+Then to the left, where the arm has gone. # fx: look_left
+Then at the player. # fx: look_at_player
+They move closer together and seem to discuss something. # fx: huddle
+One of them slowly takes a step forward, looks shyly to both sides, and takes another. # fx: step_forward
+It comes right up to the screen, stands up on its hind feet, and knocks. # fx: come_close # fx: knock
+It looks the player in the eye, and knocks again. # fx: knock
+News: Baa?
+News: I mean… hello?
++ [Hey!]
++ [Hello!]
+- The player has answered.
+// how it goes on is not written yet
 -> END

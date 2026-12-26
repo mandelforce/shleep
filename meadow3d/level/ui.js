@@ -4,7 +4,6 @@ import { wake, mute, muted, onMute } from './sound.js';
 import { giftCanvas } from './gifts.js';
 import { keep } from './keep.js';
 import { Talk } from './talk.js';
-import { SEAT } from './plan.js';
 
 const $ = (id) => document.getElementById(id);
 const COLOUR = { ember: 'orange', night: 'blue', plum: 'purple', moss: 'green', rose: 'pink', snow: 'white' },
@@ -44,7 +43,6 @@ export function counting(M) {
   const talk = (M.talk = new Talk(M)),
     story = M.story;
   let who = null;
-  let seen = 0;
   // a little star rises from every sheep that was counted. No number, anywhere: the player counts in the mind
   M.onCounted = (u, v) => {
     const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -56,7 +54,6 @@ export function counting(M) {
     e.style.top = Math.max(0.12, Math.min(0.9, v)) * 100 + '%';
     document.body.append(e);
     setTimeout(() => e.remove(), 2400);
-    seen = -1;
   };
   M.sleep.onSleep = () => {
     document.body.classList.add('asleep');
@@ -78,16 +75,9 @@ export function counting(M) {
     else return;
     e.preventDefault();
   });
-  // whoever watches the sheep for a while without counting is told how, by a sheep
   return (dt) => {
     talk.update(dt);
     document.body.style.setProperty('--awake', (1 - 0.8 * M.sleep.s).toFixed(2));
-    if (seen < 0 || M.room || M.lift > 0 || M.giving || story.hold || story.over) return;
-    const at = Math.abs(M.cx - SEAT.x) < M.view.w * 0.5 && M.vh < 1600,
-      was = seen;
-    seen = at ? seen + dt : 0;
-    if (was < 7 && seen >= 7) talk.say(story.round ? story.front : nearest(M), 'Psst. Tap the one that jumps.', { time: 5, whisper: true });
-    if (seen > 22) seen = 0;
   };
 }
 

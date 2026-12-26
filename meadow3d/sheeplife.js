@@ -3,7 +3,7 @@
 // hops on the spot with wiggling legs; hop() makes it jump right away (a tap).
 import * as THREE from 'three';
 import { Sheep2D } from './sheep2d.js';
-export { loadSheep } from './sheep2d.js'; // await it before the first sheep is made
+export { loadSheep, loadClose, STAND } from './sheep2d.js'; // await loadSheep before the first sheep is made
 
 const lerp = (a, b, k) => a + (b - a) * k,
   ease = (k) => k * k * (3 - 2 * k),
@@ -96,6 +96,11 @@ export class LivingSheep {
     this.cam.updateProjectionMatrix();
     return true;
   }
+  // how many pixels its picture has for one unit: more for a sheep that comes near
+  detail(px) {
+    this.o.px = px;
+    this.rt.setSize(Math.ceil(this.w * px), Math.ceil(this.h * px));
+  }
   hop() {
     this.stir = 4; // whoever lay down gets up
     if (this.hopT < 0) {
@@ -151,7 +156,9 @@ export class LivingSheep {
     }
     if (p.lie > 0) p.shut = Math.max(p.shut, p.lie > 0.75 && !this.murmur ? 1 : p.lie > 0.2 ? 0.6 : 0);
     if (this.sad) p.shut = Math.max(p.shut, 0.6);
+    if (this.down) p.shut = Math.max(p.shut, 0.6);
     if (this.stare || this.wide) p.shut = 0;
+    p.bow = (p.bow || 0) + ((this.down ? 1 : 0) - (p.bow || 0)) * Math.min(1, dt * 6); // looks at the ground before it
     p.droop = (p.droop || 0) + ((this.sad || this.stare ? 0.42 : 0) - (p.droop || 0)) * Math.min(1, dt * 3);
     p.wide = (p.wide || 0) + ((this.wide ? 0.16 : this.stare ? 0.1 : 0) - (p.wide || 0)) * Math.min(1, dt * 9);
     // the hop: crouch, leap with wiggling legs, land and wobble (same timing and squash as the drawn jump)

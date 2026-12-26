@@ -44,10 +44,39 @@ const burst = (w, h, tx, tip, up) => {
   return 'M' + at.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z';
 };
 
+const MUMBLE =
+  '<svg class="mumble" width="62" height="16" viewBox="0 0 62 16" aria-hidden="true"><path d="M3 9q5-9 9 0t9 0 9 0 9 0 9 0 9 0"/></svg>';
+
 export class Talk {
   constructor(M) {
     this.M = M;
     this.now = null; // { l: who, el, path, w, h, t, time }
+  }
+  // the player's turn: what they may say, as bubbles at the lower edge. done(i) says which one it was
+  ask(choices, done) {
+    if (this.now) this.now.time = Infinity; // the question stays as long as the answer takes
+    const box = document.createElement('div');
+    box.className = 'reply';
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'Your answer');
+    choices.forEach(({ text }, i) => {
+      const b = document.createElement('button');
+      b.textContent = text;
+      b.onclick = () => {
+        if (box.classList.contains('said')) return;
+        box.classList.add('said');
+        b.classList.add('on');
+        this.hush();
+        setTimeout(() => {
+          box.remove();
+          document.body.classList.remove('asking');
+          done(i);
+        }, 1100);
+      };
+      box.append(b);
+    });
+    document.body.append(box);
+    document.body.classList.add('asking');
   }
   // a sheep (l = one of M.living, M.jumpers ...) says something for `time` seconds
   say(l, text, { time = 5, whisper = false, shout = false } = {}) {
@@ -62,10 +91,12 @@ export class Talk {
     svg.append(path);
     el.append(svg, p);
     document.body.append(el);
-    p.textContent = text;
+    if (text) p.textContent = text;
+    else p.innerHTML = MUMBLE; // too quiet for us
     const w = p.offsetWidth,
       h = p.offsetHeight;
     svg.setAttribute('viewBox', `${-PAD} ${-PAD} ${w + 2 * PAD} ${h + 2 * PAD}`);
+    svg.classList.add('line');
     svg.setAttribute('width', w + 2 * PAD);
     svg.setAttribute('height', h + 2 * PAD);
     this.now = { l, el, path, w, h, t: 0, time, shape: shout ? burst : outline };
@@ -83,14 +114,27 @@ export class Talk {
     const { l, el, path, w, h, shape } = this.now,
       M = this.M,
       v = M.view,
+      z = l.act?.sc ?? 1,
       k = M.W / v.w,
-      s = l.s.size,
+      s = l.s.size * z,
       hx = (l.m.position.x + l.q.m.headG.position.x * (s / 410) - v.x0) * k,
       top = (-l.m.position.y - s * (0.47 - 0.12 * l.q.p.lie) - v.y0) * k,
       up = top - h - 26 < EDGE, // no room above: it hangs below
       x = clamp(hx - w * 0.42, EDGE, Math.max(EDGE, M.W - w - EDGE)),
       y = up ? Math.min(top + s * k * 0.95, M.H - h - EDGE) : Math.min(top - h - 20, M.H - h - 40),
       tx = clamp(hx - x, 34, w - 34);
+    if (z > 2) {
+      // right in front of the screen: beside the face, on the free side
+      const fx = (l.act.face.x - v.x0) * k,
+        fy = (l.act.face.y - v.y0) * k,
+        r = l.act.face.r * k,
+        X = Math.max(EDGE, Math.min(fx - r * 0.5 - w, M.W * 0.5 - w * 0.5)),
+        Y = Math.max(EDGE + 6, fy - r * 1.5 - h);
+      path.setAttribute('d', shape(w, h, w - 40, [Math.min(w + 4, fx - X - r * 0.35), h + 30]));
+      el.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`;
+      el.style.setProperty('--tx', w - 20 + 'px');
+      return;
+    }
     path.setAttribute('d', shape(w, h, tx, [clamp(hx - x, tx - 16, tx + 16), up ? -17 : h + 17], up));
     el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
     el.style.setProperty('--tx', tx + 'px');

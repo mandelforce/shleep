@@ -19,8 +19,10 @@ describe('the evenings at the fence', () => {
       'evening 1 10', 'count 10', 'sleep',
       'evening 2 10', 'count 5', 'gate_open', 'colleague', 'all_look', 'back_to_work', 'count 5', 'sleep',
       'evening 3 14', 'gloom', 'count 14', 'arm', 'pull', 'nightcap_falls', 'five_come',
+      'look_at_cap', 'look_left', 'look_at_player', 'huddle', 'step_forward', 'come_close', 'knock', 'knock',
     ]);
     expect(h.lines()).toContain('Benjamin is missing!');
+    expect(h.lines()).toContain('I mean… hello?');
     expect(h.inConversation()).toBe(false);
     expect(h.engine.debug.warnings()).toEqual([]);
   });
