@@ -1,3 +1,5 @@
+<img src="meadow3d/logo/logo.png" width="180" alt="A drowsy sheep with a blue nightcap jumps over a fence in front of the moon">
+
 # shleep
 
 If you can't sleep, just count the sheep.
@@ -59,6 +61,8 @@ node tools/bake-sheep.mjs
 ```
 
 `http://localhost:8173/tools/sheep.html` shows both side by side in any pose and light. Colours are worked out in `sheep2d.js`, so a change of colour or shading has to be made in both files.
+
+**The logo.** `node tools/bake-logo.mjs` in `meadow3d/` cuts it from the same sheep and the same hat (`tools/logo.html`) into `logo/`.
 
 **Checking the level.** In `meadow3d/`, `node tools/check.mjs` opens 19 views, compares them with the pictures in `tools/check/` and holds the scene to a budget (draws, triangles, picture memory, download). After a change that is meant to be seen, look at `tools/check/out/`, then run it with `--update`. `npm run lint` (after `npm install`) finds names that don't exist. GitHub runs the lint, the build and the story tests on every push, but not the picture check.
 
