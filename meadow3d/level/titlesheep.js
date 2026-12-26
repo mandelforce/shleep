@@ -57,6 +57,8 @@ export class TitleSheep {
     this.worn.position.set(HATBOX.mx * HAT, BRIM - HATBOX.my * HAT, DEEP);
     this.worn.renderOrder = 5;
     this.m.headG.add(this.worn);
+    // the eyes are painted over it and over each other in order (see frame), so that no outline is cut by what lies next to it
+    for (const e of this.m.eyes) for (const q of e.g.children) q.material.depthWrite = false;
     this.hips = this.m.legs.map((l) => l.hip.position.x);
     this.#drag();
     this.p = { yaw: 0, tip: 0, roll: 0, squash: 0, step: 0, stride: 0, air: 0, headYaw: 0, headTip: 0, look: [0, 0], shut: 0.6, ears: 0, t: 0 };
@@ -237,6 +239,13 @@ export class TitleSheep {
       ly = cy - size * 0.9 - moonY,
       l = Math.hypot(lx, ly, size * 0.9);
     m.light((lx / l) * 0.8 - 0.12, 0.42 + (ly / l) * 0.3, 0.67);
+    // the farther eye first, each one on top of its outline
+    const right = p.yaw + p.headYaw + m.headG.rotation.y > 0;
+    for (const e of m.eyes) {
+      const near = e.s < 0 === right ? 2 : 0;
+      e.g.children[1].renderOrder = 6 + near;
+      e.g.children[0].renderOrder = 7 + near;
+    }
     this.worn.visible = this.on;
     this.renderer.render(this.scene, this.cam);
     this.#wear(dt, cx, cy);
