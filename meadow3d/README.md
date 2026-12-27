@@ -23,7 +23,8 @@ It takes `M.sleep.need` sheep (10 for now; the player is never told and sees no 
 
 ## Dreams
 
-`# fx: dream` in the script, before `# fx: sleep`, lets the player dream once the eyes are shut (`dream.js`, about 20 seconds; then it is dark until a tap). It is a small 3D scene of its own, seen through a hole in the clouds (`rim()`, the vignette of the dream). The first one is about work: `TOWERS` says where the paper stands, `WORDS` what the two sheets say that come close. The sheep with the nightcap sits behind the desk (`SEATS`) and jumps in the end (`moveGuest()`). A tap tips a tower, makes the sheep duck, startles the phone or blows sheets aside; it never wakes the player. Its sounds are at the end of `sound.js`, all behind one low-pass.
+`# fx: dream` in the script, before `# fx: sleep`, lets the player dream once the eyes are shut (`dream.js`; then it is dark until a tap). It is a small 3D scene of its own, seen through a hole in the clouds (`rim()`, the vignette of the dream). The first one is about work, and it is the player's own: their name is on the desk and on the papers.
+It is calm until the player takes the chair (`sit()`; after `ALONE` seconds it comes by itself). From then on `heat` rises from 0 to 1, and with it the towers, the pace of the clock, the colour of the sky. `TOWERS` says where the paper stands, `PAGES` what the sheets say that come close, `SEATS` where the sheep with the nightcap looks out. Everything can be touched; it never wakes the player. Its sounds are at the end of `sound.js`, all behind one low-pass.
 
 ## Gifts
 

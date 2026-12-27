@@ -1,16 +1,19 @@
-// The first dream: work. A desk on far too long legs in the middle of nowhere, round it crooked towers of paper. Touched, they tip over
-// and the sheets fly; one comes close and says DECLINED, the next one URGENT. What fell grows back. The clock knows only nine and five
-// and runs the wrong way, the phone rings and hops away from whoever wants to answer. In the end everything falls, and then weighs nothing.
+// The first dream: work, and it is the player's own: their name stands on the desk, and on the papers. At first it is calm. A desk in the
+// middle of nowhere, a lamp, crooked towers of paper, an empty chair that waits. Whoever takes the chair (sit) has begun to work, and it gets
+// out of hand: the towers grow and tip over, the clock that only knows nine and five runs backwards, the phone rings and hops away. One sheet
+// sinks in front of the eyes and says DECLINED, one rushes in and says URGENT, twice. In between flies one that has nothing to do with work.
+// In the end everything falls, and then weighs nothing.
 // Behind the desk sits the sheep with the nightcap. It ducks when a tower falls, and in the end it jumps once more, slowly and sound asleep.
-// Whoever does nothing sees it all the same: the towers tip by themselves. The player looks at it through a hole in the clouds (Rim).
-// It begins once the eyes are shut (sleep.js), lasts about twenty seconds, and leaves the player asleep. Called by the story: `# fx: dream`.
+// Whoever does nothing sees it all the same: after a while the chair comes by itself. The player looks at it through a hole in the clouds (Rim).
+// It begins once the eyes are shut (sleep.js), lasts twenty to thirty seconds, and leaves the player asleep. Called by the story: `# fx: dream`.
 import * as THREE from 'three';
 import { LivingSheep } from '../sheeplife.js';
 import { putOn } from './gifts.js';
 import { CALM } from './bounds.js';
 import { clamp, lerp, smooth, rng } from './util.js';
-import { dreamHum, tumble, rustle, stamp, ringing, tock, baa, lullaby, leap } from './sound.js';
+import { dreamHum, tumble, rustle, stamp, ringing, tock, baa, lullaby, leap, seat, squelch } from './sound.js';
 import { quiet } from './audio.js';
+import { keep } from './keep.js';
 
 const FLOOR = -2.4; // where the towers stand, in the mist
 // the towers: [x, z, where they begin, how high]
@@ -21,17 +24,20 @@ const TOWERS = [
   [2.4, -2.4, FLOOR, 4.7],
   [-5.2, -1.4, FLOOR, 5.6],
   [5.6, -1.8, FLOOR, 6.6],
-  [-0.78, 0.05, 0, 1.45],
-  [0.05, -0.35, 0, 0.75],
-  [-1.7, 2.3, FLOOR, 2],
-  [2.1, 2.2, FLOOR, 2.3],
+  [-0.78, -0.22, 0, 1.45],
+  [0.05, -0.38, 0, 0.75],
+  [-3.5, 2.3, FLOOR, 2],
+  [2.3, 2.2, FLOOR, 2.3],
 ];
 const SHEETS = 220; // so many can be in the air
-const WORDS = [
-  ['DECLINED', '#c2414b'],
-  ['URGENT', '#d9702b'],
+// what comes close. read: seconds from its tower past the player, come: how long it takes until it can be read.
+// @name is the player's. heavy: it sinks. hasty: it trembles, and gets a second stamp. glimpse: gone before anybody can be sure
+const PAGES = [
+  { stamp: 'DECLINED', ink: '#c2414b', head: 'Request for leave', lines: ['Name: @name', 'Days: 1'], read: 4.3, come: 1.7, heavy: true },
+  { missing: true, read: 1.7, come: 0.7, glimpse: true },
+  { stamp: 'URGENT', ink: '#d9702b', head: 'To: @name', lines: ['Due: yesterday'], read: 3.5, come: 0.6, hasty: true },
 ];
-const READ = 3.7; // seconds one of them takes from its tower past the player
+const ALONE = 11; // so long the chair waits; then it comes by itself
 const END = 6; // seconds the last part takes
 const PAPER = [0.98, 0.94, 0.85],
   COVERS = [
@@ -86,6 +92,11 @@ void main(){
   }
   gl_FragColor = vec4(mist(lit(c, n)), 1.);
 }`;
+// a thing with a picture on it, in the same light
+const printVert = /* glsl */ `${WARP} varying vec3 vP; varying vec2 vUv;
+void main(){ vUv = uv; vP = warp((modelMatrix * vec4(position, 1.)).xyz); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
+const printFrag = /* glsl */ `${LIGHT} uniform sampler2D uMap; varying vec2 vUv;
+void main(){ vec3 c = texture2D(uMap, vUv).rgb; gl_FragColor = vec4(mist(lit(c, flatN()) + c * .12), 1.); }`;
 // a sheet in the air: bent, and it flutters
 const BEND = /* glsl */ `vec3 bend(vec3 p, float k, float ph){
   float u = p.x * .8 + p.y * .6;
@@ -126,12 +137,13 @@ void main(){
   c = mix(vec3(.10, .08, .25), c, smoothstep(.004, .010, min(e.x, e.y)));
   gl_FragColor = vec4(c, uA);
 }`;
-const skyFrag = /* glsl */ `uniform float uT, uAsp; varying vec2 vUv;
+const skyFrag = /* glsl */ `uniform float uT, uAsp, uHeat; varying vec2 vUv;
 void main(){
   vec2 p = (vUv - .5) * vec2(uAsp, 1.);
   float s = 0., a = .5; vec2 q = p * 2.2;
   for (int i = 0; i < 4; i++) { s += a * sin(q.x + uT * .16 + 1.7 * sin(q.y * 1.3 - uT * .11 + float(i))); q = mat2(1.5, 1.1, -1.1, 1.5) * q; a *= .5; }
   vec3 c = mix(vec3(.30, .25, .56), vec3(.085, .07, .25), smoothstep(-.35, .5, p.y));
+  c = mix(c, mix(vec3(.50, .20, .40), vec3(.19, .05, .20), smoothstep(-.35, .5, p.y)), uHeat * .8);
   gl_FragColor = vec4(c + vec3(.055, .04, .085) * s, 1.);
 }`;
 const fullVert = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -163,12 +175,12 @@ void main(){ // aPuff = where on the edge, which row, size, chance
   vec2 at = d * uHole + vN * (r * .66 + aPuff.y * .15 + .03 * uWob * sin(uT * .45 + aPuff.w * 30.));
   gl_Position = vec4((at + position.xy * r) / uU, 0., 1.);
 }`;
-const rimFrag = /* glsl */ `uniform float uShow; varying vec2 vQ, vN; varying float vLay;
+const rimFrag = /* glsl */ `uniform float uShow, uHeat; varying vec2 vQ, vN; varying float vLay;
 void main(){
   if (dot(vQ, vQ) > 1.) discard;
   float d = length(vQ), w = fwidth(d), t = dot(vQ, vN) * .5 + .5, in_ = max(0., -dot(vQ, vN) / max(d, .01));
-  vec3 c = mix(mix(vec3(.52, .45, .80), vec3(.20, .17, .44), smoothstep(0., .8, t)), vec3(.010, .024, .072), clamp(vLay * .42 + t * .35, 0., 1.));
-  c += vec3(.40, .35, .38) * smoothstep(.86, .95, d) * in_ * max(0., 1. - .5 * vLay);
+  vec3 c = mix(mix(mix(vec3(.52, .45, .80), vec3(.64, .36, .62), uHeat), vec3(.20, .17, .44), smoothstep(0., .8, t)), vec3(.010, .024, .072), clamp(vLay * .42 + t * .35, 0., 1.));
+  c += vec3(.40, .35, .38) * mix(vec3(1.), vec3(1.15, .75, .85), uHeat) * smoothstep(.86, .95, d) * in_ * max(0., 1. - .5 * vLay);
   float a = 1. - smoothstep(vLay > 1.5 ? .5 : 1. - 2. * w, 1., d); // the last ones melt into the night
   gl_FragColor = vec4(mix(vec3(.010, .024, .072), c, uShow), a);
 }`;
@@ -185,24 +197,102 @@ const texture = (c) => {
   t.anisotropy = 4;
   return t;
 };
-// a form nobody can read, and across it the stamp
-function page(word, ink, R) {
+const FONT = 'Fredoka, ui-rounded, system-ui, sans-serif';
+const mine = (t) => t.replaceAll('@name', keep.name || 'you');
+// text that never gets wider than w
+const write = (x, text, px, py, size, w) => {
+  x.font = `600 ${size}px ${FONT}`;
+  x.font = `600 ${Math.min(size, (size * w) / x.measureText(text).width)}px ${FONT}`;
+  x.fillText(text, px, py);
+};
+// a stamp, worn. bare: without paper under it
+function press(x, word, ink, [px, py, turn], R, bare) {
+  const [s, y] = canvas(760, 330);
+  y.font = `600 150px ${FONT}`;
+  const k = Math.min(1.12, 560 / y.measureText(word).width);
+  y.translate(380, 165);
+  y.strokeStyle = y.fillStyle = ink;
+  y.textAlign = 'center';
+  y.textBaseline = 'middle';
+  y.save();
+  y.scale(k, k * 1.12);
+  y.fillText(word, 0, 8);
+  y.restore();
+  y.lineWidth = 15;
+  y.beginPath();
+  y.roundRect(-330, -108, 660, 216, 30);
+  y.stroke();
+  y.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 260; i++) {
+    y.globalAlpha = 0.25 + 0.6 * R();
+    y.beginPath();
+    y.arc(R.sym(350), R.sym(130), 0.8 + 3.2 * R() * R(), 0, 7);
+    y.fill();
+  }
+  x.save();
+  x.translate(px, py);
+  x.rotate(turn);
+  x.globalAlpha = 0.9;
+  x.fillStyle = '#fbf3df';
+  x.beginPath();
+  x.roundRect(-330, -108, 660, 216, 30);
+  if (!bare) x.fill();
+  x.globalAlpha = 1;
+  x.drawImage(s, -380, -165);
+  x.restore();
+}
+// somebody is looking for a sheep
+function poster(x) {
+  x.fillStyle = '#2a2358';
+  x.textAlign = 'center';
+  write(x, 'MISSING', 380, 190, 150, 640);
+  x.lineWidth = 9;
+  x.strokeStyle = '#2a2358';
+  x.fillStyle = '#c9d2ee';
+  x.fillRect(110, 260, 540, 470);
+  x.strokeRect(110, 260, 540, 470);
+  x.lineWidth = 24;
+  for (const l of [270, 330, 430, 490]) {
+    x.beginPath();
+    x.moveTo(l, 600);
+    x.lineTo(l, 680);
+    x.stroke();
+  }
+  const ball = (cx, cy, rx, ry, c) => {
+    x.fillStyle = c;
+    x.beginPath();
+    x.ellipse(cx, cy, rx, ry, 0, 0, 7);
+    x.fill();
+  };
+  ball(380, 500, 190, 145, '#2a2358');
+  ball(380, 500, 182, 137, '#f3e6d3');
+  ball(315, 520, 30, 16, '#4b3128');
+  ball(485, 520, 30, 16, '#4b3128');
+  ball(400, 530, 62, 78, '#4b3128');
+  for (const e of [370, 430]) {
+    ball(e, 470, 31, 31, '#fffdf6');
+    ball(e, 474, 12, 12, '#1c1535');
+  }
+}
+// a form: what it is about can be read, the rest is handwriting that means nothing
+function page(o, R) {
   const W = 760,
     H = 1026,
     [c, x] = canvas(W, H);
   x.fillStyle = '#fbf3df';
   x.fillRect(0, 0, W, H);
-  x.strokeStyle = x.fillStyle = '#7a7fa8';
   x.lineCap = 'round';
+  if (o.missing) poster(x);
+  else {
+    x.fillStyle = '#3a3a72';
+    write(x, mine(o.head), 66, 122, 68, 630);
+    o.lines.forEach((l, i) => write(x, mine(l), 66, 196 + 62 * i, 48, 620));
+  }
+  x.strokeStyle = '#7a7fa8';
   x.globalAlpha = 0.75;
-  x.fillRect(70, 74, 250, 26);
-  x.fillRect(70, 118, 150, 12);
-  x.lineWidth = 5;
-  x.strokeRect(560, 66, 130, 84);
   x.lineWidth = 7;
-  for (let y = 215; y < 930; y += 46) {
+  for (let y = o.missing ? 800 : 330; y < 930; y += 46) {
     if (R() < 0.12) continue;
-    // handwriting that means nothing
     const to = 70 + 610 * (0.6 + 0.4 * R());
     x.beginPath();
     x.moveTo(70, y);
@@ -219,38 +309,64 @@ function page(word, ink, R) {
   x.beginPath();
   x.arc(585, 850, 88, 0.4, 5.9);
   x.stroke();
-  // the stamp
-  const [s, y] = canvas(W, 330);
-  y.font = '600 150px Fredoka, ui-rounded, system-ui, sans-serif';
-  const k = Math.min(1.12, 560 / y.measureText(word).width);
-  y.translate(W / 2, 165);
-  y.strokeStyle = y.fillStyle = ink;
-  y.textAlign = 'center';
-  y.textBaseline = 'middle';
-  y.save();
-  y.scale(k, k * 1.12);
-  y.fillText(word, 0, 8);
-  y.restore();
-  y.lineWidth = 15;
-  y.beginPath();
-  y.roundRect(-330, -108, 660, 216, 30);
-  y.stroke();
-  y.globalCompositeOperation = 'destination-out'; // worn rubber
-  for (let i = 0; i < 260; i++) {
-    y.globalAlpha = 0.25 + 0.6 * R();
-    y.beginPath();
-    y.arc(R.sym(350), R.sym(130), 0.8 + 3.2 * R() * R(), 0, 7);
-    y.fill();
-  }
-  x.translate(W / 2, H * 0.47);
-  x.rotate(-0.2);
-  x.globalAlpha = 0.9;
-  x.fillStyle = '#fbf3df';
-  x.beginPath();
-  x.roundRect(-330, -108, 660, 216, 30);
-  x.fill();
   x.globalAlpha = 1;
-  x.drawImage(s, -W / 2, -165);
+  if (!o.stamp) return [texture(c)];
+  press(x, o.stamp, o.ink, [W / 2, H * 0.5, -0.2], R);
+  const maps = [texture(c)];
+  if (o.hasty) {
+    const [c2, x2] = canvas(W, H);
+    x2.drawImage(c, 0, 0);
+    press(x2, o.stamp, o.ink, [W / 2 + 26, H * 0.74, 0.13], R, true);
+    maps.push(texture(c2));
+  }
+  return maps;
+}
+// the sign on the desk
+function sign() {
+  const [c, x] = canvas(640, 150),
+    g = x.createLinearGradient(0, 0, 640, 150);
+  g.addColorStop(0, '#f4d48a');
+  g.addColorStop(0.5, '#fff0c0');
+  g.addColorStop(1, '#d9a95a');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 640, 150);
+  x.strokeStyle = '#7a5226';
+  x.lineWidth = 7;
+  x.strokeRect(13, 13, 614, 124);
+  x.fillStyle = '#33205a';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  write(x, keep.name || 'Your name', 320, 80, 92, 560);
+  return texture(c);
+}
+// the mug. Something has held it that has no hands: two rows of round marks, smaller and smaller, half round it
+function mugged() {
+  const [c, x] = canvas(1024, 330);
+  x.fillStyle = '#dfe3f6';
+  x.fillRect(0, 0, 1024, 330);
+  for (let i = 0; i < 5; i++)
+    for (const row of [0, 1]) {
+      const u = (i + row * 0.5) / 5,
+        r = 66 * (1 - 0.62 * u),
+        px = 330 + 440 * u,
+        py = 205 - 110 * u + 18 * Math.sin(u * 5) + (row ? -1.05 : 1.05) * r;
+      x.fillStyle = 'rgba(120,70,150,.38)';
+      x.strokeStyle = '#6b3b8c';
+      x.lineWidth = 0.24 * r;
+      x.beginPath();
+      x.arc(px, py, r * 0.82, 0, 7);
+      x.fill();
+      x.stroke();
+      x.fillStyle = '#4d2a70';
+      x.beginPath();
+      x.arc(px, py, r * 0.24, 0, 7);
+      x.fill();
+      x.strokeStyle = 'rgba(255,255,255,.8)'; // still wet
+      x.lineWidth = 0.1 * r;
+      x.beginPath();
+      x.arc(px, py, r * 0.62, 3.5, 4.7);
+      x.stroke();
+    }
   return texture(c);
 }
 // the moon is a clock. It knows only two hours
@@ -308,16 +424,18 @@ export class Dream {
     this.T = -1; // seconds since it began; -1 = the eyes are not shut yet
     this.end = Infinity; // when the last part begins
     this.fell = 0; // towers that have fallen
-    this.words = 0; // sheets that have come close
+    this.words = 0; // sheets that are on their way to the player, or have been
+    this.sat = Infinity; // when the player took the chair
     this.pages = [];
     this.free = 0; // the next sheet to throw
     this.bin = []; // what has to be thrown away afterwards
-    const wob = CALM ? 0.25 : 1;
+    this.still = CALM ? 0.25 : 1;
     this.u = {
       uT: { value: 0 },
-      uWob: { value: wob },
+      uWob: { value: this.still },
       uLamp: { value: new THREE.Vector3(0.62, 1.25, 0.35) },
       uGlow: { value: 1 },
+      uHeat: { value: 0 }, // 0 = calm, 1 = work
       uAsp: { value: 1 },
       uU: { value: new THREE.Vector2(1, 1) },
       uHole: { value: new THREE.Vector2(1, 1) },
@@ -483,11 +601,24 @@ export class Dream {
     this.glow.position.set(0.7, 1.08, 0.05);
     this.glow.renderOrder = 5;
     desk.add(this.glow);
-    this.thing(can(0.1, 0.085, 0.2), '#d9dcf0', desk, [-0.12, 0.1, 0.5]);
-    this.thing(new THREE.TorusGeometry(0.06, 0.018, 6, 12), '#d9dcf0', desk, [-0.24, 0.1, 0.5]);
+    const mug = (this.mug = new THREE.Group());
+    mug.position.set(-0.66, 0, 0.5);
+    mug.userData = { rock: 0 };
+    desk.add(mug);
+    this.thing(can(0.147, 0.127, 0.31, 20), '#6a4632', mug, [0, 0.157, 0]);
+    this.thing(new THREE.TorusGeometry(0.085, 0.024, 8, 16), '#dfe3f6', mug, [-0.19, 0.16, 0]);
+    this.print3(new THREE.CylinderGeometry(0.152, 0.132, 0.32, 24, 1, true), mugged(), mug, [0, 0.16, 0], [0, Math.PI, 0]);
+    // whose desk it is
+    const plate = (this.plate = new THREE.Group());
+    plate.position.set(-0.03, 0, 0.6);
+    plate.userData = { rock: 0 };
+    desk.add(plate);
+    this.thing(box(0.86, 0.22, 0.07), '#5b3a2c', plate, [0, 0.12, 0], [-0.25, 0, 0]);
+    this.print3(new THREE.PlaneGeometry(0.8, 0.185), sign(), plate, [0, 0.13, 0.044], [-0.25, 0, 0]);
+    this.stool();
     // the phone
     const tel = (this.tel = new THREE.Group());
-    tel.userData = { home: new THREE.Vector3(0.52, 0, 0.42), hop: 0, x: 0, z: 0, next: 4.2 };
+    tel.userData = { home: new THREE.Vector3(0.74, 0, 0.4), hop: 0, x: 0 };
     tel.rotation.y = -0.25;
     desk.add(tel);
     this.thing(can(0.15, 0.27, 0.19, 4), '#b8434a', tel, [0, 0.1, 0], [0, Math.PI / 4, 0]);
@@ -529,6 +660,47 @@ export class Dream {
       return h;
     });
     this.scene.add(clock);
+  }
+  // a picture on a thing
+  print3(g, map, to, [x, y, z], [a, b, c]) {
+    const m = new THREE.Mesh(g, this.mat(printVert, printFrag, { uMap: { value: map } }));
+    m.position.set(x, y, z);
+    m.rotation.set(a, b, c);
+    m.frustumCulled = false;
+    to.add(m);
+    this.bin.push(g, map);
+  }
+  // the chair. It hangs a little over the mist, turned to the player
+  stool() {
+    const c = (this.chair = new THREE.Group()),
+      pad = (w, h, d) => new THREE.CapsuleGeometry(0.5, 0.001, 6, 18).scale(w, h, d),
+      can = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n);
+    this.scene.add(c);
+    this.thing(pad(0.84, 0.17, 0.78), '#ffc95e', c, [0, 0, 0]);
+    this.thing(pad(0.74, 0.8, 0.17), '#ffc95e', c, [0, 0.62, -0.36], [-0.12, 0, 0]);
+    this.thing(can(0.035, 0.035, 0.42), '#4a4470', c, [0, 0.14, -0.4], [-0.1, 0, 0]);
+    this.thing(can(0.045, 0.045, 0.5), '#4a4470', c, [0, -0.3, 0]);
+    for (const s of [-1, 1]) this.thing(new THREE.BoxGeometry(0.07, 0.05, 0.42), '#4a4470', c, [0.45 * s, 0.26, -0.05]);
+    for (const s of [-1, 1]) this.thing(can(0.022, 0.022, 0.28, 6), '#4a4470', c, [0.45 * s, 0.12, -0.05]);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * 2 * Math.PI;
+      this.thing(new THREE.BoxGeometry(0.42, 0.05, 0.07), '#4a4470', c, [0.21 * Math.cos(a), -0.55, -0.21 * Math.sin(a)], [0, a, 0]);
+      this.thing(new THREE.SphereGeometry(0.055, 8, 6), '#4a4470', c, [0.42 * Math.cos(a), -0.62, -0.42 * Math.sin(a)]);
+    }
+    // the lamp is behind it: without this it would be dark
+    c.traverse((m) => m.isMesh && m.material.uniforms.uCol.value.multiplyScalar(1.5));
+    // a light that asks somebody to sit down
+    this.ask = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.7, 2.7),
+      this.mat(
+        'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+        'uniform float uAsk; varying vec2 vUv; void main(){ float d = 1. - min(1., length(vUv * 2. - 1.)); gl_FragColor = vec4(vec3(1., .78, .46) * d * d * uAsk, 1.); }',
+        { uAsk: { value: 0 } },
+        { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false },
+      ),
+    );
+    this.bin.push(this.ask.geometry);
+    this.scene.add(this.ask);
   }
   // the towers: every bundle is one instance of a box
   pile() {
@@ -606,24 +778,24 @@ export class Dream {
   print() {
     const g = new THREE.PlaneGeometry(1, 1.35, 14, 18);
     this.bin.push(g);
-    for (const [word, ink] of WORDS) {
-      const map = page(word, ink, this.R),
+    for (const o of PAGES) {
+      const maps = page(o, this.R),
         m = new THREE.Mesh(
           g,
           this.mat(
             pageVert,
             pageFrag,
-            { uMap: { value: map }, uK: { value: 0 }, uFl: { value: 0 }, uA: { value: 1 } },
+            { uMap: { value: maps[0] }, uK: { value: 0 }, uFl: { value: 0 }, uA: { value: 1 } },
             { side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false },
           ),
         );
-      this.L.renderer.initTexture(map);
-      this.bin.push(map);
+      for (const map of maps) this.L.renderer.initTexture(map);
+      this.bin.push(...maps);
       m.visible = false;
       m.frustumCulled = false;
       m.renderOrder = 10 + this.pages.length;
       this.cam.add(m);
-      this.pages.push({ m, t: -1, from: new THREE.Vector3() });
+      this.pages.push({ m, o, maps, t: -1, from: new THREE.Vector3() });
     }
   }
 
@@ -650,6 +822,13 @@ export class Dream {
   }
 
   // ---- what happens
+  // the player sits down to work
+  sit() {
+    if (this.sat < Infinity) return;
+    this.sat = this.last = this.T;
+    this.tel.userData.next = this.T + 0.9;
+    seat();
+  }
   tip(s, dir) {
     if (s.fall >= 0) return;
     s.fall = 0;
@@ -661,11 +840,16 @@ export class Dream {
     this.guest.side = Math.sign(s.x);
     this.scare(0.75);
     if (this.words < this.pages.length && this.end === Infinity) {
-      const p = this.pages[this.words++];
-      // not before the one in front of it has gone
-      p.at = Math.max(this.T + 1.15, (this.pages[this.words - 2]?.at ?? -9) + READ - 0.35);
-      p.tower = s;
-      if (this.words === this.pages.length) this.end = p.at + READ + 0.2;
+      const go = (p, at) => {
+        p.at = at;
+        p.tower = s;
+        this.words++;
+        return at + p.o.read - 0.45; // not before the one in front of it has gone
+      };
+      let at = Math.max(this.T + 1.05, this.clear ?? 0);
+      while (this.pages[this.words].o.glimpse) at = go(this.pages[this.words], at);
+      this.clear = go(this.pages[this.words], at);
+      if (this.words === this.pages.length) this.end = this.clear + 0.6;
     }
   }
   // the sheep stares at what is coming down, and after `wait` seconds it is gone
@@ -716,6 +900,19 @@ export class Dream {
       }
       return;
     }
+    const near = (o, h, r) => {
+      const q = on(o.getWorldPosition(V));
+      return Math.hypot(q.x - x, q.y - h * q.k - y) < Math.max(26, r * q.k);
+    };
+    if (this.sat === Infinity && near(this.chair, 0.35, 0.72)) return this.sit();
+    if (near(this.mug, 0.16, 0.24)) {
+      this.mug.userData.rock = 1;
+      return squelch();
+    }
+    if (near(this.plate, 0.12, 0.3)) {
+      this.plate.userData.rock = 1;
+      return tock(0);
+    }
     const tel = on(this.tel.getWorldPosition(V));
     if (Math.hypot(tel.x - x, tel.y - 0.17 * tel.k - y) < Math.max(28, 0.32 * tel.k)) {
       const u = this.tel.userData;
@@ -736,16 +933,25 @@ export class Dream {
           hit = { s, d: q.d, dir: Math.abs(q.x - x) < 3 ? 0 : Math.sign(q.x - x) };
       }
     }
-    if (hit) this.tip(hit.s, hit.dir);
+    if (hit && this.sat === Infinity) {
+      // nobody works here yet: it only sways, and one sheet comes down
+      const { s, dir } = hit,
+        b = s.b.at(-1);
+      s.v += (dir || 1) * 0.9;
+      this.throw(V.set(b.px, b.py + 0.1, b.pz), S.set((dir || 1) * 1.3, 0.7, 0.9), PAPER, b.w * 0.9);
+      rustle(clamp(s.x / 5, -1, 1), 0.5);
+    } else if (hit) this.tip(hit.s, hit.dir);
     else for (const s of this.towers) s.v += this.R.sym(0.5); // it goes through everything
   }
   // the keyboard: the next tower
   key() {
-    if (this.T >= 2.2) this.tip(this.next());
+    if (this.T < 2.2) return;
+    if (this.sat === Infinity) this.sit();
+    else this.tip(this.next());
   }
   next() {
-    const up = this.towers.filter((s) => s.fall < 0 && s.z < 2 && Math.abs(this.across(s)) < this.tan * this.cam.aspect * (7.2 - s.z) - 0.6); // in view
-    return up[this.fell % 2] || this.towers[0];
+    const up = this.towers.filter((s) => s.fall < 0 && s.z < 2 && Math.abs(this.across(s)) < this.tan * this.cam.aspect * (this.cam.position.z - s.z) - 0.4); // in view
+    return up[this.fell % 2] || up[0] || this.towers[0];
   }
 
   // true = the dream has the screen
@@ -768,17 +974,23 @@ export class Dream {
       return false;
     }
     this.resize();
+    const w = T - this.sat, // seconds at work
+      heat = smooth(0, 6, w) * (1 - smooth(0.6, 3.2, e));
+    this.heat = heat;
     const u = this.u,
       show = smooth(0.7, 2.6, T) * smooth(END - 0.7, END - 2.6, e);
     u.uT.value = T;
+    u.uHeat.value = 0.72 * heat;
+    u.uWob.value = this.still * lerp(0.6, 1.35, heat);
     u.uShow.value = show;
     // the hole breathes; it opens at the beginning, and the clouds close over it in the end
-    const open = lerp(0.12, 0.9, smooth(0.7, 3.2, T)) * lerp(1, 0.05, smooth(1.8, END - 0.6, e)) * (1 + 0.018 * u.uWob.value * Math.sin(T * 1.1));
+    const open = lerp(0.12, 0.92 - 0.07 * heat, smooth(0.7, 3.2, T)) * lerp(1, 0.05, smooth(1.8, END - 0.6, e)) * (1 + 0.018 * u.uWob.value * Math.sin(T * 1.1));
     u.uHole.value.copy(u.uU.value).multiplyScalar(open);
-    u.uGlow.value = (1 - 0.75 * smooth(1.5, 4.5, e)) * (1 + 0.05 * Math.sin(T * 7) * Math.sin(T * 2.3));
+    u.uGlow.value = (1 - 0.75 * smooth(1.5, 4.5, e)) * (1 - 0.5 * this.gloom()) * (1 + (0.02 + 0.12 * heat) * Math.sin(T * 7) * Math.sin(T * 2.3));
 
     // nobody does anything? Then it does itself
-    if (this.words === 0 ? T > 6 : this.words < this.pages.length && T > this.last + 4.2) this.tip(this.next());
+    if (this.sat === Infinity && T > ALONE) this.sit();
+    if (this.words === 0 ? w > 2 : this.words < this.pages.length && T > this.last + 4) this.tip(this.next());
     if (e > 0) {
       const n = Math.floor(e / 0.22);
       if (n < this.towers.length) this.tip(this.towers[(n * 7) % this.towers.length]);
@@ -798,12 +1010,24 @@ export class Dream {
     r.render(this.lens, this.flat);
     return true;
   }
+  // the light sinks while something heavy hangs in front of it
+  gloom() {
+    const p = this.pages.find((q) => q.o.heavy),
+      t = this.T - (p.at ?? Infinity);
+    return smooth(0.6, 1.8, t) * smooth(p.o.read, p.o.read - 0.8, t);
+  }
   look(T, e) {
-    const c = this.cam,
+    const at = smooth(0.1, 1.8, T - this.sat) * (1 - smooth(0.2, 2.6, e)), // on the chair, close to the desk
+      jolt = 0.05 * Math.exp(-7 * Math.max(0, T - (this.hit ?? -9))) * Math.sin(T * 60) * this.still,
+      c = this.cam,
       w = this.u.uWob.value,
       off = Math.max(0, e);
-    c.position.set(0.35 * Math.sin(T * 0.31) * w, 1.75 + 0.16 * Math.sin(T * 0.43) * w + 0.12 * off, 8.6 - 1.5 * smooth(0.5, 9, T) + 0.1 * off);
-    c.lookAt(0.1 * Math.sin(T * 0.23), 0.95 + 0.16 * off, 0);
+    c.position.set(
+      0.35 * Math.sin(T * 0.31) * w * (1 - 0.6 * at),
+      lerp(1.75, 1.45, at) + 0.16 * Math.sin(T * 0.43) * w * (1 - 0.6 * at) + 0.12 * off + jolt,
+      lerp(8.6 - 1.5 * smooth(0.5, 9, T), lerp(5.3, 4.5, smooth(0.6, 1.5, c.aspect)), at) + 0.1 * off,
+    );
+    c.lookAt(0.1 * Math.sin(T * 0.23), lerp(0.95, 0.72, at) + 0.16 * off + jolt, 0);
     c.rotateZ((0.05 * Math.sin(T * 0.37 + 0.6) + 0.02 * off) * w);
     c.updateMatrixWorld();
   }
@@ -814,8 +1038,9 @@ export class Dream {
   moveTowers(T, dt, e) {
     const w = this.u.uWob.value,
       m = this.boxes[0];
+    const taller = 1 + 0.32 * this.heat;
     for (const s of this.towers) {
-      const X = this.across(s);
+      const X = this.across(s) * (s.y === 0 ? 1 : 1 - 0.07 * this.heat);
       // it sways like something on a boat
       s.v += (-s.lean * 5 - s.v * 1.1) * dt;
       s.lean += s.v * dt;
@@ -836,7 +1061,7 @@ export class Dream {
         const h = b.y / s.h,
           hh = Math.pow(h, 1.5) * Math.min(s.h, 4.5) * 0.42,
           x = X + b.x + lean * hh,
-          y = s.y + b.y - Math.abs(lean) * hh * 0.3 * Math.min(1, Math.abs(lean)),
+          y = s.y + b.y * (s.y === 0 ? 1 : taller) - Math.abs(lean) * hh * 0.3 * Math.min(1, Math.abs(lean)),
           z = s.z + b.z + 0.12 * lean * hh;
         if (s.fall >= 0 && b.up === 1 && h > 0.16 && s.fall > 0.86 + (1 - h) * 0.55 && s.fall < 2) {
           b.up = 0;
@@ -856,7 +1081,7 @@ export class Dream {
         if (k <= 0) m.setMatrixAt(b.i, NONE);
         else {
           E.set(0, b.a, -lean * 0.42 * Math.pow(h, 0.5));
-          m.setMatrixAt(b.i, M4.compose(V.set(x, y - 0.25 * (1 - k), z), Q.setFromEuler(E), S.set(b.w * k, b.t, b.d * k)));
+          m.setMatrixAt(b.i, M4.compose(V.set(x, y - 0.25 * (1 - k), z), Q.setFromEuler(E), S.set(b.w * k, b.t * (s.y === 0 ? 1 : taller), b.d * k)));
         }
       }
       if (s.fall > 4.6 && e < 0) {
@@ -895,8 +1120,8 @@ export class Dream {
       l.r.x += l.w.x * dt * spin;
       l.r.y += l.w.y * dt * spin;
       l.r.z += l.w.z * dt * spin;
-      if (p.y < -3.4 || p.z > 6.6) l.on = false;
-      const k = l.s * Math.min(1, 0.6 + l.age * 2) * smooth(-3.4, -2.5, p.y);
+      if (p.y < -3.4 || p.z > this.cam.position.z - 0.7) l.on = false;
+      const k = l.s * Math.min(1, 0.6 + l.age * 2) * smooth(-3.4, -2.5, p.y) * smooth(0.7, 1.5, this.cam.position.z - p.z);
       m.setMatrixAt(i, l.on ? M4.compose(p, Q.setFromEuler(l.r), S.setScalar(k)) : NONE);
     });
     m.instanceMatrix.needsUpdate = true;
@@ -910,7 +1135,7 @@ export class Dream {
     // the phone rings, and nobody can get hold of it
     const tel = this.tel,
       u = tel.userData;
-    if (T > u.next && e < 0.5) {
+    if (T > (u.next ?? Infinity) && e < 0.5) {
       u.next = T + 3.1;
       ringing();
       u.ring = T;
@@ -922,9 +1147,29 @@ export class Dream {
     tel.rotation.z = 0.05 * r * Math.sin(T * 47) * w;
     this.ear.position.y = r * (0.05 + 0.03 * Math.sin(T * 41));
     this.ear.rotation.z = 0.16 * r * Math.sin(T * 38) * w;
-    // the clock: backwards, by fits and starts, faster and faster
-    const s = 1 + 0.035 * Math.sin(T * 1.3) * w,
-      n = T * (0.8 + 0.05 * T);
+    for (const [o, side] of [
+      [this.mug, 0.35],
+      [this.plate, 0.12],
+    ]) {
+      o.userData.rock *= Math.exp(-dt * 3);
+      o.rotation.z = side * o.userData.rock * Math.sin(T * 13);
+    }
+    // the chair turns to the player and waits; then it rolls under them
+    const on = smooth(0, 0.8, T - this.sat),
+      wait = smooth(2.6, 4.5, T) * (1 - on);
+    this.chair.position.set(
+      lerp(-0.55 - 0.35 * smooth(0.6, 1.5, this.cam.aspect), 0, on),
+      -0.62 + 0.035 * Math.sin(T * 1.2) * w - 1.5 * smooth(0.5, 1.5, T - this.sat),
+      lerp(1.75, 3.4, on),
+    );
+    this.chair.rotation.y = 0.45 + 0.32 * Math.sin(T * 0.75) * w * (1 - on) + 2.7 * on;
+    this.chair.visible = T - this.sat < 1.6;
+    this.ask.position.copy(this.chair.position).add(V.set(0, 0.35, -0.55));
+    this.ask.material.uniforms.uAsk.value = wait * (0.75 + 0.3 * Math.sin(T * 2.4));
+    // the clock: it takes its time. Then backwards, by fits and starts, faster and faster
+    const s = 1 + 0.035 * Math.sin(T * 1.3) * w;
+    this.time = (this.time ?? 3) + dt * (this.sat === Infinity ? -0.5 : 0.6 + 2.2 * this.heat);
+    const n = this.time;
     this.clock.position.set(1.7 * this.wide - 0.15, lerp(4.7, 3.55, smooth(0.6, 1.5, this.cam.aspect)) - 0.4 * sink, -5.5);
     this.clock.scale.set(1.35 * s, 1.35 / s, 1);
     this.clock.rotation.z = 0.08 * Math.sin(T * 0.5) * w;
@@ -964,7 +1209,7 @@ export class Dream {
       G.up += (up - G.up) * Math.min(1, dt * (up ? 2.6 : 11));
       G.size = 1.45;
       const seen = since < 0 && since > -1;
-      q.look = seen && G.side ? G.side : null;
+      q.look = seen && G.side ? G.side : this.sat === Infinity && T > 4.6 && T % 3.4 < 1.9 ? -1 : null; // to the tower, or to the empty chair
       q.stare = !q.look;
       q.wide = seen;
       const [x, y] = SEATS[G.seat];
@@ -985,42 +1230,67 @@ export class Dream {
   movePages(T) {
     const a = this.cam.aspect,
       d = Math.max(1.35 / (2 * this.tan * 0.8), 1 / (2 * this.tan * a * 0.84)); // so far away it fits
-    this.pages.forEach(({ m, ...p }, i) => {
-      const t = T - (p.at ?? Infinity),
-        q = this.pages[i];
-      m.visible = t >= 0 && t < READ;
+    this.pages.forEach((q, i) => {
+      const { m, o } = q,
+        t = T - (q.at ?? Infinity);
+      m.visible = t >= 0 && t < o.read;
       if (!m.visible) return;
       if (q.t < 0) {
         q.t = 0;
-        const s = p.tower;
+        const s = q.tower;
         q.from.set(this.across(s) + s.dir * 0.8, s.y + s.h * 0.6, s.z);
         this.cam.worldToLocal(q.from);
-        rustle(0, 1.3);
+        rustle(0, o.hasty ? 1.6 : 1.2);
       }
-      if (t > 0.95 && !q.said) {
+      const U = m.material.uniforms,
+        w = this.u.uWob.value,
+        whirl = CALM ? 0.4 : 1;
+      if (o.glimpse) {
+        // across the picture in one breath, never quite still
+        const u = t / o.read,
+          k = d * 1.55;
+        m.position.set(lerp(-1, 1, u + 0.09 * Math.sin(u * 2 * Math.PI)) * (k * this.tan * a + 0.7), 0.12 * k * Math.sin(Math.PI * u), -k);
+        m.rotation.set(0.5 * Math.cos(Math.PI * u) * whirl, 1.15 * Math.cos(Math.PI * u) * whirl, 0.5 - 0.8 * u);
+        U.uK.value = 0.35;
+        U.uFl.value = 0.06;
+        U.uA.value = 1;
+        return;
+      }
+      if (t > o.come * 0.85 && !q.said) {
         q.said = true;
-        stamp();
+        stamp(o.heavy ? 1.3 : 0.9);
+        if (o.hasty) this.hit = T;
       }
-      const side = i % 2 ? -1 : 1,
-        come = 1 - Math.pow(1 - clamp(t / 1.15), 3),
-        go = Math.pow(clamp((t - 2.75) / (READ - 2.75)), 2.2),
-        rest = t - 1.1,
-        w = this.u.uWob.value;
+      if (q.maps[1] && t > o.come + 1 && !q.twice) {
+        q.twice = true;
+        U.uMap.value = q.maps[1];
+        this.hit = T;
+        stamp(1.2);
+      }
+      const side = i % 2 ? 1 : -1,
+        leave = o.read - 0.95,
+        come = 1 - Math.pow(1 - clamp(t / o.come), o.heavy ? 2.2 : 3),
+        go = Math.pow(clamp((t - leave) / 0.95), 2.2),
+        rest = t - o.come,
+        shake = o.hasty ? 0.011 * w * smooth(0, 0.3, rest) : 0,
+        kick = 0.12 * Math.exp(-9 * Math.max(0, T - (this.hit ?? -9))) * (o.hasty ? 1 : 0);
       m.position.set(
-        lerp(q.from.x, 0, come) + side * (0.02 * rest + go * d * this.tan * a * 2.6) + 0.35 * side * Math.sin(Math.PI * come) * (1 - come),
-        lerp(q.from.y, 0, come) + 0.03 * Math.sin(t * 2.1) * w + go * 0.5,
-        lerp(q.from.z, -d, come) + 0.03 * rest + go * d * 0.42,
+        lerp(q.from.x, 0, come) + (o.heavy ? 0 : side * (0.02 * rest + go * d * this.tan * a * 2.6)) + shake * Math.sin(T * 57),
+        // the heavy one comes from above, sinks a little all the time, and at last falls out of the picture
+        lerp(q.from.y, 0, come) +
+          (o.heavy ? 0.9 * Math.sin(Math.PI * come) * (1 - come) + 0.05 - 0.035 * rest - go * d * this.tan * 2.8 : go * 0.5) +
+          shake * Math.sin(T * 71),
+        lerp(q.from.z, -d, come) - kick + (o.heavy ? 0 : 0.03 * rest + go * d * 0.42),
       );
-      const whirl = CALM ? 0.4 : 1;
+      const spin = whirl * (o.heavy ? 0.3 : 1);
       m.rotation.set(
-        (1 - come) * 4.2 * whirl + 0.07 * Math.sin(t * 1.9) * w - go * 0.5,
-        side * ((1 - come) * 3.1 * whirl - go * 1.1) + 0.1 * Math.sin(t * 1.4 + 1) * w,
-        side * ((1 - come) * 1.6 * whirl + 0.05 + 0.03 * rest - go * 0.7),
+        (1 - come) * 4.2 * spin + 0.07 * Math.sin(t * 1.9) * w - go * (o.heavy ? 1 : 0.5),
+        side * ((1 - come) * 3.1 * spin - go * (o.heavy ? 0.1 : 1.1)) + 0.07 * Math.sin(t * 1.4 + 1) * w,
+        side * ((1 - come) * 1.6 * spin + 0.05 + 0.03 * rest - go * (o.heavy ? 0.2 : 0.7)) + shake * Math.sin(T * 49),
       );
-      const U = m.material.uniforms;
       U.uK.value = 0.12 + 0.5 * (1 - come) + 0.7 * go;
-      U.uFl.value = 0.025 + 0.07 * (1 - come) + 0.08 * go;
-      U.uA.value = smooth(0, 0.15, t) * smooth(READ, READ - 0.3, t);
+      U.uFl.value = (o.heavy ? 0.012 : 0.025) + 0.07 * (1 - come) + 0.08 * go;
+      U.uA.value = smooth(0, 0.15, t) * smooth(o.read, o.read - 0.2, t);
     });
   }
   // back to the dark, where nobody is there to look
