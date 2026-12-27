@@ -32,6 +32,8 @@ const CLOSER = [
   [-2300, 822],
 ];
 
+const LAST = 3; // the last evening that is written; whoever has slept after it gets it once more
+
 // name of a scene in the script -> the method that plays it
 const SCENES = {
   evening: 'evening',
@@ -54,7 +56,16 @@ const SCENES = {
   step_forward: 'stepForward',
   come_close: 'comeClose',
   knock: 'knocks',
+  tell_all: 'tellAll',
+  look_around: 'lookAround',
+  very_quiet: 'veryQuiet',
+  get_up: 'getUp',
+  wait: 'waits',
+  lie_down: 'lieDown',
+  nod_off: 'nodOff',
 };
+// something that happens a little later, while the story goes on
+const after = (time, f) => (dt) => (time -= dt) <= 0 && (f(), true);
 const NEXT = { type: 'continueDialogue' };
 
 export class Story {
@@ -154,7 +165,7 @@ export class Story {
   say(who, text, { hold, shout, whisper }) {
     const l = { nightcap: this.front, news: this.extra[0], colleague: this.extra[1] }[who],
       time = hold == null ? Math.max(1.3, 1.05 + 0.052 * text.length) : +hold;
-    if (shout != null && l === this.extra[0]) l.q.hop();
+    if (shout != null && l === this.extra[0] && !(l.act?.sc > 2)) l.q.hop(); // not right in front of the screen
     this.talk.say(l, text, { time: hold == null ? Infinity : time || 9, shout: shout != null, whisper: whisper != null });
     if (time) baa([l.act ? l.act.x : l.s.x, 800], l.s.seed, shout != null ? 86 : 150);
     return time + 0.1;
@@ -169,7 +180,7 @@ export class Story {
     this.hold = false;
     this.due = this.gloom = 0;
     this.gloomy = false;
-    if (round < 3) (round === 1 ? import('./dream.js') : import('./dreammist.js')).catch(() => {}); // it will be needed soon
+    [null, () => import('./dream.js'), () => import('./dreammist.js'), () => import('./dreamball.js')][round]().catch(() => {}); // it will be needed soon
     this.gate = false; // may the player swing the gate? Only on the second evening, once News has flung it open
     if (round === 3) this.mould();
     L.sleep.need = need;
@@ -206,7 +217,7 @@ export class Story {
     this.L.startDream(which);
   }
   *sleep() {
-    keep.round = this.round + 1; // whoever sleeps on goes on with the next evening
+    keep.round = Math.min(LAST, this.round + 1); // whoever sleeps on goes on with the next evening
     save();
     yield () => !this.L.sleep.asleep;
   }
@@ -493,7 +504,7 @@ export class Story {
   *lookAtCap() {
     for (const l of this.five) {
       l.q.look = clamp((HAT.x - l.act.x) / 190, -1, 1); // the outer ones turn their heads more
-      l.q.sad = false;
+      l.q.sad = l.q.stare = false;
       l.q.down = true;
       yield 0.12;
     }
@@ -510,6 +521,7 @@ export class Story {
   *lookAtPlayer() {
     for (const i of [2, 0, 4, 1, 3]) {
       this.five[i].q.look = 0;
+      this.five[i].q.down = false;
       this.five[i].q.stare = true;
       yield 0.4;
     }
@@ -643,6 +655,93 @@ export class Story {
       yield 0.24;
     }
     yield 1.3;
+  }
+  // ---- after "hello?": News talks to the player
+  // it calls to the others over its shoulder, and they all stare at the player
+  *tellAll() {
+    const news = this.five[4];
+    news.q.stare = false;
+    news.q.look = -1;
+    yield 0.35;
+    this.moves.add(after(0.5, () => this.stare(4)));
+    this.moves.add(after(2.4, () => this.stare(5)));
+  }
+  // the first n of them look the player in the eye
+  stare(n) {
+    for (const { q } of this.five.slice(0, n)) {
+      q.look = 0;
+      q.sad = q.down = false;
+      q.stare = true;
+    }
+  }
+  // back to the others, left, right, and to the player: nobody else may hear it
+  *lookAround() {
+    const { q } = this.five[4];
+    q.stare = false;
+    for (const [look, time] of [[-1, 0.8], [0, 0.35], [-1, 0.6], [1, 0.9], [0, 0.4]]) {
+      q.look = look;
+      yield time;
+    }
+    q.stare = true;
+  }
+  // the four lie down, News shuts its eyes where it stands. It lasts too long; then it peeps
+  *veryQuiet() {
+    const { q } = this.five[4];
+    q.stare = false;
+    q.sad = true;
+    yield* this.lieDown(0.25);
+    q.nod = true;
+    yield 3.6;
+    q.nod = q.sad = false;
+    q.stare = true;
+    yield 0.7;
+  }
+  *getUp() {
+    for (const i of [2, 0, 3, 1]) {
+      this.five[i].q.rest = false;
+      yield 0.25;
+    }
+    yield 0.5;
+    this.stare(5);
+  }
+  // nobody moves
+  *waits() {
+    this.stare(5);
+    yield 2.6;
+  }
+  *lieDown(pause = 0.7) {
+    for (const i of [0, 3, 1, 2]) {
+      const { q } = this.five[i];
+      q.look = null;
+      q.stare = q.sad = q.down = false;
+      q.rest = true;
+      yield pause;
+    }
+    yield 1;
+  }
+  // News gets down from the glass, goes back and lies down by the nightcap; and the eyes of the player fall shut
+  *nodOff() {
+    const l = this.five[4],
+      { q } = l,
+      from = q.p.stand;
+    let t = 0;
+    q.stare = false;
+    q.look = 0;
+    this.moves.add((dt) => {
+      t += dt;
+      q.p.paw = [0, 1].map((i) => Math.max(q.p.paw[i], smooth(0, 0.3, t)));
+      q.p.stand = from * (1 - smooth(0.2, 1, t));
+      return t > 1;
+    });
+    yield 0.8;
+    yield this.near(l, this.way.s0, 2.6);
+    q.down = true;
+    yield 0.9;
+    q.down = false;
+    q.look = null;
+    q.rest = true;
+    yield 1.2;
+    this.L.sleep.fall();
   }
   // the arm: along the ground from outside the picture, once and a half round the sheep. The sheep moves, the arm goes with it
   bend() {

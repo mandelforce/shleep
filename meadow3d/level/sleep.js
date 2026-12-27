@@ -66,13 +66,16 @@ export class Sleep {
     this.since = 0;
     this.goal = Math.min(1, this.n / this.need);
     this.dawn = -1;
-    if (this.n >= this.need) {
-      this.deep = 0;
-      keep.nights++;
-      save();
-      nod();
-      this.onSleep && this.onSleep();
-    }
+    if (this.n >= this.need) this.fall();
+  }
+  // the eyes fall shut: after the last sheep, or because somebody said good night (level/story.js)
+  fall() {
+    this.deep = 0;
+    this.dawn = this.jolt = -1;
+    keep.nights++;
+    save();
+    nod();
+    this.onSleep && this.onSleep();
   }
   wake() {
     if (!this.dark) return; // the eyes are just falling shut

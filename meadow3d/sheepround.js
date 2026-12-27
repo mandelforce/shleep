@@ -67,6 +67,10 @@ export class RoundSheep extends Sheep3D {
       shut = p.shut > 0.85 ? 1 : p.shut > 0.3 ? 0.62 : 0;
     this.pose({ ...p, yaw: turn, tip: 0, roll: 0, headYaw: gaze, headTip: -0.3 * bow, ears: 0, look: [gaze * 0.25, -0.45 * bow], shut });
     this.headG.position.z += 30 * (1 - k);
+    // lying down: the fleece sinks to the ground, and the legs fold under it
+    const low = 30 * (p.lie || 0);
+    this.body.position.y -= low;
+    for (const l of this.legs) l.hip.position.y += low;
     this.headG.position.y -= 14 * bow;
     for (const n of this.neckU) n.w = 40 * k;
     this.woolMat.uniforms.uHead.value.set(Math.sin(gaze) * 229, this.headG.position.y, Math.cos(gaze) * 229);
