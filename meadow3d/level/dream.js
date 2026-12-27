@@ -1,12 +1,15 @@
 // The first dream: work. A desk on far too long legs in the middle of nowhere, round it crooked towers of paper. Touched, they tip over
 // and the sheets fly; one comes close and says DECLINED, the next one URGENT. What fell grows back. The clock knows only nine and five
 // and runs the wrong way, the phone rings and hops away from whoever wants to answer. In the end everything falls, and then weighs nothing.
+// Behind the desk sits the sheep with the nightcap. It ducks when a tower falls, and in the end it jumps once more, slowly and sound asleep.
 // Whoever does nothing sees it all the same: the towers tip by themselves. The player looks at it through a hole in the clouds (Rim).
 // It begins once the eyes are shut (sleep.js), lasts about twenty seconds, and leaves the player asleep. Called by the story: `# fx: dream`.
 import * as THREE from 'three';
+import { LivingSheep } from '../sheeplife.js';
+import { putOn } from './gifts.js';
 import { CALM } from './bounds.js';
 import { clamp, lerp, smooth, rng } from './util.js';
-import { dreamHum, tumble, rustle, stamp, ringing, tock } from './sound.js';
+import { dreamHum, tumble, rustle, stamp, ringing, tock, baa, lullaby, leap } from './sound.js';
 import { quiet } from './audio.js';
 
 const FLOOR = -2.4; // where the towers stand, in the mist
@@ -37,6 +40,11 @@ const PAPER = [0.98, 0.94, 0.85],
     [0.87, 0.65, 0.34],
     [0.4, 0.58, 0.53],
   ];
+// where the sheep comes up behind the desk, one after the other: beside the lamp, and over the high pile
+const SEATS = [
+  [0.08, 1.3],
+  [-0.74, 2.08],
+];
 const rgb = (h) => new THREE.Vector3(...[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255));
 
 // ---- shaders. Colours are what the screen gets, as everywhere in the level
@@ -330,6 +338,7 @@ export class Dream {
     this.pile();
     this.air();
     this.print();
+    this.visitor();
     L.renderer.compile(this.scene, this.cam);
     L.renderer.compile(this.lens, this.flat);
   }
@@ -618,6 +627,28 @@ export class Dream {
     }
   }
 
+  // the sheep that has just said good night
+  visitor() {
+    const q = new LivingSheep({ size: 132, px: 5, seed: 12, face: 0, look: 0, leap: 0.3, calm: true, nap: false });
+    putOn(q, 'hat:night');
+    q.grow();
+    const g = new THREE.PlaneGeometry(q.w, q.h),
+      m = new THREE.Mesh(
+        g,
+        this.mat(
+          'varying vec2 vUv; varying float vY; void main(){ vUv = uv; vY = (modelMatrix * vec4(position, 1.)).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+          // nothing of it shows below the desk
+          'uniform sampler2D uMap; uniform float uCut; varying vec2 vUv; varying float vY; void main(){ if (vY < uCut) discard; vec4 c = texture2D(uMap, vUv); gl_FragColor = vec4(c.rgb * vec3(.93, .84, 1.), c.a); }',
+          { uMap: { value: q.rt.texture }, uCut: { value: 0 } },
+          { transparent: true, premultipliedAlpha: true, depthWrite: false },
+        ),
+      );
+    m.frustumCulled = false;
+    this.scene.add(m);
+    this.bin.push(g, q);
+    this.guest = { q, m, up: 0, seat: 1, duck: -9 };
+  }
+
   // ---- what happens
   tip(s, dir) {
     if (s.fall >= 0) return;
@@ -627,6 +658,8 @@ export class Dream {
     this.fell++;
     this.last = this.T;
     tumble(s.x / 6, s.h / 6);
+    this.guest.side = Math.sign(s.x);
+    this.scare(0.75);
     if (this.words < this.pages.length && this.end === Infinity) {
       const p = this.pages[this.words++];
       // not before the one in front of it has gone
@@ -634,6 +667,11 @@ export class Dream {
       p.tower = s;
       if (this.words === this.pages.length) this.end = p.at + READ + 0.2;
     }
+  }
+  // the sheep stares at what is coming down, and after `wait` seconds it is gone
+  scare(wait) {
+    const G = this.guest;
+    if (this.T > G.duck + 1.7) G.duck = this.T + wait;
   }
   throw(p, v, c, s = 1) {
     const i = this.free,
@@ -667,6 +705,16 @@ export class Dream {
         dy = q.y - y,
         r = Math.hypot(dx, dy) + 1;
       if (r < 150) l.v.add(V.set(dx / r, -dy / r + 0.3, -0.4).multiplyScalar(2.4 * (1 - r / 150)));
+    }
+    const G = this.guest,
+      it = on(V.copy(G.m.position));
+    if (G.m.visible && Math.hypot(it.x - x, it.y - y) < 0.6 * it.k * G.size) {
+      baa(null, 12, 132);
+      if (this.T < this.end) {
+        G.side = 0;
+        this.scare(0.35);
+      }
+      return;
     }
     const tel = on(this.tel.getWorldPosition(V));
     if (Math.hypot(tel.x - x, tel.y - 0.17 * tel.k - y) < Math.max(28, 0.32 * tel.k)) {
@@ -740,6 +788,7 @@ export class Dream {
     this.moveLeaves(T, dt, e);
     this.moveThings(T, dt, e);
     this.movePages(T);
+    this.moveGuest(T, dt, e);
 
     const r = this.L.renderer;
     r.setRenderTarget(this.rt);
@@ -829,6 +878,17 @@ export class Dream {
       v.x += (0.9 * Math.sin(p.y * 1.3 + T * 0.9 + i) - light * p.z * 0.25) * dt;
       v.y += (lerp(-1.15, 0.5, light) + 0.8 * Math.sin(T * 1.6 + i * 1.7)) * dt;
       v.z += (0.7 * Math.cos(p.x * 1.1 - T * 0.7 + i) + light * p.x * 0.25) * dt;
+      if (this.guest.flown) {
+        // the sheep that jumps makes its way through the paper
+        const g = this.guest.m.position,
+          dx = p.x - g.x,
+          dy = p.y - g.y,
+          r = Math.hypot(dx, dy) + 0.01;
+        if (r < 1.7 && p.z > g.z - 0.6) {
+          v.x += (dx / r) * (1.7 - r) * 9 * dt;
+          v.y += (dy / r) * (1.7 - r) * 9 * dt;
+        }
+      }
       v.multiplyScalar(drag);
       p.addScaledVector(v, dt);
       const spin = lerp(1, 0.25, light);
@@ -875,6 +935,51 @@ export class Dream {
       this.beat = Math.floor(n);
       if (T > 1.5 && e < 2) tock(this.beat);
     }
+  }
+  moveGuest(T, dt, e) {
+    const G = this.guest,
+      { q, m } = G,
+      fly = clamp((e - 1) / 3.4);
+    m.visible = true;
+    if (fly > 0) {
+      // the last sheep of the night
+      if (!G.flown) {
+        G.flown = true;
+        lullaby(0, 17, 1);
+        leap();
+      }
+      const w = this.tan * this.cam.aspect * 6.2 + 0.9;
+      G.size = 1.9;
+      m.renderOrder = 6; // in front of the lamplight
+      m.material.uniforms.uCut.value = -99;
+      q.look = 1;
+      q.stare = q.wide = false;
+      m.position.set(lerp(-w, w, fly), 0.35 + 1.5 * Math.sin(Math.PI * fly), 1.7);
+      m.rotation.set(0, 0, 0.26 * Math.cos(Math.PI * fly));
+      m.visible = fly < 1;
+    } else {
+      const since = T - G.duck, // since it ducked
+        up = T > 3 && !(since > 0 && since < 1.7) && e < 0.3 ? 1 : 0;
+      if (up && G.up < 0.02) G.seat = (G.seat + 1) % SEATS.length;
+      G.up += (up - G.up) * Math.min(1, dt * (up ? 2.6 : 11));
+      G.size = 1.45;
+      const seen = since < 0 && since > -1;
+      q.look = seen && G.side ? G.side : null;
+      q.stare = !q.look;
+      q.wide = seen;
+      const [x, y] = SEATS[G.seat];
+      m.position.set(x, lerp(-1.1, y, G.up) + 0.03 * Math.sin(T * 1.3), -1.05);
+      m.rotation.set(0, 0, 0.05 * Math.sin(T * 0.8));
+      m.visible = G.up > 0.02;
+    }
+    if (!m.visible) return;
+    m.scale.setScalar(G.size / 132);
+    q.update(T, dt);
+    if (fly > 0) {
+      q.p.air = Math.sin(Math.PI * fly) ** 0.6;
+      q.p.shut = 1;
+    }
+    q.draw(this.L.renderer, fly > 0 ? [-0.3, 1] : [1.12 - 0.4 - m.position.x, 0.6]);
   }
   // from its tower up to the eyes, a moment to read it, and past the ear
   movePages(T) {
