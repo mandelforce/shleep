@@ -3,5 +3,6 @@
   { "key": "player_listening", "description": "The player has agreed to listen to the sheep" },
   { "key": "strike", "description": "The sheep refuse to jump until the player listens" },
   { "key": "lighthouse_built", "description": "The engineer's lighthouse stands (stage 2)" },
-  { "key": "seen_hq", "description": "The player followed the pipe and saw who runs shleep" }
+  { "key": "seen_hq", "description": "The player followed the pipe and saw who runs shleep" },
+  { "key": "wrote_the_app", "description": "The player found the drafts of the App's sentences on their own desk at HQ" }
 ]

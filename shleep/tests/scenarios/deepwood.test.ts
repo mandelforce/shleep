@@ -42,6 +42,9 @@ describe('the walk into the deep wood', () => {
     const fx = effects(h);
     expect(fx.slice(0, 11)).toEqual(['wood', 'light', 'light', 'light', 'light', 'light', 'light', 'trunks', 'lake', 'hold_music', 'house']);
     expect(fx.filter((f) => f === 'count')).toHaveLength(7);
+    // the App's sentences lie on the player's own desk, before the eye closes
+    expect(fx.slice(-7)).toEqual(['window', 'draft', 'draft', 'draft', 'draft', 'window_back', 'eye_closes']);
+    expect(h.engine.state.progression.flags.wrote_the_app).toBe(true);
   });
 
   const K = 'Kraken in', S = 'like to sleep', M = 'a human';

@@ -12,7 +12,8 @@
 //   # hold: 2     seconds the words stay before the story goes on
 //   # gap: 0.7    the words fade, and it stays quiet for this long
 // Scenes: wood, light (the player taps, walks on, one light goes out), trunks, lake, hold_music, house, counter,
-//   capsule, night, letter_kraken, letter_sleep, letter_human, put_away, pipe, hq, count, eye_closes
+//   capsule, night, letter_kraken, letter_sleep, letter_human, put_away, pipe, hq, count,
+//   window (the player's own desk), draft (the next sheet on it; waits for a tap), window_back, eye_closes
 
 === forest ===
 Go deeper # fx: wood # hold: 0
@@ -102,7 +103,14 @@ Datenkrake: Four. # fx: count # hold: 1.25
 Datenkrake: Five. # fx: count # hold: 1.25
 Datenkrake: Six. # fx: count # hold: 1.25
 Datenkrake: Seven. # fx: count # hold: 1.25
-App: Good night, valued sleeper. # fx: eye_closes # hold: 4
+One window is still lit. # hold: 2
+There is a name on the desk. # fx: window # hold: 2.6 # gap: 0.4
+App: Thank you for holding. # fx: draft # hold: 1.6
+App: Your nightmare is important to us. # fx: draft # hold: 1.6
+App: Everything is okay and working as intended. # fx: draft # hold: 1.6
+You know this handwriting. # fx: draft # hold: 4.4 # gap: 0.6
+~ set_flag("wrote_the_app", true)
+App: Good night, valued sleeper. # fx: window_back # fx: eye_closes # hold: 4
 Helpy: Your walk was rated five stars. By me. Come back when you cannot sleep!
 + [Back to the bluebells]
     -> END

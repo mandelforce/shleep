@@ -1,6 +1,7 @@
-// What stays until the next evening, in this browser only: the player's name, the hats in the bag, who wears which.
+// What stays until the next evening, in this browser only: the player's name, the hats in the bag, who wears which,
+// and how many claims were denied and accepted in the first dream.
 const NAME = 'shleep',
-  fresh = { v: 1, bag: [], worn: {}, stock: null, made: 0, nights: 0, name: '', round: 1 };
+  fresh = { v: 1, bag: [], worn: {}, stock: null, made: 0, nights: 0, name: '', round: 1, denied: 0, accepted: 0 };
 let got = null;
 try {
   got = JSON.parse(localStorage.getItem(NAME));

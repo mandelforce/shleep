@@ -56,6 +56,13 @@ export function counting(M) {
     else return;
     e.preventDefault();
   });
+  // in the dream: the heavy stamp, as long as the key is down
+  for (const n of ['keydown', 'keyup'])
+    addEventListener(n, (e) => {
+      if (e.key !== 'ArrowLeft' || !M.dream) return;
+      if (!e.repeat) M.dream.hold(n === 'keydown');
+      e.preventDefault();
+    });
   return (dt) => {
     talk.update(dt);
     document.body.style.setProperty('--awake', (1 - 0.8 * M.sleep.s).toFixed(2));

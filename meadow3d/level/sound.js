@@ -605,7 +605,7 @@ const from = (A, p, v = 1) => {
 // a chord that cannot decide, sinking all the time
 export const dreamHum = now((A, t) => {
   [-24, -17, -12.15, -9, -4.9].forEach((h, i) =>
-    note(A, deaf(A), pitch(h), t + 0.4 + i * 0.7, 30, 0.11 / (1 + i * 0.3), { soft: 3.5, bend: pitch(h - 0.8), type: i ? 'sine' : 'triangle' }),
+    note(A, deaf(A), pitch(h), t + 0.4 + i * 0.7, 60, 0.11 / (1 + i * 0.3), { soft: 3.5, bend: pitch(h - 0.8), type: i ? 'sine' : 'triangle' }),
   );
 });
 // a tower tips: it creaks, hangs, and the bundles come down
@@ -652,4 +652,22 @@ export const squelch = now((A, t) => {
   const g = from(A, -0.3, 0.8);
   for (let i = 0; i < 4; i++) note(A, g, 210 + 40 * i + 30 * R(), t + 0.09 * i, 0.07, 0.13, { bend: 520 + 60 * i });
   note(A, g, 880, t, 0.25, 0.04, { type: 'triangle' });
+});
+// money. n = how often already: each time a little higher
+export const coins = now((A, t, n) => {
+  const g = from(A, 0.3, 0.5);
+  [0, 4, 7, 12].forEach((h, i) => box(A, g, pitch(h + Math.min(n, 7)), t + 0.05 + i * 0.055, 0.12, 0.5));
+  for (let i = 0; i < 5; i++) note(A, g, 1900 + 500 * R(), t + 0.55 + i * 0.09 + 0.05 * R(), 0.07, 0.04);
+});
+// a machine that has played this too often: the last tone gives way
+export const fanfare = now((A, t) => {
+  const g = from(A, 0, 0.5);
+  for (const [h, b, d] of [[0, 0, 0.12], [0, 0.16, 0.12], [0, 0.32, 0.12], [7, 0.48, 0.4], [4, 0.95, 0.14], [7, 1.12, 1.1]])
+    for (const k of [0, 4]) note(A, g, pitch(h + k), t + b, d, 0.09, { type: 'triangle', soft: 0.02, bend: pitch(h + k - (d > 1 ? 5 : 0)) });
+});
+// ten tons, lifted by one finger
+export const drag = now((A, t, k) => {
+  const g = from(A, -0.1, 0.7);
+  puff(A, g, t, 0.3, 0.24, 170 + 90 * k, { bend: 230 + 120 * k, rise: 0.4, q: 1.4 });
+  note(A, g, 62 + 30 * k, t, 0.28, 0.16, { bend: 70 + 34 * k, soft: 0.05, type: 'triangle' });
 });

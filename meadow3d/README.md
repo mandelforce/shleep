@@ -24,7 +24,10 @@ It takes `M.sleep.need` sheep (10 for now; the player is never told and sees no 
 ## Dreams
 
 `# fx: dream` in the script, before `# fx: sleep`, lets the player dream once the eyes are shut (`dream.js`; then it is dark until a tap). It is a small 3D scene of its own, seen through a hole in the clouds (`rim()`, the vignette of the dream). The first one is about work, and it is the player's own: their name is on the desk and on the papers.
-It is calm until the player takes the chair (`sit()`; after `ALONE` seconds it comes by itself). From then on `heat` rises from 0 to 1, and with it the towers, the pace of the clock, the colour of the sky. `TOWERS` says where the paper stands, `PAGES` what the sheets say that come close, `SEATS` where the sheep with the nightcap looks out. Everything can be touched; it never wakes the player. Its sounds are at the end of `sound.js`, all behind one low-pass.
+It is calm until the player takes the chair (`sit()`; after `ALONE` seconds it comes by itself). Then there are claims to be decided (`CLAIMS`, `work()`): DENY is light and pays in coins, ACCEPT has to be held down for a while and pays nothing. If nobody does anything, the stamp starts to work by itself. With every DENY there is one more sucker mark on the mug (`struck()`); the last claim is the player's own, and is always declined. `heat` rises with the claims, and with it the towers, the pace of the clock, the colour of the sky. `TOWERS` says where the paper stands, `PAGES` what flies past, `MARKS` what the stamps leave. How many were denied and accepted is kept (`keep.denied`, `keep.accepted`) for later. Everything can be touched; it never wakes the player. On a keyboard: space = the chair and DENY, arrow left (held) = ACCEPT.
+The picture frame lies on its face; touched, it stands up for a moment. The photo is meant to become clearer from dream to dream (`photo()`).
+What the player writes is in Caveat (`HAND` in `desk.js`): the answers on the claims, and at HQ, behind the one lit window, the drafts of what the App says (`deep/study.js`, `# fx: window` and `# fx: draft` in `deepwood.ink`). The App's voice is the player's own work. The mug there has as many marks as claims were denied.
+Its sounds are at the end of `sound.js`, all behind one low-pass.
 
 ## Gifts
 
