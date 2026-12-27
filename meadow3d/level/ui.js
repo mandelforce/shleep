@@ -6,7 +6,7 @@ import { keep } from './keep.js';
 import { Talk } from './talk.js';
 
 const $ = (id) => document.getElementById(id);
-const COLOUR = { ember: 'orange', night: 'blue', plum: 'purple', moss: 'green', rose: 'pink', snow: 'white' },
+const COLOUR = { ember: 'orange', night: 'blue', plum: 'purple', moss: 'green', rose: 'pink', red: 'red', snow: 'white' },
   LOOK = { stars: 'with stars', stripes: 'with stripes', dots: 'with dots', moons: 'with moons', checks: 'with checks' };
 const words = (id) => {
   const [k, c, p] = id.split(':');

@@ -61,7 +61,21 @@ export class TitleSheep {
     for (const e of this.m.eyes) for (const q of e.g.children) q.material.depthWrite = false;
     this.hips = this.m.legs.map((l) => l.hip.position.x);
     this.#drag();
-    this.p = { yaw: 0, tip: 0, roll: 0, squash: 0, step: 0, stride: 0, air: 0, headYaw: 0, headTip: 0, look: [0, 0], shut: 0.6, ears: 0, t: 0 };
+    this.p = {
+      yaw: 0,
+      tip: 0,
+      roll: 0,
+      squash: 0,
+      step: 0,
+      stride: 0,
+      air: 0,
+      headYaw: 0,
+      headTip: 0,
+      look: [0, 0],
+      shut: 0.6,
+      ears: 0,
+      t: 0,
+    };
     this.v = new THREE.Vector3();
     page.addEventListener('input', () => {
       this.reads = 1.3;

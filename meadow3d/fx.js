@@ -317,6 +317,7 @@ export class Extras {
     }
     pos.needsUpdate = true;
     // shooting star: one every 8 to 18 seconds, across the upper sky
+    this.now = t;
     const sm = this.shoot;
     if (t > this.shootT) {
       if (!sm.visible) {
@@ -325,6 +326,14 @@ export class Extras {
         this.sx = v.x0 + v.w * (0.15 + R() * 0.6);
         this.sy = 60 + R() * 200;
         this.sa = -(0.35 + R() * 0.35) * (R() < 0.5 ? 1 : -1);
+        const a = Math.abs(this.sa);
+        this.trail = {
+          t,
+          x0: this.sx,
+          y0: this.sy,
+          x1: this.sx + (Math.sign(this.sa) || 1) * Math.cos(a) * 520,
+          y1: this.sy + Math.sin(a) * 520,
+        }; // to be caught (visits.js)
       }
       const p = (t - this.shootT) / this.shootDur;
       if (p >= 1) {

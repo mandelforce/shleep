@@ -22,6 +22,7 @@ import { Pond } from './pond.js';
 import { Mill, Lighthouse } from './rooms.js';
 import { Shop } from './shoproom.js';
 import { glowFrag, flyVert, flyFrag } from './shaders.js';
+import { Glitter } from './glitter.js';
 import { lerp, smooth, premult } from './util.js';
 import { curve, yAt, woodPath } from './wilds.js';
 
@@ -420,6 +421,7 @@ export class Scenery {
       firstShoot: this.firstShoot,
     });
     this.ex.set({ pond: false, life: true });
+    this.glitter = new Glitter(scene);
   }
   // the boat, the moths at the lantern, the glow of the lamps, the fireflies
   moveSmall(t) {

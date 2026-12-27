@@ -123,6 +123,7 @@ export const CLOTHS = {
   plum: ['#d3a6ee', '#8f5fbd', '#532f7e', '#fbe9ff', '#33194f'],
   moss: ['#a9dc86', '#4f9f63', '#22604f', '#f3ffe2', '#143d38'],
   rose: ['#ffc0cf', '#e27896', '#9a3e66', '#fff3ee', '#5a2040'],
+  red: ['#ff7a66', '#dc3a34', '#8c1a2b', '#ffe3a8', '#4a0f22'], // only as a scarf: the cape of Super Sheep (tricks.js)
   snow: ['#ffffff', '#cfdcf4', '#8799c8', '#ffd98c', '#3c4a80'],
 };
 // a picture that holds the whole hat, and where the middle of that picture is as seen from the middle of the brim

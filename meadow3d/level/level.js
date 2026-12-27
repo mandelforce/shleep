@@ -337,6 +337,7 @@ export class Level {
     this.ex.update(t, dt, () => 0, this.wind);
     this.moveGifts(dt);
     this.moveLost(dt, inView, cast);
+    this.glitter.update(dt, this.upx);
     this.renderer.render(this.scene, this.cam);
     Z.draw(this.renderer, t, this.asp);
   }

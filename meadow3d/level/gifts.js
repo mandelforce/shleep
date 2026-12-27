@@ -18,7 +18,9 @@ for (const who in keep.worn) {
   const w = keep.worn[who];
   for (const k in w) if (!known(w[k]) || kindOf(w[k]) !== k) delete w[k];
 }
-keep.lost = (Array.isArray(keep.lost) ? keep.lost : []).filter((h) => h && known(h.id) && Number.isFinite(h.x) && Number.isFinite(h.y)).slice(0, 24);
+keep.lost = (Array.isArray(keep.lost) ? keep.lost : [])
+  .filter((h) => h && known(h.id) && Number.isFinite(h.x) && Number.isFinite(h.y))
+  .slice(0, 24);
 // where a hat that flies away may come down: open grass, no water, no trees, no fence in front of it
 const GRASS = [
   [-3480, -2430],
@@ -75,7 +77,7 @@ export function putOn(q, id) {
 }
 // the next hat out of the shop's box: no two of them alike for a long while
 export const nextHat = () => {
-  const C = Object.keys(CLOTHS),
+  const C = Object.keys(CLOTHS).filter((c) => c !== 'red'),
     i = keep.made++;
   return `hat:${C[(i * 5 + 1) % C.length]}:${PATTERNS[(i + Math.floor(i / C.length)) % PATTERNS.length]}`;
 };
@@ -198,6 +200,7 @@ export class Gifts {
     this.onTouch && this.onTouch(null);
     const h = this.layHat(hat);
     h.k0 = (mesh.geometry.parameters.width / HATBOX.w) * size.x * sc;
+    h.owner = l;
     h.fly = { l, from, turn: a, t: 0, time: 1.7 + Math.abs(hat.x - from[0]) / 520, high: 210 + 120 * Math.random() };
     cloth();
     return true;
@@ -212,13 +215,9 @@ export class Gifts {
     (this.lost ??= []).push(h);
     return h;
   }
-  findHat(x, y) {
-    const h = this.lost?.find((h) => !h.fly && Math.hypot(x - h.hat.x, y - h.hat.y + 17) < 46);
-    if (!h || keep.bag.length >= 24) return false;
+  pickUp(h) {
     this.lost = this.lost.filter((q) => q !== h);
     keep.lost = keep.lost.filter((q) => q !== h.hat);
-    keep.bag.push(h.hat.id);
-    save();
     this.sprites = this.sprites.filter((q) => q !== h.s);
     this.shadows = this.shadows.filter((q) => q !== h.sh);
     for (const m of [h.m, h.sh.m]) {
@@ -226,6 +225,41 @@ export class Gifts {
       m.geometry.dispose();
       m.material.dispose();
     }
+  }
+  // Finders keepers: one that comes along to jump runs right over it, or, while nobody looks, the nearest sheep of the meadow helps itself.
+  // The player can have the hat back from it like any other
+  finder(h, dt, inView) {
+    if (this.story.round || this.sleep.asleep) return null;
+    h.lain = (h.lain || 0) + dt;
+    h.luck ??= Math.random();
+    const free = (l) => l !== h.owner && !l.act && !l.gone && !l.wears?.hat,
+      X = h.hat.x;
+    if (h.luck < 0.6 && h.lain > 3)
+      for (const j of this.jumpers)
+        if (j.m.visible && free(j) && !j.trick && (j.k < -0.04 || j.k > 1.04) && Math.abs(j.m.position.x - X) < 24) return j;
+    if (h.lain < 45 + 120 * h.luck || inView(X, 200)) return null;
+    return this.living
+      .filter((l) => free(l) && !l.s.up && l !== this.guide && Math.abs(l.s.x - X) < 1100 && !inView(l.s.x, 200))
+      .sort((a, b) => Math.abs(a.s.x - X) - Math.abs(b.s.x - X))[0];
+  }
+  finds(h, l) {
+    this.pickUp(h);
+    (keep.worn[l.who] ??= {}).hat = h.hat.id;
+    save();
+    this.dressUp(l, h.hat.id);
+    if (!l.m.visible) return;
+    // up in the air with it, and on
+    if (!this.landing) this.landing = { m: l.wears.hat, y: l.wears.hat.position.y, t: 0 };
+    l.shake = 0;
+    pop();
+    setTimeout(() => baa([l.m.position.x, -l.m.position.y], l.s.seed, l.s.size), 420);
+  }
+  findHat(x, y) {
+    const h = this.lost?.find((h) => !h.fly && Math.hypot(x - h.hat.x, y - h.hat.y + 17) < 46);
+    if (!h || keep.bag.length >= 24) return false;
+    this.pickUp(h);
+    keep.bag.push(h.hat.id);
+    save();
     pop();
     chime(0, 3);
     this.onBag && this.onBag();
@@ -240,7 +274,12 @@ export class Gifts {
     this.flying = false; // level.html: every frame counts then
     for (const h of this.lost) {
       const { m, sh, hat } = h,
-        f = h.fly;
+        f = h.fly,
+        who = f ? null : this.finder(h, dt, inView);
+      if (who) {
+        this.finds(h, who);
+        continue;
+      }
       let x = hat.x,
         y = hat.y - 17,
         near = 1;

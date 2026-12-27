@@ -410,7 +410,24 @@ export const baa = now((A, t, where, seed = 0, size = 132) => {
   t = hushed(A, t, seed);
   voices.set(seed, { A, g, o: meh(A, g, t, V, V.f, d, 0.42 * (1 - 0.4 * drowsy)), t, end: t + d });
 });
-// the flying sheep (tricks.js) sings the beginning of our lullaby like the hymn of a hero: note, beginning, length
+// several at once: they find a chord together, the deep voices at the bottom. who = [[x, y], seed, size] of each
+export const choir = now((A, t, who) => {
+  const all = who.map(([where, seed, size]) => ({ where, seed, V: voiceOf(seed, size) })).sort((a, b) => a.V.f - b.V.f);
+  all.forEach(({ where, seed, V }, i) => {
+    const g = spot(A, where, hall),
+      at = hushed(A, t, seed) + 0.13 * i,
+      d = 2.3 - 0.13 * i;
+    voices.set(seed, {
+      A,
+      g,
+      t: at,
+      end: at + d,
+      song: true,
+      o: meh(A, g, at, V, pitch([-12, -5, 4, 7, 12][Math.min(4, i + (all.length < 4 ? 1 : 0))]), d, 0.34 * (1 - 0.4 * drowsy), true),
+    });
+  });
+});
+// the flying sheep (tricks.js) sings the beginning of our lullaby like the hymn of a hero: note, beginning, length. off = how far beside the note, in half tones
 const HYMN = [
   [4, 0, 0.13],
   [4, 0.15, 0.13],
@@ -419,7 +436,7 @@ const HYMN = [
   [7, 0.93, 0.13],
   [12, 1.08, 0.62],
 ];
-export const hymn = now((A, t, where, seed = 0, size = 132) => {
+export const hymn = now((A, t, where, seed = 0, size = 132, off = 0) => {
   const g = spot(A, where),
     V = voiceOf(seed, size);
   if (g.gain.value < 0.08) return;
@@ -427,7 +444,7 @@ export const hymn = now((A, t, where, seed = 0, size = 132) => {
   const low = V.f < 280 ? -12 : V.f > 450 ? 12 : 0,
     o = [];
   t = hushed(A, t, seed);
-  for (const [h, at, d] of HYMN) o.push(...meh(A, g, t + at, V, pitch(h + low), d, 0.4 * (1 - 0.4 * drowsy), true));
+  for (const [h, at, d] of HYMN) o.push(...meh(A, g, t + at, V, pitch(h + low + off * (R() - 0.35)), d, 0.4 * (1 - 0.4 * drowsy), true));
   voices.set(seed, { A, g, o, t, end: t + 1.72, song: true });
 });
 export const leap = now((A, t, where) => puff(A, spot(A, where), t, 0.42, 0.13, 380, { bend: 900, rise: 0.5, q: 0.9 }));

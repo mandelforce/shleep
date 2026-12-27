@@ -7,9 +7,12 @@
 //   on its way down           all fours out, and flat on the belly
 //   after it has landed       a roll, a pirouette, little bounces, a moonwalk
 // Now and then one runs along looking back to where it came from. Such a sheep nearly always shows something, counted or not.
+// Whoever wears the red scarf is Super Sheep: it nearly always flies. A flight takes the colour of the scarf for its cape.
+// The next one in line may try the same trick, and gets it slightly wrong. One with stars behind it (glitter.js) always shows something.
 // The sleepier the player, the calmer the sheep; when they lose heart (story.js) nobody is in the mood.
 import * as THREE from 'three';
 import { CALM } from './bounds.js';
+import { CLOTHS } from './hats.js';
 import { clamp, smooth } from './util.js';
 import { cloth, hymn, land } from './sound.js';
 
@@ -44,7 +47,7 @@ const TRICKS = {
     o.spin = TAU * ease(u);
     o.up = 14 * Math.sin(Math.PI * u);
   },
-  superman(u, o, k) {
+  superSheep(u, o, k) {
     const e = env(u, 0.14, 0.84);
     o.rot = e * (0.1 - 0.3 * Math.cos(Math.PI * k) + 0.03 * Math.sin(u * 22)); // level, whatever the jump does
     o.up = 34 * e;
@@ -116,11 +119,14 @@ const pick = (j, names) => {
   const l = names.filter((n) => n !== j.last);
   return (j.last = l[Math.floor(Math.random() * l.length)]);
 };
-const begin = (j, name) => {
-  j.trick = { name, k0: LEN[name] ? 0 : Math.max(0, j.k), t: 0 };
-  if (name === 'superman') {
+export const isSuper = (l) => l.wears?.scarf?.userData.id === 'scarf:red';
+let seen = null; // the trick the next in line has just watched
+const begin = (j, name, clumsy = false) => {
+  j.trick = { name, k0: LEN[name] ? 0 : Math.max(0, j.k), t: 0, clumsy };
+  if (j.told && !LEN[name] && !clumsy) seen = { name, by: j };
+  if (name === 'superSheep') {
     cloth();
-    hymn([j.m.position.x, -j.m.position.y], j.s.seed, j.s.size);
+    hymn([j.m.position.x, -j.m.position.y], j.s.seed, j.s.size, clumsy ? 2.4 : 0);
   }
 };
 const landed = (j, s) => begin(j, pick(j, s > 0.6 ? ['roll', 'pirouette'] : ['roll', 'pirouette', 'bounce', 'moonwalk']));
@@ -129,7 +135,11 @@ const landed = (j, s) => begin(j, pick(j, s > 0.6 ? ['roll', 'pirouette'] : ['ro
 export function setOut(j) {
   const r = j.q.R(); // its own dice, so that tools/check.mjs sees the same picture every time
   j.way = r < 0.07 && j.way !== -1 ? -1 : r < 0.36 ? 0 : 1;
-  j.trick = j.plan = null;
+  j.trick = j.plan = j.copy = null;
+  if (seen && seen.by !== j) {
+    if (Math.random() < 0.55) j.copy = seen.name;
+    seen = null;
+  }
   j.encore = false;
   j.shake = 9;
 }
@@ -139,18 +149,23 @@ export function counted(j, { s, gloom }) {
   if (gloom > 0 || CALM) return;
   const k = j.k,
     perfect = !j.walking && Math.abs(k) < 0.07;
-  if (!perfect && Math.random() > (j.way < 0 ? 0.96 : 0.66 - 0.24 * s)) return;
-  if (j.trick) j.encore = true; // it is busy: one more after the landing
+  const hero = isSuper(j);
+  if (!perfect && Math.random() > (hero || j.glitter ? 1 : j.way < 0 ? 0.96 : 0.66 - 0.24 * s)) return;
+  if (j.trick)
+    j.encore = true; // it is busy: one more after the landing
   else if (j.walking) landed(j, s);
   else if (perfect) {
-    j.last = 'superman';
-    if (k > 0) begin(j, 'superman');
-    else j.plan = 'superman';
+    j.last = 'superSheep';
+    if (k > 0) begin(j, 'superSheep');
+    else j.plan = 'superSheep';
+  } else if (hero && k < 0.6 && Math.random() < 0.85) {
+    if (k < 0) j.plan = 'superSheep';
+    else begin(j, 'superSheep');
   } else if (k < 0) {
     if (k < -0.75 && Math.random() < 0.4) begin(j, pick(j, ['roll', 'pirouette']));
-    else j.plan = pick(j, k < -0.3 && s < 0.7 ? ['double', 'superman', 'coyote'] : ['flip', 'backflip', 'twirl', 'superman']);
+    else j.plan = pick(j, k < -0.3 && s < 0.7 ? ['double', 'superSheep', 'coyote'] : ['flip', 'backflip', 'twirl', 'superSheep']);
   } else if (k < 0.36) begin(j, pick(j, ['flip', 'backflip', 'flip', 'twirl']));
-  else if (k < 0.6) begin(j, pick(j, ['superman', 'coyote', 'twirl', 'flip']));
+  else if (k < 0.6) begin(j, pick(j, ['superSheep', 'coyote', 'twirl', 'flip']));
   else if (k < 0.86) begin(j, 'star');
   else if (k < 1) j.encore = true;
   else landed(j, s);
@@ -162,23 +177,42 @@ export function perform(j, dt, k, air, top, mood) {
   j.shake += dt;
   if (was < 0 && k >= 0 && !j.walking && !j.trick) {
     // the one that looks back does something in any case
-    if (!j.plan && j.way < 0 && !CALM && !mood.gloom && Math.random() < 0.85) j.plan = pick(j, ['backflip', 'twirl', 'coyote', 'superman']);
+    if (!j.plan && j.way < 0 && !CALM && !mood.gloom && Math.random() < 0.85)
+      j.plan = pick(j, ['backflip', 'twirl', 'coyote', 'superSheep']);
+    if (!j.plan && !CALM && !mood.gloom) {
+      if (j.glitter) j.plan = pick(j, ['double', 'twirl', 'flip']);
+      else if (isSuper(j) && Math.random() < 0.3) j.plan = 'superSheep';
+    }
     if (j.plan) begin(j, j.plan);
-    j.plan = null;
+    else if (j.copy && !CALM && !mood.gloom) begin(j, j.copy, true);
+    j.plan = j.copy = null;
   }
   const o = { rot: 0, up: 0, dx: 0, squash: 0, spin: null, legs: null, face: null, step: null, air: null, wide: false, cape: 0 },
     T = j.trick;
   if (T) {
     T.t += dt;
-    const len = LEN[T.name],
-      u = len ? T.t / len : (k - T.k0) / (1 - T.k0);
+    const len = LEN[T.name];
+    let u = len ? T.t / len : (k - T.k0) / (1 - T.k0);
     if (u >= 1 || (!len && !air)) {
       j.trick = null;
-      if (T.name === 'star' || T.name === 'coyote') {
+      if (T.name === 'star' || T.name === 'coyote' || T.clumsy) {
         j.flat = 0;
         land([j.m.position.x, -j.m.position.y]);
       }
-    } else TRICKS[T.name](u, o, k, T.k0, top);
+    } else {
+      // the copy: it hesitates, has to hurry, paddles with all fours, and comes down flat
+      if (T.clumsy && T.name !== 'coyote') u = clamp((u - 0.16) / 0.84);
+      TRICKS[T.name](u, o, k, T.k0, top);
+      if (T.clumsy) {
+        const e = env(u, 0.1, 0.95);
+        o.rot += 0.3 * Math.sin(u * 27) * e;
+        o.up -= 26 * e;
+        o.legs = legs(SPREAD, (0.55 + 0.45 * Math.sin(u * 38)) * e);
+        o.air = 0;
+        o.cape = 0; // it has none
+        o.wide = u > 0.12;
+      }
+    }
   }
   if (j.encore && !j.trick && k >= 1 && !(j.flat < 0.5)) {
     j.encore = false;
@@ -200,7 +234,14 @@ export function perform(j, dt, k, air, top, mood) {
 }
 
 // the cape: two bands of cloth behind the wool, seen only during the flight
-const red = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false });
+const red = (r, g, b) =>
+  new THREE.MeshBasicMaterial({
+    color: new THREE.Color(r, g, b),
+    side: THREE.DoubleSide,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
 const N = 9;
 export function cape(j, k, t) {
   const root = j.q.m.root;
@@ -223,6 +264,9 @@ export function cape(j, k, t) {
     });
   }
   if (j.cape.parent !== root) root.add(j.cape);
+  // it is the scarf, if it wears one
+  const c = CLOTHS[j.wears?.scarf?.userData.id.split(':')[1]] || CLOTHS.red;
+  j.cape.children.forEach((m, i) => m.material.color.set(c[i ? 1 : 4]).convertLinearToSRGB());
   j.cape.visible = true;
   j.cape.children.forEach((m, i) => {
     const P = m.geometry.attributes.position,

@@ -5,8 +5,8 @@ import { WALK } from './bounds.js';
 import { SEAT, GATE } from './plan.js';
 import { clamp, lerp, smooth } from './util.js';
 import { woodPath } from './wilds.js';
-import { hoof, leap, baa } from './sound.js';
-import { setOut, counted, perform, cape } from './tricks.js';
+import { hoof, leap, baa, hymn, choir } from './sound.js';
+import { setOut, counted, perform, cape, isSuper } from './tricks.js';
 
 // small differences between the sheep (approved): 1 = the big one, 3 = small and lively, 8 = shy
 const LOOKS = {
@@ -41,15 +41,15 @@ const LOOKS = {
 export class Flock {
   sheep(s) {
     const q = new LivingSheep({
-        size: s.size,
-        px: s.px,
-        seed: s.seed,
-        face: s.face,
-        leap: s.leap,
-        ...(LOOKS[s.look] || {}),
-        calm: s.calm,
-        nap: s.nap,
-      });
+      size: s.size,
+      px: s.px,
+      seed: s.seed,
+      face: s.face,
+      leap: s.leap,
+      ...(LOOKS[s.look] || {}),
+      calm: s.calm,
+      nap: s.nap,
+    });
     if (s.wide) q.widen(s.wide);
     const order = 50 + (s.up ? 6.7 : s.y / 100) + 0.02,
       m = this.spr(q.rt.texture, s.x, s.y - q.h / 2 + q.foot, q.w, q.h, order, { fine: 0 }).m,
@@ -100,6 +100,7 @@ export class Flock {
         j.told = j.hopping = false;
         j.over = null;
         setOut(j);
+        j.glitter = false;
       }
       j.p = p;
       const run = j.walk ? 10.1 : 5.9, // long enough to come in from outside the view and to leave it again
@@ -114,6 +115,10 @@ export class Flock {
         mid = j.walk ? GATE.x : SEAT.x,
         x = lerp(mid - span, mid + span, p / run),
         k = (x - mid + (j.walk ? 170 : 290)) / (j.walk ? 340 : 720);
+      if (this.wish && k < -0.1 && inView(x, 0)) {
+        this.wish = false;
+        j.glitter = true;
+      }
       if (j.walk && k > 0 && j.over == null) j.over = !this.gate.isOpen && this.gate.a.value < 0.9;
       const air = k > 0 && k < 1 && (!j.walk || j.over),
         top = j.walk ? 150 : 205 - 48 * this.story.gloom, // without joy they only just clear it
@@ -160,6 +165,7 @@ export class Flock {
       );
       m.renderOrder = j.walk ? 58.15 : 50 + (x < SEAT.x + 60 ? SEAT.y : 712) / 100 + 0.02;
       m.rotation.z = turn;
+      if (j.glitter) this.glitter.trail(m.position.x - 0.2 * s.size, y - lift - o.up - s.size * 0.45, s.size, dt);
       if (j.loose && air && k > 0.2 && (Math.abs(o.rot) > 2.4 || k > 0.45)) {
         const c = j.loose;
         j.loose = 0;
@@ -189,6 +195,27 @@ export class Flock {
     }
     return inGate;
   }
+  // a tapped sheep answers; Super Sheep with its hymn. When three of them are asked one right after the other, they sing a chord together
+  answer(l, where) {
+    (isSuper(l) ? hymn : baa)(where, l.s.seed, l.s.size);
+    this.joinIn(l);
+  }
+  joinIn(l) {
+    if (this.story.round) return;
+    const now = performance.now();
+    this.voices = (this.voices || []).filter((v) => now - v.at < 2600 && v.l !== l);
+    this.voices.push({ l, at: now });
+    if (this.voices.length < 3) return;
+    const all = this.voices.map((v) => v.l);
+    this.voices = [];
+    setTimeout(() => {
+      choir(all.map((q) => [[q.m.position.x, -q.m.position.y], q.s.seed, q.s.size]));
+      for (const q of all) {
+        q.shake = 0; // those on their way wiggle
+        if (this.living.includes(q)) q.q.hop();
+      }
+    }, 320);
+  }
   // counting is up to the player: a tap on a sheep that comes along to jump. Each one counts once a round
   tell(j) {
     if (j.told) return false;
@@ -197,6 +224,7 @@ export class Flock {
     this.sleep.sheep();
     this.story.counted(this.sleep.n);
     baa([j.m.position.x, -j.m.position.y], j.s.seed, j.s.size);
+    this.joinIn(j);
     counted(j, { s: this.sleep.s, gloom: this.story.gloom });
     return true;
   }

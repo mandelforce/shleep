@@ -6,7 +6,7 @@ import { WALK, CALM, CLOUD, HAZE } from './bounds.js';
 import { PAR, MILL } from './plan.js';
 import { clamp, smooth } from './util.js';
 import { LIGHT, woodPath } from './wilds.js';
-import { baa, hinge, kraken, rise, cloth } from './sound.js';
+import { baa, chime, hinge, kraken, rise, cloth } from './sound.js';
 
 export class Visits {
   tap(x, y) {
@@ -21,7 +21,7 @@ export class Visits {
     for (const j of this.jumpers) {
       const r = j.s.size * (0.85 + 0.9 * this.sleep.s); // the sleepier, the more generous
       if (j.m.visible && Math.hypot(x - j.m.position.x, y + j.m.position.y) < r) {
-        if (!this.tell(j)) baa([x, y], j.s.seed, j.s.size);
+        if (!this.tell(j)) this.answer(j, [x, y]);
         this.touch(j);
         return true;
       }
@@ -53,12 +53,29 @@ export class Visits {
       const s = l.s;
       if (Math.hypot((x - s.x) / 0.55, (y - (s.y - s.size * 0.47)) / 0.5) < s.size) {
         l.q.hop();
-        baa([x, y], s.seed, s.size);
+        this.answer(l, [x, y]);
         if (!this.mayLose(l, 0.12)) this.touch(l);
         return true;
       }
     }
+    if (this.catchStar(x, y)) return true;
     return this.climb.tap(x, y) || this.pathTap(x, y) || this.house('mill', this.miller, x, y);
+  }
+  // a shooting star: quick as it is, its whole way counts, and a moment longer. The next sheep that jumps draws its dust behind it
+  catchStar(x, y) {
+    const s = this.ex.trail;
+    if (!s || this.ex.now - s.t > 2.4) return false;
+    const dx = s.x1 - s.x0,
+      dy = s.y1 - s.y0,
+      u = clamp(((x - s.x0) * dx + (y - s.y0) * dy) / (dx * dx + dy * dy)),
+      X = s.x0 + dx * u,
+      Y = s.y0 + dy * u;
+    if (Math.hypot(x - X, y - Y) > 80) return false;
+    this.ex.trail = null;
+    this.wish = true;
+    this.glitter.burst(X, Y, 26, 14, 70);
+    chime(1, 4);
+    return true;
   }
   // a sheep that wears something was tapped: the page may offer to take it back
   touch(l) {
