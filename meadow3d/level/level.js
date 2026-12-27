@@ -42,6 +42,7 @@ export class Level {
     this.mw = { x: 0, y: 0, r: 100 };
     this.count = 0;
     this.sleep = new Sleep();
+    this.dream = null; // from the moment the eyes fall shut until it is over (dream.js)
     this.wind = 1;
     this.mist = 1;
     this.flies = true;
@@ -197,8 +198,18 @@ export class Level {
     for (const g of groups) g.visible = false;
   }
 
+  // the code of the dream is only fetched in a night that has one (story.js does so early in the evening)
+  async startDream() {
+    try {
+      const { Dream } = await import('./dream.js');
+      if (this.sleep.asleep) this.dream = new Dream(this);
+    } catch (e) {
+      console.warn('a night without a dream:', e);
+    }
+  }
   frame(t, dt) {
     const Z = this.sleep;
+    if (this.dream?.frame(dt)) return;
     Z.update(dt, !this.room && Math.abs(this.cx - SEAT.x) < this.view.w * 0.8 + 300);
     listen(this, dt, Z.s);
     if (Z.dark) {

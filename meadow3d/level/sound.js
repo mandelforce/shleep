@@ -590,3 +590,52 @@ export const murmur = now((A, t, seed) => {
   for (let i = 0; i < 4; i++)
     note(A, fx, 190 + 90 * q() + 30 * R(), t + i * 0.13 + 0.03 * R(), 0.1, 0.045, { type: 'triangle', bend: 170 + 80 * q(), soft: 0.02 });
 });
+
+// ---- the dream (dream.js). It is heard through a pillow: nothing in it may be loud enough to wake anybody
+let pillow = null;
+const deaf = (A) => (pillow ??= filter(A, 'lowpass', 1500, 0.4, hall));
+const from = (A, p, v = 1) => {
+  const g = A.createGain(),
+    s = A.createStereoPanner();
+  g.gain.value = v;
+  s.pan.value = clamp(p, -0.8, 0.8);
+  g.connect(s).connect(deaf(A));
+  return g;
+};
+// a chord that cannot decide, sinking all the time
+export const dreamHum = now((A, t) => {
+  [-24, -17, -12.15, -9, -4.9].forEach((h, i) =>
+    note(A, deaf(A), pitch(h), t + 0.4 + i * 0.7, 24, 0.11 / (1 + i * 0.3), { soft: 3.5, bend: pitch(h - 0.8), type: i ? 'sine' : 'triangle' }),
+  );
+});
+// a tower tips: it creaks, hangs, and the bundles come down
+export const tumble = now((A, t, p = 0, v = 1) => {
+  const g = from(A, p, 0.55 + 0.35 * v);
+  for (let i = 0; i < 6; i++) note(A, g, 170 - 9 * i + 20 * R(), t + 0.1 * i + 0.03 * R(), 0.06, 0.06, { type: 'triangle' });
+  for (let i = 0; i < 9; i++) {
+    const at = t + 0.95 + 0.085 * i + 0.05 * R();
+    puff(A, g, at, 0.14, 0.24 * (1 - i / 14), 260 + 180 * R(), { rise: 0.06, q: 0.7 });
+    note(A, g, 92 - 4 * i + 12 * R(), at, 0.1, 0.13, { bend: 52 });
+  }
+});
+// paper in the air
+export const rustle = now((A, t, p = 0, v = 1) => {
+  const g = from(A, p, 0.5 * v);
+  puff(A, g, t, 1.5, 0.22, 900, { bend: 420, rise: 0.25, q: 0.5 });
+  for (let i = 0; i < 16; i++) puff(A, g, t + 0.07 * i + 0.08 * R(), 0.06 + 0.05 * R(), 0.2 * (1 - i / 20), 1100 + 1300 * R(), { rise: 0.4, q: 1.2 });
+});
+export const stamp = now((A, t) => {
+  const g = from(A, 0, 0.8);
+  note(A, g, 118, t, 0.2, 0.42, { bend: 50 });
+  puff(A, g, t, 0.07, 0.3, 700, { rise: 0.05 });
+});
+// a phone, two rooms and forty years away
+export const ringing = now((A, t) => {
+  const g = from(A, 0.2, 0.32);
+  for (let i = 0; i < 18; i++) note(A, g, (i % 2 ? 932 : 740) * (1 - i * 0.0012), t + i * 0.05, 0.09, 0.09, { soft: 0.004 });
+});
+export const tock = now((A, t, i) => {
+  const g = from(A, 0.35, 0.5);
+  note(A, g, i % 2 ? 610 : 480, t, 0.05, 0.09, { type: 'triangle' });
+  puff(A, g, t, 0.02, 0.1, 1300, { rise: 0.1 });
+});

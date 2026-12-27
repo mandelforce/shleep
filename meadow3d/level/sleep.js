@@ -1,6 +1,6 @@
 // Falling asleep. The player counts the sheep that jump the fence (flock.js); with every one the eyes grow heavier: the light sinks, the lids droop and
 // blink ever slower, the herd lies down one after the other, the sounds move away. After the last bar of the lullaby they open once more,
-// a sheep says good night (ui.js), and they close. Then there is nothing: no picture, no word, no sound. Nobody is there to read or to listen.
+// a sheep says good night (ui.js), and they close. Some nights bring a dream (dream.js). Then there is nothing: no picture, no word, no sound. Nobody is there to read or to listen.
 // Whoever stops counting is slowly awake again.
 import * as THREE from 'three';
 import { lullaby, nod, morning } from './sound.js';

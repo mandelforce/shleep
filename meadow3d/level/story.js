@@ -37,6 +37,7 @@ const SCENES = {
   evening: 'evening',
   count: 'count',
   gloom: 'loseHeart',
+  dream: 'dream',
   sleep: 'sleep',
   gate_open: 'gateOpen',
   colleague: 'colleague',
@@ -168,6 +169,7 @@ export class Story {
     this.hold = false;
     this.due = this.gloom = 0;
     this.gloomy = false;
+    if (round === 1) import('./dream.js').catch(() => {}); // it will be needed soon
     if (round === 3) this.mould();
     L.sleep.need = need;
     L.sleep.n = 0;
@@ -197,6 +199,10 @@ export class Story {
     this.due += n;
     yield () => Z.asleep || (Z.n >= this.due && Z.n < Z.need);
     if (Z.asleep) this.front.q.murmur = true;
+  }
+  // it waits until the eyes are shut, then it has the screen (Level.frame); the script goes on when the player wakes up
+  *dream() {
+    this.L.startDream();
   }
   *sleep() {
     keep.round = this.round + 1; // whoever sleeps on goes on with the next evening

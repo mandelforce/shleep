@@ -163,7 +163,7 @@ let wasReal = false; document.addEventListener('fullscreenchange', onFsChange); 
 // one finger or the mouse: wander (it glides on), drag the moon, tap a sheep. Two fingers: zoom.
 const P = new Map(); let drag = null, pinch = null, glide = 0, glideY = 0, to = null;
 let hurry = 0; const at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-c.addEventListener('pointerdown', (e) => { if (!ready) return; if (M.sleep.asleep) { M.sleep.wake(); return; } c.setPointerCapture(e.pointerId); const [x, y] = at(e); P.set(e.pointerId, [x, y]); if (M.room) { drag = { cave: true, x, y, sx: x, sy: y, t: performance.now(), v: 0 }; return; } if (M.busyIn) return; to = null; glide = glideY = 0; if (M.lift > 0) hurry = 1;
+c.addEventListener('pointerdown', (e) => { if (!ready) return; if (M.dream) { M.dream.touch(...at(e)); return; } if (M.sleep.asleep) { M.sleep.wake(); return; } c.setPointerCapture(e.pointerId); const [x, y] = at(e); P.set(e.pointerId, [x, y]); if (M.room) { drag = { cave: true, x, y, sx: x, sy: y, t: performance.now(), v: 0 }; return; } if (M.busyIn) return; to = null; glide = glideY = 0; if (M.lift > 0) hurry = 1;
   if (M.story.round) { drag = { x, y, sx: x, sy: y, wx: M.toWorld(x, y)[0], wy: M.toWorld(x, y)[1], fixed: true }; return; }
   if (P.size === 2) { const [a, b] = [...P.values()]; M.moonS = null; drag = null; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), vh: M.vh, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; return; }
   const [wx, wy] = M.toWorld(x, y); if (Math.hypot(wx - M.mw.x, wy - M.mw.y) < M.mw.r * 1.05) { drag = { moon: [M.ms.x - x / M.W, M.ms.y - y / M.H], sx: x, sy: y, wx, wy }; M.moonS = { ...M.ms }; return; }
@@ -218,7 +218,7 @@ const pace = { n: -40, sum: 0, res: 1, last: 0, done: q.has('still') }; function
 }
 // nobody touching anything and nothing quick in view: half the pictures are enough, and the phone stays cool. Screens faster than 100 Hz get every second one.
 let stir = 0; for (const n of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(n, (e) => { if (n !== 'pointermove' || e.buttons) stir = performance.now(); }, { capture: true, passive: true });
-const calm = (now) => now - stir > 4000 && !to && !drag && !pinch && !glide && !glideY && !M.lift && !M.room && !M.busyIn && !M.running && !M.climb.walking && !M.landing && M.sleep.dawn < 0 && q.get('calm') !== '0';
+const calm = (now) => now - stir > 4000 && !to && !drag && !pinch && !glide && !glideY && !M.lift && !M.room && !M.busyIn && !M.running && !M.climb.walking && !M.landing && M.sleep.dawn < 0 && !M.dream && q.get('calm') !== '0';
 function steer(dt) {
   if (M.room) { const l = M.light.on && M.light.scope ? 'Put it down' : M.air.on ? 'Back down' : 'Back outside'; if (backT.data !== l) backT.data = l; const t = M.light.on && M.light.top && !M.light.scope && M.light.t > 0.1; document.body.classList.toggle('attop', !!t); if (t) ['goL', 'goR'].forEach((id, i) => $(id).classList.toggle('off', M.light.ends[i])); return; } if (document.body.classList.contains('attop')) document.body.classList.remove('attop');
   if (M.climb.follow && !drag && !pinch && M.climb.walking) to = M.climb.cam();
@@ -239,14 +239,15 @@ const places = { kraken: -6230, sea: -6230, bay: -4130, fence: SEAT.x + 30, hedg
 if (q.has('view') && q.get('view') !== 'all') M.cx = places[q.get('view')] ?? SEAT.x; else M.cx = places.fence; if (q.has('x')) M.cx = +q.get('x');
 const t0 = performance.now(); M.resize(); if (q.get('view') === 'all') M.vh = M.maxVh; if (M.asp < 1 && !q.has('x') && (!q.has('view') || q.get('view') === 'fence')) { M.cx = -2382; M.vh = 880; } if (q.has('vh')) M.vh = +q.get('vh'); if (q.has('cy')) M.cy = +q.get('cy'); else if (q.get('view') === 'top') M.cy = 2600; M.clampCam(); M.setView();
 // the game opens with the story: only the fence. ?world=1 (or any ?view=, ?x=, ?vh=) opens the whole world for us instead; ?round=1|2|3 starts with that evening
-const opening = still == null && !['x', 'view', 'vh', 'world'].some((k) => q.has(k)) && q.get('open') !== '0'; let waiting = opening;
+const opening = still == null && !['x', 'view', 'vh', 'world', 'dream'].some((k) => q.has(k)) && q.get('open') !== '0'; let waiting = opening;
 const tale = opening && import('./level/deep/story.js'); // the words, fetched while the meadow is built
 await M.build((p) => { bar.style.width = Math.round(p * 100) + '%'; }); sounds(); counts = counting(M); const bag = gifts(M); perf.build = (performance.now() - t0) / 1000; ready = true;
 let rose = 0; if (opening) {
   if (+q.get('round') in { 1: 1, 2: 1, 3: 1 }) { keep.round = +q.get('round'); keep.slept = keep.round > 1; } document.body.classList.add('story'); M.story.slept = keep.slept;
   M.story.open((await tale).openStory(), keep.name ? keep.round : 'first', title(M, { open() { waiting = true; hurry = keep.round > 1 ? 0.6 : 0; rose = 0; M.lift = 760; }, close() { waiting = false; if (slow < 1) M.lift = 0; } })); M.lift = 760; M.tiles(); }
+if (q.has('dream')) { M.sleep.deep = 8.5; M.sleep.shut = M.sleep.s = M.sleep.goal = 1; M.sleep.onSleep(); M.startDream(); } // ?dream=1: straight into the first dream
 load.style.opacity = 0; setTimeout(() => { load.style.display = 'none'; }, 400);
-function loop(now) { const ms = now - last, slack = calm(now); if (ms < (M.sleep.dark ? (M.sleep.deep > 80 ? 900 : 60) : slack ? 30 : 10.5)) { requestAnimationFrame(loop); return; } const dt = Math.min(0.1, ms / 1000) * slow; last = now; t += dt; steer(dt); counts(dt); if (M.lift > 0 && !waiting) { rose += dt * (1 + 3 * hurry); const u = Math.min(1, rose / 5.2), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; M.lift = u >= 1 ? 0 : 760 * (1 - e); } if (!slack && !M.sleep.dark) keepPace(ms); M.frame(t, dt); perfTick(ms); requestAnimationFrame(loop); }
+function loop(now) { const ms = now - last, slack = calm(now); if (ms < (M.sleep.dark && !M.dream ? (M.sleep.deep > 80 ? 900 : 60) : slack ? 30 : 10.5)) { requestAnimationFrame(loop); return; } const dt = Math.min(0.1, ms / 1000) * slow; last = now; t += dt; steer(dt); counts(dt); if (M.lift > 0 && !waiting) { rose += dt * (1 + 3 * hurry); const u = Math.min(1, rose / 5.2), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; M.lift = u >= 1 ? 0 : 760 * (1 - e); } if (!slack && !M.sleep.dark) keepPace(ms); M.frame(t, dt); perfTick(ms); requestAnimationFrame(loop); }
 if (still == null) requestAnimationFrame(loop);
 else { window.renderAt = async (tt) => { for (let s = 0; s <= tt; s += 0.1) M.frame(s, 0.1); for (let i = 0; i < 100 && (M.queue.length || M.run.length); i++) M.feeder.feed(6e7), await new Promise((r) => setTimeout(r, 50)); M.frame(tt, 0); steer(0); }; await window.renderAt(still); window.ready = true; }
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => M.resize(), 120); });

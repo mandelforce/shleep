@@ -11,7 +11,7 @@
 | Rooms | `hollow.js` (the cave), `rooms.js` (mill, lighthouse), `shoproom.js` (Naptime), `air.js` (over the clouds), `deep/` (the dark walk; `deepdoor.js` fetches it only when somebody goes near) |
 | Sound | `audio.js` (the one way out), `loops.js` (wind, waves, crickets: painted into buffers once), `sound.js` (what is heard where, and every short sound), `deep/sound.js` |
 | Counting and sleep | `flock.js` `tell()` counts a sheep, `tricks.js` has what it does then (a wiggle, and depending on where it is counted a somersault, a flight with a cape, a roll ...), `sleep.js` turns that into heavy eyes, `sound.js` plays the next bar of the lullaby |
-| The story | every word and the order of things stand in the ink script `../shleep/content/dialogue/fence.ink` (after a change: `cd ../shleep && npm test && npm run build:level && cp dist-level/story.js ../meadow3d/level/deep/story.js`); `story.js` has the scenes the script calls by name (`yield 2` waits two seconds), `title.js` shows its App lines as the start screen. The page opens with it and shows only the fence; `?round=1`, `2` or `3` starts with that evening, `?world=1` opens the whole world |
+| The story | every word and the order of things stand in the ink script `../shleep/content/dialogue/fence.ink` (after a change: `cd ../shleep && npm test && npm run build:level && cp dist-level/story.js ../meadow3d/level/deep/story.js`); `story.js` has the scenes the script calls by name (`yield 2` waits two seconds), `title.js` shows its App lines as the start screen. The page opens with it and shows only the fence; `?round=1`, `2` or `3` starts with that evening, `?world=1` opens the whole world, `?dream=1` goes straight into the first dream |
 | The page's side | `level.html` (view, buttons), `title.js` (title screen, name, welcome; the moon's arc behind it), `titlesheep.js` (the live 3D sheep on every page of it: leaping, lying or napping; its hat can be pulled off), `ui.js` (first tap for the sound, bag), `talk.js` (words as in a comic: a sheep speaks in a bubble, `M.talk.say(sheep, text)`, whispered or shouted if need be; the player answers with the bubbles of `M.talk.ask(choices, done)`) |
 | What stays until tomorrow | `keep.js` (localStorage `shleep`: name, bag, who wears what, the shop's hats) |
 | Painters | `painters/`: only for baking (`tools/bake-level.mjs`), the game never loads them. Files that hold both a painter and its measures (`cave.js`, `crag.js`, `props.js` ...) stay in `level/` |
@@ -20,6 +20,10 @@
 
 `M.sleep.s` runs from 0 (awake) to 1 (asleep); whatever changes with tiredness reads it: light, lids, the herd lying down, sounds, the pace of the sheep that jump.
 It takes `M.sleep.need` sheep (10 for now; the player is never told and sees no numbers: they count in their mind). Each plays one bar of a lullaby (Brahms, 1868); `barOf()` in `sound.js` shortens or lengthens the song so that the last sheep always gets the last bar. Without counting it wears off. While the eyes are shut the world is not drawn at all.
+
+## Dreams
+
+`# fx: dream` in the script, before `# fx: sleep`, lets the player dream once the eyes are shut (`dream.js`, about 20 seconds; then it is dark until a tap). It is a small 3D scene of its own, seen through a hole in the clouds (`rim()`, the vignette of the dream). The first one is about work: `TOWERS` says where the paper stands, `WORDS` what the two sheets say that come close. A tap tips a tower, startles the phone or blows sheets aside; it never wakes the player. Its sounds are at the end of `sound.js`, all behind one low-pass.
 
 ## Gifts
 

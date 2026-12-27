@@ -39,13 +39,13 @@ for (const f of await readdir(join(root, 'logo'))) if (/^(icon|app|title)/.test(
 let n = 0,
   mb = 0,
   first = 0,
-  later = 0; // script that is only fetched when somebody goes near the deep wood
+  later = 0; // script that is only fetched when somebody goes near the deep wood, or dreams
 for (const f of await readdir(out, { recursive: true })) {
   const s = await stat(join(out, f));
   if (s.isFile()) {
     n++;
     mb += s.size / 1e6;
-    if (/^(deep|story)-.*\.js$/.test(f)) later += s.size / 1e3;
+    if (/^(deep|story|dream)-.*\.js$/.test(f)) later += s.size / 1e3;
     else if (/\.js$/.test(f)) first += s.size / 1e3;
   }
 }

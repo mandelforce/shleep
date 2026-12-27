@@ -50,7 +50,8 @@ export function counting(M) {
   story.onStartle = () => document.body.classList.remove('asleep');
   addEventListener('keydown', (e) => {
     if ((e.key !== ' ' && e.key !== 'Enter') || e.target.closest('button, input') || e.repeat) return;
-    if (M.sleep.asleep) M.sleep.wake();
+    if (M.dream) M.dream.key();
+    else if (M.sleep.asleep) M.sleep.wake();
     else if (!M.room && !M.busyIn && !M.lift) M.tellNext();
     else return;
     e.preventDefault();

@@ -34,6 +34,14 @@ const geese = () => {
   M.birds.flock.forEach((o, i) => (o.f = i * 2.4));
   for (let t = 1; t < 2; t += 0.1) M.frame(t, 0.1);
 };
+// the first dream, when the first tower comes down
+const dream = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream();
+  for (let t = 0; t < 7.2; t += 0.1) M.frame(t, 0.1);
+};
 const VIEWS = {
   fence: ['view=fence'],
   pond: ['view=pond'],
@@ -55,6 +63,8 @@ const VIEWS = {
   air: ['view=top', WIDE, 'air'],
   geese: ['view=pond', WIDE, null, geese],
   sleepy: ['view=fence', WIDE, null, sleepy],
+  dream: ['view=fence', WIDE, null, dream],
+  'phone-dream': ['view=fence', PHONE, null, dream],
 };
 // a view may differ by this much, compared at a third of its size so that the compression of the stored pictures doesn't
 // count: mean difference per colour channel (0..255), and share of pixels that are clearly different

@@ -18,6 +18,7 @@
 // Scenes:
 //   evening 2 10  the second evening begins; it takes 10 sheep to fall asleep
 //   count 5       until 5 more sheep are counted       gloom      the sheep lose heart, jump lower, and stare in the end
+//   dream         right before sleep: once the eyes are shut, the dream about work (meadow3d/level/dream.js), about 20 seconds
 //   sleep         the player sleeps, until a tap       gate_open, colleague, all_look, back_to_work
 //   arm, pull, nightcap_falls, five_come, look_at_cap, look_left, look_at_player, huddle, step_forward, come_close, knock
 
@@ -53,6 +54,7 @@ App: {&Sleep awaits.|The sheep are already lining up.|Put the day down. The mead
 === first_evening ===
 Everything works. # fx: evening 1 10 # fx: count 10
 Nightcap: Good night, @name. # whisper # hold: 0
+The first dream is about work: a desk, crooked towers of paper. They tip over, and two sheets come close: DECLINED, URGENT. # fx: dream
 Dark, and quiet. # fx: sleep
 -> evening_2
 
