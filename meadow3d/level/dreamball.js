@@ -4,8 +4,9 @@
 // The game stops. In the dark the ball comes back, large and slow. Its colours drain, it is the moon, and something reaches round it from
 // behind. The picture is cut off before it has it. Whoever does nothing sees it all the same. Called by the story: `# fx: dream ball`.
 import * as THREE from 'three';
-import { Slumber, fullVert, canvas, texture, FONT, crayon } from './slumber.js';
-import { Arm } from './kraken.js';
+import { Slumber, fullVert, canvas, texture } from './slumber.js';
+import { Crayons, FAMILY, INK, PAPER, WAX } from './crayon.js';
+import { Arm, ARMS as KRAKEN, idle } from './kraken.js';
 import { clamp, lerp, smooth } from './util.js';
 import { lullaby, rustle, tock, baa, leap, slither } from './sound.js';
 import { quiet } from './audio.js';
@@ -31,16 +32,19 @@ const FIRST = 3.2, // the first throw: until then there is time to look
 const DARK = 3.3,
   DRAIN = 6,
   MOON = 7,
-  ARMS = 8.3,
-  CUT = 11.1,
-  OVER = 12.2;
-const REACH = [2.7, 0.35, -0.75, -2.5, 1.5, -1.65], // where the arms come from, as angles. All turn the same way, like the stripes of the ball
-  NEAR = 2.3; // the arms are seen from so close
+  ARMS = 7.7,
+  CUT = 11.6,
+  OVER = 12.7;
+// where the arms come from, as angles, and which of the kraken's own arms it is
+const POSES = KRAKEN.filter((o) => o.wave),
+  REACH = [[2.6, 0], [0.5, 1], [-0.55, 0], [-2.65, 1], [1.55, 1], [-1.6, 0]],
+  ROOT = 8, // where such an arm leaves the water (SEA0)
+  FAR = 3000; // far above that water
 
 const paperFrag = /* glsl */ `uniform sampler2D uMap; uniform float uDim; varying vec2 vUv;
-void main(){ vec3 c = texture2D(uMap, vUv).rgb * vec3(.84, .80, .90); gl_FragColor = vec4(mix(c, c * vec3(.34, .36, .62), uDim), 1.); }`;
+void main(){ vec3 c = texture2D(uMap, vUv).rgb * vec3(.95, .92, .97); gl_FragColor = vec4(mix(c, c * vec3(.34, .36, .62), uDim), 1.); }`;
 const figFrag = /* glsl */ `uniform sampler2D uMap; uniform float uDim; varying vec2 vUv;
-void main(){ vec4 c = texture2D(uMap, vUv); gl_FragColor = vec4(mix(c.rgb, c.rgb * vec3(.34, .36, .62), uDim), c.a); }`;
+void main(){ vec4 c = texture2D(uMap, vUv); c.rgb *= vec3(.95, .92, .97); gl_FragColor = vec4(mix(c.rgb, c.rgb * vec3(.34, .36, .62), uDim), c.a); }`;
 const nightFrag = /* glsl */ `uniform float uA, uAsp, uT; varying vec2 vUv;
 void main(){
   vec2 p = (vUv - .5) * vec2(uAsp, 1.), g = p * 17., i = floor(g), f = fract(g) - .5;
@@ -66,32 +70,24 @@ void main(){
 }`;
 
 // a ball for the beach, in wax
-function beachball(R) {
+function beachball() {
   const [c, x] = canvas(512, 512),
-    { wax, ring } = crayon(x, R, 5);
-  x.save();
+    W = new Crayons(x, [0, 0, 512, 512], 1.6),
+    at = (r, a) => [256 + r * Math.cos(a), 256 + r * Math.sin(a)],
+    seam = (i, r) => at(r, (i / 6) * 6.283 + 0.0022 * r); // the stripes are a little twisted
   x.beginPath();
-  x.arc(256, 256, 238, 0, 7);
-  x.fillStyle = '#fff6e2';
-  x.fill();
+  x.arc(256, 256, 236, 0, 7);
   x.clip();
-  ['#e0584f', null, '#4b7fd0', null, '#f5b52e', null].forEach((col, i) => {
-    if (!col) return;
-    const a = (i / 6) * 6.283,
-      l = [];
-    for (let k = 0; k <= 26; k++) {
-      const r = 30 + k * 8.6,
-        b = a + (k % 2 ? 0.5 : -0.5) + 0.0022 * r;
-      l.push([256 + r * Math.cos(b), 256 + r * Math.sin(b)]);
-    }
-    wax(col, 24, l);
+  [WAX.red, null, WAX.blue, null, WAX.yellow, null].forEach((col, i) => {
+    const side = (k) => [30, 100, 170, 236].map((r) => seam(i + k, r));
+    if (col) for (const n of [13, 11]) W.scribble(col, 21, side(0), side(1), n, { over: 0.01 });
   });
-  x.restore();
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * 6.283 - 0.523;
-    wax('#3b3566', 7, [0, 0.33, 0.66, 1].map((k) => [256 + 232 * k * Math.cos(a + 0.5 * k), 256 + 232 * k * Math.sin(a + 0.5 * k)]));
-  }
-  wax('#3b3566', 13, ring(256, 256, 234, 234, 40));
+  for (let i = 0; i < 6; i++) W.line(INK, 11, [6, 80, 160, 232].map((r) => seam(i, r)));
+  W.line(INK, 17, W.round(256, 256, 224, 224, -1.9, 1.03), { j: 1 });
+  W.done();
+  x.globalCompositeOperation = 'destination-over';
+  x.fillStyle = PAPER;
+  x.fillRect(0, 0, 512, 512);
   return texture(c);
 }
 
@@ -117,7 +113,7 @@ export class BallDream extends Slumber {
     this.figs = put(planeVert, figFrag, { uMap: { value: null }, uDim: this.dim }, 2);
     this.night = put(fullVert, nightFrag, { uA: { value: 0 } }, 5);
     this.night.geometry = new THREE.PlaneGeometry(2, 2);
-    const skin = beachball(this.R);
+    const skin = beachball();
     this.bin.push(this.night.geometry, skin);
     this.ball = put(
       planeVert,
@@ -133,11 +129,17 @@ export class BallDream extends Slumber {
       3,
       { premultipliedAlpha: true },
     );
-    this.arms = REACH.map((a, i) => {
-      const arm = new Arm(this.scene, { order: 9 + i * 0.01, near: 11 + i * 0.01, flip: 1 }, L.S, null, null);
+    // the kraken's own arms: the same model, the same light, the same way to curl. What is nearer than the moon is drawn once more before it
+    this.zoom = { value: 1 };
+    this.arms = REACH.map(([, k], i) => {
+      const o = POSES[k],
+        arm = new Arm(this.scene, { order: 9 + i * 0.01, near: 11 + i * 0.01, flip: 1 }, L.S, null, null);
+      Object.assign(arm.o, { grip: true, to: () => [0, -FAR, 0] });
+      arm.pose = { ...o, at: [0, 0], wave: o.wave.map(([x, y]) => [x * o.flip, y]) }; // all curl the same way
       for (const m of arm.all) {
         m.visible = false;
-        m.material.vertexShader = m.material.vertexShader.replace('vec4(vW,', `vec4(vW * ${NEAR},`);
+        m.material.vertexShader = 'uniform float uZoom; ' + m.material.vertexShader.replace('vec4(vW,', 'vec4(vW * uZoom,');
+        m.material.uniforms.uZoom = this.zoom;
         this.bin.push(m.material);
       }
       this.bin.push(arm.g);
@@ -157,13 +159,14 @@ export class BallDream extends Slumber {
     this.cam.right = w;
     this.cam.updateProjectionMatrix();
     this.who = [
-      { x: -0.62 * s, y: lerp(285, 275, f), tall: lerp(165, 235, f), col: '#e0584f' },
-      { x: lerp(-0.02, 0.02, f) * s, y: lerp(35, 205, f), tall: lerp(245, 370, f), col: '#3f9a76' },
-      { x: lerp(0.5, 0.62, f) * s, y: lerp(300, 285, f), tall: lerp(290, 430, f), col: '#4b7fd0' },
-    ].map((p) => ({ ...p, up: 0, hop: 0, bow: 0 }));
+      { x: -0.62 * s, y: lerp(285, 275, f), tall: lerp(165, 235, f) },
+      { x: lerp(-0.02, 0.02, f) * s, y: lerp(35, 205, f), tall: lerp(245, 370, f) },
+      { x: lerp(0.5, 0.62, f) * s, y: lerp(300, 285, f), tall: lerp(290, 430, f) },
+    ].map((p, i) => ({ ...FAMILY[i], ...p, wide: lerp(6, 7.5, f), up: 0, hop: 0, bow: 0 }));
     this.pet = { x: lerp(-0.1, -0.3, f) * s, y: lerp(370, 300, f), k: lerp(0.62, 0.9, f), hop: 0 };
-    this.r = lerp(27, 38, f); // the ball
-    this.big = Math.min(235, w * 0.6); // the ball in the dark
+    this.r = lerp(44, 64, f); // the ball
+    this.big = Math.min(190, w * 0.58); // the ball in the dark
+    this.zoom.value = this.big / 125;
     // the paper is drawn anew for this shape; the people on it are drawn all the time
     const k = (this.k = Math.min(1.25, (this.L.H * this.L.dpr) / 1000)),
       size = [Math.round(2 * w * k), Math.round(1000 * k)];
@@ -175,111 +178,55 @@ export class BallDream extends Slumber {
       map.minFilter = THREE.LinearFilter;
       m.material.uniforms.uMap.value = map;
       m.scale.set(2 * w, 1000, 1);
-      m.x = x;
+      m.wax = new Crayons(x, [-w, -HALF, 2 * w, 1000]);
     }
-    this.background(this.paper.x);
+    this.background();
     this.drawn = -1;
   }
   origin(x) {
     x.setTransform(this.k, 0, 0, this.k, this.w * this.k, HALF * this.k);
   }
-  background(x) {
-    const { w, f, R } = this,
-      { wax, ring, fill } = crayon(x, R, 3);
+  background() {
+    const { w, f } = this,
+      W = this.paper.wax,
+      { x } = W;
     this.origin(x);
-    x.fillStyle = '#fffaf0';
-    x.fillRect(-w, -HALF, 2 * w, 1000);
-    const sx = w * lerp(0.5, 0.56, f),
-      sy = -215,
-      sr = lerp(26, 40, f);
-    wax('#f5b52e', 11, ring(sx, sy, sr), fill(sx, sy, sr * 0.85));
-    for (let i = 0; i < 9; i++) {
-      const a = i * 0.7;
-      wax('#f5b52e', 8, [[sx + 1.4 * sr * Math.cos(a), sy + 1.4 * sr * Math.sin(a)], [sx + 2 * sr * Math.cos(a), sy + 2 * sr * Math.sin(a)]]);
-    }
-    // a house, far away, with smoke
-    const hx = -w * lerp(0.52, 0.2, f),
-      hy = lerp(10, 130, f),
-      u = lerp(46, 74, f);
-    wax('#b5673f', 8, [[hx - u, hy], [hx - u, hy - u * 1.3], [hx + u, hy - u * 1.3], [hx + u, hy], [hx - u, hy]], [[hx - u * 1.25, hy - u * 1.25], [hx, hy - u * 2.2], [hx + u * 1.25, hy - u * 1.25]]);
-    wax('#4b7fd0', 7, ring(hx - u * 0.4, hy - u * 0.75, u * 0.24, u * 0.24, 4));
-    wax('#8d5bb5', 7, [[hx + u * 0.2, hy], [hx + u * 0.2, hy - u * 0.75], [hx + u * 0.65, hy - u * 0.75], [hx + u * 0.65, hy]]);
-    wax('#9aa0bd', 6, Array.from({ length: 22 }, (_, i) => [hx + u * 0.6 + i * 2.4 + 11 * Math.cos(i * 0.9), hy - u * 2.1 - i * 5 + 11 * Math.sin(i * 0.9)]));
-    // grass
-    for (const [y, step] of [[lerp(60, 215, f), 30], [lerp(330, 310, f), 24], [430, 24]])
-      for (let q = -w; q < w; q += step) wax('#58a55c', 8, [[q, y + 12 * Math.sin(q)], [q + 9, y - 34 - 18 * R()]]);
+    W.sun(w * lerp(0.5, 0.56, f), -215, lerp(27, 44, f), 6.5);
+    W.cloud(-w * lerp(0.45, 0.6, f), lerp(-235, -170, f), lerp(42, 66, f), 5.5);
+    if (f > 0.5) W.cloud(w * 0.3, -160, 46, 5.5);
+    W.house(-w * lerp(0.52, 0.2, f), lerp(10, 130, f), lerp(44, 66, f), 6);
+    for (const [y, h] of [[lerp(66, 222, f), 34], [lerp(338, 318, f), 38], [436, 36]]) W.grass(-w, w, y, h, 7);
+    for (const [u, v] of [[-0.7, 0.8], [-0.42, 0.74], [0.1, 0.77], [0.36, 0.72], [0.62, 0.79]]) W.flower(u * w, v * HALF, 15);
     // the bag stands in the grass; nobody needs it now
-    const { x: bx, y: by, tall } = this.who[2],
-      b = tall * 0.1,
-      cx = bx + tall * lerp(0.27, 0.36, f);
-    wax('#8a5a3a', 8, [[cx - b, by], [cx - b, by - b * 1.5], [cx + b, by - b * 1.5], [cx + b, by], [cx - b, by]], [[cx - b * 0.4, by - b * 1.5], [cx - b * 0.3, by - b * 1.9], [cx + b * 0.3, by - b * 1.9], [cx + b * 0.4, by - b * 1.5]]);
-    x.textAlign = 'center';
-    const gap = lerp(25, 46, f);
-    [...'COME PLAY?'].forEach((l, i) => {
-      x.save();
-      x.translate((i - 4.5) * gap - lerp(0, 60, f), lerp(-345, -330, f) + R.sym(7));
-      x.rotate(R.sym(0.16));
-      x.font = `600 ${gap * (1.45 + 0.2 * R())}px ${FONT}`;
-      x.fillStyle = ['#d2493f', '#4b7fd0', '#58a55c', '#e08a2e', '#8d5bb5'][i % 5];
-      x.fillText(l, 0, 0);
-      x.restore();
-    });
+    const { x: a, y: b, tall } = this.who[2];
+    W.bag(a + tall * lerp(0.27, 0.38, f), b, tall * 0.085, 6);
+    W.words('COME PLAY?', -lerp(0, 40, f), -345, lerp(37, 64, f), lerp(7, 9, f));
+    W.done();
+    x.globalCompositeOperation = 'destination-over';
+    x.fillStyle = PAPER;
+    x.fillRect(-w, -HALF, 2 * w, 1000);
   }
-  // ---- the people. Drawn ten times a second, never quite the same: that is what makes a drawing breathe
+  // ---- the people. Drawn eight times a second, in one of four versions: that is what makes a drawing breathe
   people() {
-    const x = this.figs.x,
-      { wax, ring, fill } = crayon(x, this.R, 1.7),
-      gone = this.T - this.lost,
-      miss = gone > 0.5;
+    const W = this.figs.wax,
+      { x } = W,
+      miss = this.T - this.lost > 0.5; // there is no ball: all look up into the sky, the sheep, too
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, x.canvas.width, x.canvas.height);
     this.origin(x);
-    const thin = lerp(5.5, 7.5, this.f),
-      line = '#3b3566';
-    {
-      const { x: a, y, k, hop } = this.pet,
-        b = y - 70 * k - 30 * Math.sin(Math.PI * hop);
-      wax(line, thin, [[a - 34 * k, b + 34 * k], [a - 36 * k, b + 70 * k]], [[a + 34 * k, b + 34 * k], [a + 36 * k, b + 70 * k]]);
-      x.fillStyle = '#fffaf0';
-      x.beginPath();
-      x.ellipse(a, b, 66 * k, 48 * k, 0, 0, 7);
-      x.fill();
-      wax('#7d88b8', thin, Array.from({ length: 49 }, (_, i) => {
-        const q = (i / 48) * 6.283,
-          o = 1 + 0.13 * Math.abs(Math.sin(q * 4.5));
-        return [a + 62 * k * o * Math.cos(q), b + 45 * k * o * Math.sin(q)];
-      }));
-      const s = miss ? -16 * k : 0; // it, too, looks up
-      wax('#5a3a2c', thin, ring(a + 54 * k, b - 12 * k + s, 19 * k, 24 * k), fill(a + 54 * k, b - 12 * k + s, 15 * k, 20 * k));
-    }
+    W.tick = this.drawn % 4;
+    const wide = this.who[0].wide;
     for (const i of [1, 0, 2]) {
-      const p = this.who[i],
-        { x: a, tall, col } = p,
-        foot = p.y - 0.16 * tall * Math.sin(Math.PI * p.hop),
-        y = foot - tall * (1 - 0.22 * p.bow),
-        r = tall * 0.17,
-        hip = foot - tall * 0.33,
-        th = lerp(2.35, 0.62, p.up);
-      wax(col, thin * 1.3, [[a, y + r * 2], [a, hip]], fill(a, y + tall * 0.51, tall * 0.13, tall * 0.18));
-      wax(line, thin, [[a, hip], [a - tall * 0.12, foot]], [[a, hip], [a + tall * 0.12, foot]]);
-      for (const s of [-1, 1]) wax(line, thin, [[a, y + tall * 0.42], [a + s * tall * lerp(0.36, 0.46, p.up) * Math.sin(th), y + tall * (0.42 - lerp(0.44, 0.52, p.up) * Math.cos(th))]]);
-      x.fillStyle = '#fffaf0';
-      x.beginPath();
-      x.arc(a, y + r, r, 0, 7);
-      x.fill();
-      wax(line, thin, ring(a, y + r, r));
-      // it looks after the ball, and when there is none, up into the sky
-      const bx = miss ? 0 : clamp((this.bx - a) / 300, -1, 1) * r * 0.22,
-        by = miss ? -r * 0.3 : clamp((this.by - y) / 300, -1, 1) * r * 0.2;
-      for (const s of [-0.35, 0.35]) wax(line, thin * 0.95, [[a + s * r + bx, y + r * 0.78 + by], [a + s * r + bx, y + r * 0.92 + by]]);
-      if (miss) wax('#d2493f', thin * 0.8, ring(a, y + r * 1.42 + by * 0.4, r * 0.13, r * 0.16, 7));
-      else wax('#d2493f', thin * 0.8, [-1, -0.5, 0, 0.5, 1].map((k) => [a + k * r * 0.5, y + r * (1.45 - 0.22 * k * k)]));
+      const p = this.who[i];
+      W.person(p, { look: miss ? [0.1, -1.1] : [clamp((this.bx - p.x) / 260, -1, 1), clamp((this.by - p.y + p.tall * 0.85) / 200, -1, 1)], oh: miss });
     }
+    W.sheep(this.pet.x, this.pet.y, this.pet.k, { hop: this.pet.hop, up: miss ? 1 : 0, wide: wide * 0.85 });
+    W.done();
     this.figs.material.uniforms.uMap.value.needsUpdate = true;
   }
   // above the head, in both hands
   hands(p) {
-    return [p.x, p.y - p.tall * (1.06 - 0.22 * p.bow) - this.r * 0.75 - 0.16 * p.tall * Math.sin(Math.PI * p.hop)];
+    return [p.x, p.y - p.tall * (1.06 - 0.22 * p.bow) - this.r * 0.85 - 0.16 * p.tall * Math.sin(Math.PI * p.hop)];
   }
 
   // ---- the game
@@ -404,32 +351,20 @@ export class BallDream extends Slumber {
       this.creep = true;
       slither();
     }
-    const deep = 9000; // far above the "sea" of the arms' own space
+    const o = r / this.zoom.value;
     this.arms.forEach((arm, i) => {
-      const t = s - ARMS - 0.22 * ((i * 5) % 6),
-        a = REACH[i] + 0.05 * Math.sin(s * 1.3 + i),
-        q = smooth(0.7, 2.6, t), // how far it has closed
-        u = [Math.cos(a), -Math.sin(a)],
-        o = r / NEAR,
-        at = (far, side, z) => [o * (u[0] * far - u[1] * side), o * (u[1] * far + u[0] * side) - deep, z * o];
-      const wave = 0.05 * Math.sin(s * 2.1 + i * 2);
-      arm.set(
-        [
-          at(0.25, 0, -0.7),
-          at(0.75, 0, -0.65),
-          at(1.12, 0.02, -0.4),
-          at(1.4 + wave, 0.16, 0),
-          at(1.42 + wave, 0.46, 0.35),
-          at(lerp(1.5, 1.16, q), lerp(0.85, 0.68, q), 0.5),
-          at(lerp(1.62, 0.95, q) + wave, lerp(1.05, 0.62, q), 0.55),
-          at(lerp(1.5, 0.84, q) + wave, lerp(1.2, 0.46, q), 0.55),
-        ],
-        null,
-        0,
-        smooth(0, 2, t),
-        o * 0.19,
-        { x: 0, y: deep },
-      );
+      const t = s - ARMS - 0.13 * ((i * 5) % 6),
+        a = REACH[i][0],
+        q = 0.86 * smooth(1.3, 3.7, t), // how far it has closed. It never gets there
+        [c, n] = [Math.sin(a), Math.cos(a)], // turns "up" into the way the arm comes out
+        out = 0.55 * o, // it grows out from behind the moon
+        W = idle(arm.pose, s, i * 1.7, q).map(([x, y, z], j) => {
+          const v = y - ROOT - out;
+          return [x * c - v * n, x * n + v * c - FAR, z - 40 + j];
+        }),
+        at = (far, off, z) => [o * (n * far + c * off), o * (-c * far + n * off) - FAR, z * o],
+        G = [W[0], W[1], at(0.95, 0, -0.35), at(1.32, 0.03, -0.1), at(1.46, 0.16, 0.2), at(1.34, 0.34, 0.45), at(1.06, 0.42, 0.6), at(0.8, 0.36, 0.68), at(0.68, 0.18, 0.7), at(0.78, 0.04, 0.7), at(0.93, 0.1, 0.7), at(0.92, 0.23, 0.7)];
+      arm.set(W, G, q, smooth(0, 1.7, t), arm.pose.wid, { x: 0, y: FAR });
     });
   }
   frame(dt) {
@@ -444,7 +379,8 @@ export class BallDream extends Slumber {
     }
     const cold = smooth(0.4, 3, s);
     this.dim.value = cold * 0.75;
-    u.uClear.value = 0.8;
+    u.uClear.value = 1;
+    u.uPure.value = lerp(0.6, 1, smooth(DARK - 1, DARK, s)); // the drawing keeps its colours, and the bad part is as clear as day
     u.uWob.value = this.still * lerp(0.75, 1.1, cold);
     u.uShow.value = s > CUT ? 0 : smooth(0.7, 2.6, T);
     u.uHole.value
@@ -460,7 +396,7 @@ export class BallDream extends Slumber {
     }
     if (!(s > DARK)) {
       this.play(T, dt);
-      const f = Math.floor(T * 10);
+      const f = Math.floor(T * 8);
       if (f !== this.drawn) {
         this.drawn = f;
         this.people();

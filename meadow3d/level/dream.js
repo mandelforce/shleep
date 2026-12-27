@@ -10,7 +10,8 @@ import * as THREE from 'three';
 import { LivingSheep } from '../sheeplife.js';
 import { putOn } from './gifts.js';
 import { clamp, lerp, smooth } from './util.js';
-import { Slumber, fullVert, canvas, texture, FONT, crayon } from './slumber.js';
+import { Slumber, fullVert, canvas, texture, FONT } from './slumber.js';
+import { Crayons, FAMILY, PAPER as SHEET } from './crayon.js';
 import { tumble, rustle, stamp, ringing, tock, baa, lullaby, leap, seat, squelch } from './sound.js';
 import { keep } from './keep.js';
 
@@ -216,58 +217,30 @@ function form(R) {
   return texture(c);
 }
 // a child has drawn it, with wax crayons: the sun, a small one and a sheep, and a big one with a bag, who is just leaving or just coming home
-function drawing(R) {
-  const [c, x] = canvas(760, 1026);
-  x.fillStyle = '#fffaf0';
+function drawing() {
+  const [c, x] = canvas(760, 1026),
+    [back, y] = canvas(760, 1026),
+    W = new Crayons(y, [0, 0, 760, 1026]),
+    F = new Crayons(x, W.box),
+    [child, , big] = FAMILY;
+  W.sun(645, 320, 46, 8);
+  W.cloud(150, 330, 62, 7);
+  W.grass(-10, 770, 965, 62, 11);
+  W.words('COME PLAY?', 380, 165, 82, 13);
+  W.bag(700, 905, 36, 8);
+  W.flower(262, 960, 17);
+  W.flower(470, 985, 17);
+  W.done();
+  F.sheep(125, 915, 0.95, { wide: 8 });
+  F.person({ ...child, x: 335, y: 905, tall: 245, wide: 8.5, up: 0.35 }, { look: [0.7, -0.6] });
+  F.person({ ...big, x: 545, y: 905, tall: 440, wide: 9.5 }, { look: [-0.7, 0.7] });
+  F.done();
+  x.globalCompositeOperation = 'destination-over';
+  x.drawImage(back, 0, 0);
+  x.fillStyle = SHEET;
   x.fillRect(0, 0, 760, 1026);
-  x.lineCap = x.lineJoin = 'round';
-  const { wax, ring, fill } = crayon(x, R);
-  wax('#f5b52e', 13, ring(655, 330, 48), fill(655, 330, 42));
-  for (let i = 0; i < 9; i++) {
-    const a = i * 0.7;
-    wax('#f5b52e', 10, [[655 + 68 * Math.cos(a), 330 + 68 * Math.sin(a)], [655 + 100 * Math.cos(a), 330 + 100 * Math.sin(a)]]);
-  }
-  for (let i = 0; i < 30; i++) wax('#58a55c', 10, [[10 + i * 25.5, 960 + 14 * Math.sin(i)], [20 + i * 25.5, 890 + 22 * R()]]);
-  // somebody: feet at (a, 905), so tall, in this colour, arms from the shoulders to there
-  const body = (a, tall, col, ...arms) => {
-    const y = 905 - tall,
-      r = tall * 0.17;
-    wax(col, 11, [[a, y + r * 2], [a, 905 - tall * 0.32]], fill(a, y + tall * 0.51, tall * 0.13, tall * 0.18));
-    wax('#3b3566', 11, [[a, 905 - tall * 0.33], [a - tall * 0.12, 905]], [[a, 905 - tall * 0.33], [a + tall * 0.12, 905]]);
-    for (const [u, v] of arms) wax('#3b3566', 11, [[a, y + tall * 0.42], [a + u, 905 - v]]);
-    wax('#3b3566', 9, ring(a, y + r, r));
-    wax('#3b3566', 9, [[a - r * 0.35, y + r * 0.8], [a - r * 0.35, y + r * 0.9]], [[a + r * 0.35, y + r * 0.8], [a + r * 0.35, y + r * 0.9]]);
-    wax('#d2493f', 8, [-1, -0.5, 0, 0.5, 1].map((k) => [a + k * r * 0.5, y + r * (1.45 - 0.2 * k * k)]));
-  };
-  body(335, 235, '#e0584f', [-78, 200], [84, 196]);
-  body(585, 440, '#4b7fd0', [-104, 226], [82, 190]);
-  wax('#8a5a3a', 11, [[640, 716], [724, 716], [724, 782], [640, 782], [640, 716]], [[664, 714], [668, 698], [698, 698], [700, 714]]);
-  // the sheep
-  wax('#3b3566', 11, [[110, 850], [108, 905]], [[190, 850], [192, 905]]);
-  x.fillStyle = '#fffaf0';
-  x.beginPath();
-  x.ellipse(150, 800, 84, 62, 0, 0, 7);
-  x.fill();
-  wax('#7d88b8', 9, Array.from({ length: 73 }, (_, i) => {
-    const a = (i / 72) * 6.28,
-      k = 1 + 0.13 * Math.abs(Math.sin(a * 4.5));
-    return [150 + 80 * k * Math.cos(a), 800 + 58 * k * Math.sin(a)];
-  }));
-  wax('#5a3a2c', 10, ring(218, 784, 24, 30), fill(218, 784, 20, 26));
-  // what it says, every letter for itself
-  x.textAlign = 'center';
-  [...'COME PLAY?'].forEach((l, i) => {
-    x.save();
-    x.translate(92 + i * 64, 178 + R.sym(15));
-    x.rotate(R.sym(0.16));
-    x.font = `600 ${94 + 16 * R()}px ${FONT}`;
-    x.fillStyle = ['#d2493f', '#4b7fd0', '#58a55c', '#e08a2e', '#8d5bb5'][i % 5];
-    x.fillText(l, 0, 0);
-    x.restore();
-  });
   return texture(c);
 }
-// the photo in the frame: one big, one small, and something white between them. More cannot be made out yet
 function photo() {
   const [a, x] = canvas(22, 28),
     [c, y] = canvas(220, 280);
@@ -669,7 +642,7 @@ export class Dream extends Slumber {
       forms = [form(this.R), form(this.R)],
       done = mark('DONE', '#2f8a5f', 560, this.R);
     this.later = mark('LATER', '#c2414b', 425, this.R);
-    const own = drawing(this.R);
+    const own = drawing();
     this.bin.push(g);
     for (const map of [...forms, done, this.later, own]) {
       this.bin.push(map);
