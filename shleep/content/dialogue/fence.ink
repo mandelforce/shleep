@@ -19,6 +19,7 @@
 //   evening 2 10  the second evening begins; it takes 10 sheep to fall asleep
 //   count 5       until 5 more sheep are counted       gloom      the sheep lose heart, jump lower, and stare in the end
 //   dream         right before sleep: once the eyes are shut, the dream about work (meadow3d/level/dream.js), about 30 seconds
+//   dream ball    the second dream (dreamball.js), also about 30 seconds
 //   sleep         the player sleeps, until a tap       gate_open, colleague, all_look, back_to_work
 //   arm, pull, nightcap_falls, five_come, look_at_cap, look_left, look_at_player, huddle, step_forward, come_close, knock
 
@@ -74,8 +75,9 @@ Nightcap: Not in front of The Client. # whisper
 And only now do they all look at the player. # fx: all_look
 News: Baa.
 Nightcap: Never break character. # whisper
-The gate stays open. They go on jumping next to it. # fx: back_to_work # fx: count 5
+The gate stays open, unless the player shuts it. They go on jumping next to it. # fx: back_to_work # fx: count 5
 Nightcap: Good night, @name. # whisper # hold: 0
+The second dream: the child's drawing has come alive, and the three of them play ball. Then the ball is missing. It comes back in the dark, turns grey, turns into the moon, and arms reach round it. Cut. # fx: dream ball
 Dark, and quiet. # fx: sleep
 -> evening_3
 

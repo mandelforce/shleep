@@ -604,9 +604,9 @@ const from = (A, p, v = 1) => {
   return g;
 };
 // a chord that cannot decide, sinking all the time
-export const dreamHum = now((A, t) => {
+export const dreamHum = now((A, t, d = 36) => {
   [-24, -17, -12.15, -9, -4.9].forEach((h, i) =>
-    note(A, deaf(A), pitch(h), t + 0.4 + i * 0.7, 36, 0.11 / (1 + i * 0.3), { soft: 3.5, bend: pitch(h - 0.8), type: i ? 'sine' : 'triangle' }),
+    note(A, deaf(A), pitch(h), t + 0.4 + i * 0.7, d, 0.11 / (1 + i * 0.3), { soft: 3.5, bend: pitch(h - 0.8), type: i ? 'sine' : 'triangle' }),
   );
 });
 // a tower tips: it creaks, hangs, and the bundles come down

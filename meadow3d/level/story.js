@@ -127,7 +127,7 @@ export class Story {
     while (b.line || b.choices) {
       for (const f of b.scenes) {
         const [name, ...args] = f.split(' ');
-        if (SCENES[name]) yield* this[SCENES[name]](...args.map(Number));
+        if (SCENES[name]) yield* this[SCENES[name]](...args.map((a) => (isNaN(a) ? a : +a)));
         else console.warn('The story asks for an unknown scene:', f);
       }
       if (b.choices) {
@@ -169,7 +169,8 @@ export class Story {
     this.hold = false;
     this.due = this.gloom = 0;
     this.gloomy = false;
-    if (round === 1) import('./dream.js').catch(() => {}); // it will be needed soon
+    if (round < 3) (round === 1 ? import('./dream.js') : import('./dreamball.js')).catch(() => {}); // it will be needed soon
+    this.gate = false; // may the player swing the gate? Only on the second evening, once News has flung it open
     if (round === 3) this.mould();
     L.sleep.need = need;
     L.sleep.n = 0;
@@ -201,8 +202,8 @@ export class Story {
     if (Z.asleep) this.front.q.murmur = true;
   }
   // it waits until the eyes are shut, then it has the screen (Level.frame); the script goes on when the player wakes up
-  *dream() {
-    this.L.startDream();
+  *dream(which) {
+    this.L.startDream(which);
   }
   *sleep() {
     keep.round = this.round + 1; // whoever sleeps on goes on with the next evening
@@ -377,6 +378,7 @@ export class Story {
     yield out;
     this.front.q.look = null;
     this.hold = false;
+    this.gate = true;
     const x = L.view.x0 + L.view.w + 120;
     yield this.walk(news, x, L.pathY(x) + 9, 230);
     this.dismiss(news);

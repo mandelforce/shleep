@@ -42,6 +42,21 @@ const dream = async () => {
   await M.startDream();
   for (let t = 0; t < 5; t += 0.1) M.frame(t, 0.1);
 };
+// the second dream: the ball is on its way to the player; and the arms round the moon
+const ball = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream('ball');
+  for (let t = 0; t < 4.3; t += 0.1) M.frame(t, 0.1);
+};
+const moon = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream('ball');
+  for (let t = 0; t < 40 && !(M.dream.T > M.dream.lost + 10.7); t += 0.1) M.frame(t, 0.1);
+};
 // the player has taken the chair
 const atWork = async () => {
   await document.fonts.load('600 60px Fredoka');
@@ -89,6 +104,8 @@ const VIEWS = {
   'phone-dream': ['view=fence', PHONE, null, dream],
   'dream-work': ['view=fence', WIDE, null, atWork],
   'dream-later': ['view=fence', PHONE, null, later],
+  'dream-ball': ['view=fence', PHONE, null, ball],
+  'dream-moon': ['view=fence', WIDE, null, moon],
 };
 // a view may differ by this much, compared at a third of its size so that the compression of the stored pictures doesn't
 // count: mean difference per colour channel (0..255), and share of pixels that are clearly different
