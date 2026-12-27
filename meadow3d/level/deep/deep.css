@@ -26,7 +26,6 @@ body.indeep #vig { display: none; }
   #deep #cap { left: 24%; right: 24%; }
   #deep #panel { left: auto; right: calc(14px + env(safe-area-inset-right)); width: min(46%, 560px); }
   #deep[data-stage=hq] #cap { left: calc(4% + env(safe-area-inset-left)); right: auto; width: 26%; top: 38% !important; }
-  #deep[data-stage=desk] #cap { left: calc(4% + env(safe-area-inset-left)); right: auto; width: 24%; top: 62% !important; }
   #deep[data-stage=hq] #panel { width: min(33%, 420px); }
 }
 /* the level's own buttons while the player is in here */

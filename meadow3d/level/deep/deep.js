@@ -7,9 +7,7 @@ import { MIST } from './mist.js';
 import { THREE, W, H, HOR, F, clamp, lerp, smooth, art, load, unload, track } from './kit.js';
 import { World, STEP, HINT, LAKE, HOUSE, pathX } from './world.js';
 import { Booth, HQ } from './stage.js';
-import { Study } from './study.js';
 import * as snd from './sound.js';
-import { rustle } from '../sound.js';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PAGE = `<div id="veil"></div><div id="cap" role="status"></div><section id="panel" hidden aria-live="polite"><h2>Helpy, your Sleep Success Friend</h2><p id="say"></p><div id="picks"></div></section>`;
 const root = document.createElement('div');
@@ -40,7 +38,6 @@ let r,
   world,
   booth,
   hq,
-  study,
   stage = 'wood',
   T = 0,
   tap = null,
@@ -65,13 +62,11 @@ function fit(w, h, dpr) {
     };
   const wood = cut(260, 830),
     b = cut(700, 600, 1430),
-    q = cut(500, 880, 1900),
-    d = cut(500, 640, 1600);
+    q = cut(500, 880, 1900);
   b.x = lerp(b.x, 290 - 0.27 * b.w, side);
   b.y = lerp(b.y, 146, side);
   q.y = lerp(q.y, 160, side);
-  d.y = lerp(d.y, 432, side);
-  cuts = { wood, booth: b, hq: q, desk: d };
+  cuts = { wood, booth: b, hq: q };
   wood.y = lerp(wood.y, 262, side);
   world.aim(wood, wood.k * dpr);
 }
@@ -467,7 +462,6 @@ function* above() {
   stage = 'hq';
   const q9 = hq;
   q9.mix = 0;
-  q9.lit = 0;
   q9.lidWant = q9.lid = 0.22;
   q9.flies.forEach((f) => {
     f.on = 1;
@@ -506,45 +500,6 @@ function* count() {
   hq.look = [Math.cos(f.a) * 0.6, 0.2];
   hq.lidWant = 0.3 + i * 0.09;
 }
-// one window in the city is still lit. Behind it stands the player's own desk
-const LIT = [401, 846];
-function* lit() {
-  const q9 = hq;
-  cap('');
-  q9.lit = 1;
-  yield 1.1;
-  yield* ramp(3, (q) => {
-    const e = q * q * (3 - 2 * q);
-    q9.view = { x: lerp(W / 2, LIT[0], Math.min(1, e * 1.6)), y: lerp(H / 2, LIT[1], Math.min(1, e * 1.6)), k: Math.pow(16, e) };
-    veil('#ffdf9e', smooth(0.82, 1, q));
-  });
-  yield () => study;
-  study.restart();
-  stage = 'desk';
-  high = 6;
-  tap = null;
-  yield* ramp(1.2, (q) => veil('#ffdf9e', 1 - q));
-}
-// the next draft: the first lies there already, the others come when the player takes the one above away
-function* draft() {
-  if (study.at >= 0) {
-    tap = null;
-    for (let t = 0; !tap && t < 7;) t += yield 0;
-    cap('');
-    rustle(0, 1);
-  } else yield 0.5;
-  study.next();
-  yield 0.9;
-}
-function* back() {
-  cap('');
-  yield* ramp(1, (q) => veil('#0a2350', q));
-  stage = 'hq';
-  high = 6;
-  hq.view = { x: W / 2, y: H / 2, k: 1 };
-  hq.lit = 0.4;
-  yield* ramp(1, (q) => veil('#0a2350', 1 - q));
-}
 function* closes() {
   hq.lidWant = 1;
   snd.forest(0.7);
@@ -568,9 +523,6 @@ const SCENES = {
   pipe,
   hq: company,
   count,
-  window: lit,
-  draft,
-  window_back: back,
   eye_closes: closes,
 };
 
@@ -747,12 +699,12 @@ function step(dt) {
   type(dt);
   advance(dt);
   if (stage === 'wood') world.update(dt, o);
-  else ({ booth, hq, desk: study })[stage].update(dt);
+  else (stage === 'booth' ? booth : hq).update(dt);
 }
 function draw() {
   if (stage === 'wood') world.render();
   else {
-    const s = { booth, hq, desk: study }[stage];
+    const s = stage === 'booth' ? booth : hq;
     s.aim(cuts[stage]);
     r.render(s.scene, s.cam);
   }
@@ -785,7 +737,6 @@ function press(x, y) {
     if (h === 'letter') snd.drip();
     return;
   }
-  if (stage === 'desk') tap = [x, y];
   if (stage !== 'wood') return;
   // small things first: plants, eyes, the sheep
   if (world.z < 3000) {
@@ -916,7 +867,7 @@ export class Deep {
     if (booth || this.late) return;
     this.late = true;
     const run = world;
-    Promise.all([load(this.feeder, this.base, 'house'), document.fonts.load('600 40px Caveat').catch(() => {})]).then(
+    load(this.feeder, this.base, 'house').then(
       () => {
         if (world !== run) return;
         const self = this;
@@ -928,16 +879,9 @@ export class Deep {
             yield;
             yield* self.ready(b.scene, b.cam);
             yield* self.ready(q.scene, q.cam);
-            const d = new Study();
-            for (const t of d.maps) {
-              yield;
-              r.initTexture(t);
-            }
-            yield* self.ready(d.scene, d.cam);
             if (world === run) {
               booth = b;
               hq = q;
-              study = d;
             }
             self.late = false;
           })(),
@@ -1019,7 +963,6 @@ export class Deep {
       ...[world.kb, world.kf, world.kh].map((k) => k.scene),
       booth && booth.scene,
       hq && hq.scene,
-      study && study.scene,
     ].filter(Boolean);
     for (const c of S)
       c.traverse((q) => {
@@ -1027,8 +970,7 @@ export class Deep {
         if (q.material) q.material.dispose();
       });
     for (const k of [world.sh, world.kb, world.kf, world.kh]) k.rt.dispose();
-    if (study) study.free();
-    world = booth = hq = study = null;
+    world = booth = hq = null;
     unload();
   }
 }
@@ -1048,9 +990,6 @@ export const test = {
   },
   get hq() {
     return hq;
-  },
-  get study() {
-    return study;
   },
   get story() {
     return story;

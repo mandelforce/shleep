@@ -201,7 +201,7 @@ export class Level {
   // the code of the dream is only fetched in a night that has one (story.js does so early in the evening)
   async startDream() {
     try {
-      const [{ Dream }] = await Promise.all([import('./dream.js'), document.fonts.load('600 40px Caveat').catch(() => {})]);
+      const { Dream } = await import('./dream.js');
       if (this.sleep.asleep) this.dream = new Dream(this);
     } catch (e) {
       console.warn('a night without a dream:', e);

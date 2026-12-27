@@ -169,10 +169,7 @@ export class Story {
     this.hold = false;
     this.due = this.gloom = 0;
     this.gloomy = false;
-    if (round === 1) {
-      import('./dream.js').catch(() => {}); // it will be needed soon
-      document.fonts.load('600 40px Caveat').catch(() => {});
-    }
+    if (round === 1) import('./dream.js').catch(() => {}); // it will be needed soon
     if (round === 3) this.mould();
     L.sleep.need = need;
     L.sleep.n = 0;

@@ -333,12 +333,6 @@ export class HQ extends Sheet {
       m.at(W / 2, H / 2);
     }
     this.capsB = [0, 1, 2, 3].map(() => picture(s, 'capout', 15));
-    // a window in the city; somebody is still at work, or has forgotten the light
-    this.lit = this.litNow = 0;
-    this.win = [
-      sprite(s, GLOW, 90, 90, 17, { add: true }).tint(1, 0.7, 0.3).at(401, 846),
-      sprite(s, GLOW, 13, 17, 18, { add: true }).tint(1, 0.9, 0.6).at(401, 846),
-    ];
     this.flies = Array.from({ length: 7 }, (_, i) => ({
       a: (i / 7) * Math.PI * 2,
       h: sprite(s, GLOW, 70, 70, 30, { add: true }).tint(1, 0.8, 0.3),
@@ -356,8 +350,6 @@ export class HQ extends Sheet {
     u.x += (this.look[0] - u.x) * (1 - Math.exp(-dt * 3));
     u.y += (this.look[1] - u.y) * (1 - Math.exp(-dt * 3));
     this.above.alpha(1 - this.mix);
-    this.litNow += (this.lit - this.litNow) * (1 - Math.exp(-dt * 5));
-    this.win.forEach((w, i) => w.alpha(this.mix * this.litNow * (i ? 1 : 0.7)));
     if (this.mix <= 0) return;
     const br = 1 + 0.008 * Math.sin(t * 1.1),
       bob = Math.sin(t * 0.55) * 4;

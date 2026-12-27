@@ -53,18 +53,14 @@ const atWork = async () => {
     M.frame(t, 0.1);
   }
 };
-// the second claim has just been denied; the first one got the heavy stamp
-const denied = async () => {
-  await Promise.all([document.fonts.load('600 60px Fredoka'), document.fonts.load('600 60px Caveat')]);
+// the last sheet has been stamped
+const later = async () => {
+  await document.fonts.load('600 60px Fredoka');
   M.sleep.deep = 8.5;
   M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
   await M.startDream();
-  for (let t = 0; t < 40 && !(M.dream.denied && M.dream.job.t > 0.3); t += 0.1) {
+  for (let t = 0; t < 40 && !(M.dream.T > M.dream.put + 1.2); t += 0.1) {
     if (t > 3 && t < 3.1) M.dream.sit();
-    if (M.dream.job?.phase === 'wait') {
-      if (M.dream.job.i) M.dream.choose('deny');
-      else M.dream.hold(true);
-    }
     M.frame(t, 0.1);
   }
 };
@@ -92,7 +88,7 @@ const VIEWS = {
   dream: ['view=fence', WIDE, null, dream],
   'phone-dream': ['view=fence', PHONE, null, dream],
   'dream-work': ['view=fence', WIDE, null, atWork],
-  'dream-denied': ['view=fence', PHONE, null, denied],
+  'dream-later': ['view=fence', PHONE, null, later],
 };
 // a view may differ by this much, compared at a third of its size so that the compression of the stored pictures doesn't
 // count: mean difference per colour channel (0..255), and share of pixels that are clearly different

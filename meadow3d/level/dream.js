@@ -1,22 +1,19 @@
-// The first dream: work, and it is the player's own: their name stands on the desk, and on the papers. At first it is calm. A desk in the
-// middle of nowhere, a lamp, crooked towers of paper, an empty chair that waits. Whoever takes the chair (sit) has begun to work: claims
-// from sleepers, to be stamped (work). DENY is light and quick, and pays; ACCEPT weighs ten tons. With every DENY there is one more round
-// mark on the mug, as if something with suckers had held it. Nobody says a word about it. The last claim is the player's own, and it is
-// declined whatever they do. Then everything falls, and weighs nothing.
-// Whatever The Client denies by day, the kraken takes by night: that is what the story is about. The answers on the stamps are in the
-// player's own handwriting (HAND); the App says the same sentences, and at HQ the drafts of them lie on the player's desk (deep/study.js).
+// The first dream: work, and it is the player's own: their name stands on the desk. At first it is calm. A desk in the middle of nowhere,
+// a lamp, crooked towers of paper, an empty chair that waits. Whoever takes the chair (sit) goes on doing what they did all evening:
+// sheep jump, the player taps (count). But now each brings a sheet of paper, every tap is a stamp, DONE, and for every one that is done
+// two more come (WAVES). The last sheet comes without a sheep: a child has drawn it. The hand is already moving, and it stamps LATER.
+// Then everything falls, and weighs nothing. Nobody explains it. The drawing is meant to come back on the last night (drawing()).
 // Behind the desk sits the sheep with the nightcap. It ducks when a tower falls, and in the end it jumps once more, slowly and sound asleep.
 // Whoever does nothing sees it all the same: after a while the chair comes by itself. The player looks at it through a hole in the clouds (Rim).
-// It begins once the eyes are shut (sleep.js), lasts half a minute to a minute, and leaves the player asleep. Called by the story: `# fx: dream`.
+// It begins once the eyes are shut (sleep.js), lasts about half a minute, and leaves the player asleep. Called by the story: `# fx: dream`.
 import * as THREE from 'three';
 import { LivingSheep } from '../sheeplife.js';
 import { putOn } from './gifts.js';
 import { CALM } from './bounds.js';
 import { clamp, lerp, smooth, rng } from './util.js';
-import { dreamHum, tumble, rustle, stamp, ringing, tock, baa, lullaby, leap, seat, squelch, coins, fanfare, drag } from './sound.js';
+import { dreamHum, tumble, rustle, stamp, ringing, tock, baa, lullaby, leap, seat, squelch } from './sound.js';
 import { quiet } from './audio.js';
-import { keep, save } from './keep.js';
-import { SAID, FONT, HAND, canvas, texture, mine, write, sign, mugged } from './desk.js';
+import { keep } from './keep.js';
 
 const FLOOR = -2.4; // where the towers stand, in the mist
 // the towers: [x, z, where they begin, how high]
@@ -33,39 +30,11 @@ const TOWERS = [
   [2.3, 2.2, FLOOR, 2.3],
 ];
 const SHEETS = 220; // so many can be in the air
-// what flies past. read: seconds until it is gone, come: how long it takes until it can be read. @name is the player's.
-// hasty: it trembles, and gets a second stamp. glimpse: gone before anybody can be sure
-const PAGES = {
-  urgent: {
-    stamp: 'URGENT',
-    ink: '#d9702b',
-    head: 'To: @name',
-    lines: ['Open claims: 4,211', 'Due: yesterday', 'Decide. Do not read.'],
-    read: 3.2,
-    come: 0.6,
-    hasty: true,
-  },
-  missing: { missing: true, read: 1.7, glimpse: true },
-  explain: { head: 'Explain yourself', lines: ['Why did you help?', '(  ) By mistake', '(  ) Also by mistake'], read: 2.6, glimpse: true },
-};
-// what has to be decided, one after the other. The last one is the player's own
-const CLAIMS = [
-  'My dream had adverts in it.',
-  'I was awake. You charged me for sleeping.',
-  'I would like my sheep back.',
-  'Who is watching me? It has many arms.',
-  'I never agreed to this.',
-  'Please stop counting me.',
-  { own: true, head: 'Request for leave', text: 'One day off, please. I promised.', from: '@name' },
-];
-// the answers. The App says two of them as well (desk.js)
-const MARKS = {
-  deny: ['DENIED', '#c2414b', SAID.sorry],
-  accept: ['ACCEPTED', '#2f8a5f', 'Sorry about that.'],
-  own: ['DECLINED', '#c2414b', SAID.okay],
-};
+// the sheep: when each jumps, in seconds after the player sat down. One, then two, then four
+const WAVES = [2.2, 4.5, 5.35, 7.3, 8.05, 8.8, 9.55],
+  JUMP = 2, // seconds one jump takes
+  LAST = 12.2; // the drawing comes
 const ALONE = 9; // so long the chair waits; then it comes by itself
-const COINS = 40;
 const END = 6; // seconds the last part takes
 const PAPER = [0.98, 0.94, 0.85],
   COVERS = [
@@ -215,6 +184,24 @@ void main(){
 }`;
 
 // ---- pictures
+const canvas = (w, h) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return [c, c.getContext('2d')];
+};
+const texture = (c) => {
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = 4;
+  return t;
+};
+const FONT = 'Fredoka, ui-rounded, system-ui, sans-serif';
+// text that never gets wider than w
+const write = (x, text, px, py, size, w, font = FONT) => {
+  x.font = `600 ${size}px ${font}`;
+  x.font = `600 ${Math.min(size, (size * w) / x.measureText(text).width)}px ${font}`;
+  x.fillText(text, px, py);
+};
 // a stamp, worn. bare: without paper under it
 function press(x, word, ink, [px, py, turn], R, bare) {
   const [s, y] = canvas(760, 330);
@@ -251,174 +238,107 @@ function press(x, word, ink, [px, py, turn], R, bare) {
   x.drawImage(s, -380, -165);
   x.restore();
 }
-// somebody is looking for a sheep
-function poster(x) {
-  x.fillStyle = '#2a2358';
-  x.textAlign = 'center';
-  write(x, 'MISSING', 380, 190, 150, 640);
-  x.lineWidth = 9;
-  x.strokeStyle = '#2a2358';
-  x.fillStyle = '#c9d2ee';
-  x.fillRect(110, 260, 540, 470);
-  x.strokeRect(110, 260, 540, 470);
-  x.lineWidth = 24;
-  for (const l of [270, 330, 430, 490]) {
-    x.beginPath();
-    x.moveTo(l, 600);
-    x.lineTo(l, 680);
-    x.stroke();
-  }
-  const ball = (cx, cy, rx, ry, c) => {
-    x.fillStyle = c;
-    x.beginPath();
-    x.ellipse(cx, cy, rx, ry, 0, 0, 7);
-    x.fill();
-  };
-  ball(380, 500, 190, 145, '#2a2358');
-  ball(380, 500, 182, 137, '#f3e6d3');
-  ball(315, 520, 30, 16, '#4b3128');
-  ball(485, 520, 30, 16, '#4b3128');
-  ball(400, 530, 62, 78, '#4b3128');
-  for (const e of [370, 430]) {
-    ball(e, 470, 31, 31, '#fffdf6');
-    ball(e, 474, 12, 12, '#1c1535');
-  }
-}
-// a form: what it is about can be read, the rest is handwriting that means nothing
-function page(o, R) {
-  const W = 760,
-    H = 1026,
-    [c, x] = canvas(W, H);
-  x.fillStyle = '#fbf3df';
-  x.fillRect(0, 0, W, H);
-  x.lineCap = 'round';
-  if (o.missing) poster(x);
-  else {
-    x.fillStyle = '#3a3a72';
-    write(x, mine(o.head), 66, 122, 68, 630);
-    o.lines.forEach((l, i) => write(x, mine(l), 66, 196 + 62 * i, 48, 620));
-  }
-  x.strokeStyle = '#7a7fa8';
-  x.globalAlpha = 0.75;
-  x.lineWidth = 7;
-  for (let y = o.missing ? 800 : 376; y < 930; y += 46) {
-    if (R() < 0.12) continue;
-    const to = 70 + 610 * (0.6 + 0.4 * R());
-    x.beginPath();
-    x.moveTo(70, y);
-    for (let u = 70; u < to; u += 13) {
-      if (R() < 0.13) x.moveTo((u += 16), y);
-      else x.quadraticCurveTo(u + 3, y - 7 - 17 * R(), u + 13, y + 3 * R());
-    }
-    x.stroke();
-  }
-  // the ring of a cup
-  x.strokeStyle = '#a5794e';
-  x.globalAlpha = 0.25;
-  x.lineWidth = 11;
-  x.beginPath();
-  x.arc(585, 850, 88, 0.4, 5.9);
-  x.stroke();
-  x.globalAlpha = 1;
-  if (!o.stamp) return [texture(c)];
-  press(x, o.stamp, o.ink, [W / 2, H * 0.5, -0.2], R);
-  const maps = [texture(c)];
-  if (o.hasty) {
-    const [c2, x2] = canvas(W, H);
-    x2.drawImage(c, 0, 0);
-    press(x2, o.stamp, o.ink, [W / 2 + 26, H * 0.74, 0.13], R, true);
-    maps.push(texture(c2));
-  }
-  return maps;
-}
-// a claim: who wants what. Drawn into the same canvas again and again
+// what a stamp leaves on a sheet
 const SMALL = 0.75;
-function claim(x, i) {
-  const c = CLAIMS[i],
-    { own, head = `Claim ${(4211 - i).toLocaleString('en')}`, text = c, from = `Sleeper no. ${[97, 12, 3051, 7, 640, 88][i]}` } = c;
-  x.setTransform(SMALL, 0, 0, SMALL, 0, 0);
-  x.fillStyle = '#fbf3df';
-  x.fillRect(0, 0, 760, 1026);
-  x.textAlign = 'left';
-  x.fillStyle = '#7a7fa8';
-  write(x, head, 62, 104, 46, 636);
-  x.fillRect(62, 132, 636, 5);
-  x.fillStyle = '#2f2c66';
-  const font = `600 ${own ? 112 : 84}px ${own ? HAND : FONT}`;
-  x.font = font;
-  let line = '',
-    y = own ? 246 : 232;
-  for (const word of text.split(' ')) {
-    if (line && x.measureText(line + ' ' + word).width > 636) {
-      x.fillText(line, 62, y);
-      y += own ? 96 : 92;
-      line = word;
-    } else line += (line && ' ') + word;
-  }
-  x.fillText(line, 62, y);
-  x.fillStyle = '#7a7fa8';
-  write(x, mine(from), 62, y + 78, own ? 76 : 44, 636, own ? HAND : FONT);
-}
-// what a stamp leaves on it, with the answer in the player's hand
-function mark([word, ink, answer], R) {
+function mark(word, ink, y, R) {
   const [c, x] = canvas(760 * SMALL, 1026 * SMALL);
   x.scale(SMALL, SMALL);
-  press(x, word, ink, [380, 680, -0.1], R);
-  x.fillStyle = '#4a3b9a';
-  x.textAlign = 'center';
-  x.translate(380, 880);
-  x.rotate(-0.04);
-  const words = answer.split(' '),
-    half = words.length > 4 ? Math.ceil(words.length / 2) : words.length;
-  write(x, words.slice(0, half).join(' '), 0, 0, 92, 660, HAND);
-  write(x, words.slice(half).join(' '), 0, 84, 92, 660, HAND);
+  press(x, word, ink, [380, y, -0.12], R);
   return texture(c);
 }
-const label = (word, col, small) => {
-  const [c, x] = canvas(512, 160);
-  x.fillStyle = col;
-  x.fillRect(0, 0, 512, 160);
-  x.fillStyle = '#fff6dc';
-  x.textAlign = 'center';
-  write(x, word, small ? 205 : 256, 116, 104, small ? 350 : 440);
-  if (small) write(x, small, 450, 112, 54, 100);
-  return texture(c);
-};
-// a very tired machine
-function honour() {
-  const [c, x] = canvas(900, 420);
-  x.strokeStyle = '#2a2358';
-  x.lineWidth = 9;
-  for (const p of [170, 730]) {
+// a form: boxes to fill in, and handwriting that means nothing
+function form(R) {
+  const [c, x] = canvas(760 * SMALL, 1026 * SMALL);
+  x.scale(SMALL, SMALL);
+  x.fillStyle = '#fbf3df';
+  x.fillRect(0, 0, 760, 1026);
+  x.fillStyle = '#7a7fa8';
+  x.fillRect(62, 70, 330 + 120 * R(), 34);
+  x.fillRect(62, 132, 636, 5);
+  x.strokeStyle = '#8b8fb5';
+  x.lineWidth = 6;
+  for (let y = 200; y < 960; y += 78) {
+    x.strokeRect(62, y - 30, 34, 34);
     x.beginPath();
-    x.moveTo(p, 0);
-    x.lineTo(p, 90);
+    x.moveTo(126, y);
+    for (let p = 126, end = 420 + 270 * R(); p < end; p += 13) x.lineTo(p, y - 24 * R() * (R() < 0.15 ? 0 : 1));
     x.stroke();
   }
-  x.fillStyle = '#7b3f8f';
+  return texture(c);
+}
+// a child has drawn it, with wax crayons: the sun, a small one and a sheep, and a big one with a bag, who is just leaving or just coming home
+function drawing(R) {
+  const [c, x] = canvas(760, 1026);
+  x.fillStyle = '#fffaf0';
+  x.fillRect(0, 0, 760, 1026);
+  x.lineCap = x.lineJoin = 'round';
+  // every line is drawn three times, and never quite in the same place
+  const wax = (col, wide, ...lines) => {
+    x.strokeStyle = col;
+    for (const l of lines)
+      for (let k = 0; k < 3; k++) {
+        x.globalAlpha = 0.55;
+        x.lineWidth = wide * (0.7 + 0.5 * R());
+        x.beginPath();
+        l.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a + R.sym(4), b + R.sym(4)));
+        x.stroke();
+      }
+    x.globalAlpha = 1;
+  };
+  const ring = (a, b, r, q = r, n = 16) => Array.from({ length: n + 2 }, (_, i) => [a + r * Math.cos((i / n) * 6.28), b + q * Math.sin((i / n) * 6.28)]),
+    fill = (a, b, r, q = r) => {
+      // to and fro, over the edge here and there
+      const l = [];
+      for (let i = 0; i <= 14; i++) {
+        const v = -1 + i / 7,
+          u = Math.sqrt(Math.max(0, 1 - v * v)) * (i % 2 ? 1 : -1);
+        l.push([a + r * u * 1.05, b + q * v]);
+      }
+      return l;
+    };
+  wax('#f5b52e', 13, ring(655, 330, 48), fill(655, 330, 42));
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.7;
+    wax('#f5b52e', 10, [[655 + 68 * Math.cos(a), 330 + 68 * Math.sin(a)], [655 + 100 * Math.cos(a), 330 + 100 * Math.sin(a)]]);
+  }
+  for (let i = 0; i < 30; i++) wax('#58a55c', 10, [[10 + i * 25.5, 960 + 14 * Math.sin(i)], [20 + i * 25.5, 890 + 22 * R()]]);
+  // somebody: feet at (a, 905), so tall, in this colour, arms from the shoulders to there
+  const body = (a, tall, col, ...arms) => {
+    const y = 905 - tall,
+      r = tall * 0.17;
+    wax(col, 11, [[a, y + r * 2], [a, 905 - tall * 0.32]], fill(a, y + tall * 0.51, tall * 0.13, tall * 0.18));
+    wax('#3b3566', 11, [[a, 905 - tall * 0.33], [a - tall * 0.12, 905]], [[a, 905 - tall * 0.33], [a + tall * 0.12, 905]]);
+    for (const [u, v] of arms) wax('#3b3566', 11, [[a, y + tall * 0.42], [a + u, 905 - v]]);
+    wax('#3b3566', 9, ring(a, y + r, r));
+    wax('#3b3566', 9, [[a - r * 0.35, y + r * 0.8], [a - r * 0.35, y + r * 0.9]], [[a + r * 0.35, y + r * 0.8], [a + r * 0.35, y + r * 0.9]]);
+    wax('#d2493f', 8, [-1, -0.5, 0, 0.5, 1].map((k) => [a + k * r * 0.5, y + r * (1.45 - 0.2 * k * k)]));
+  };
+  body(335, 235, '#e0584f', [-78, 200], [84, 196]);
+  body(585, 440, '#4b7fd0', [-104, 226], [82, 190]);
+  wax('#8a5a3a', 11, [[640, 716], [724, 716], [724, 782], [640, 782], [640, 716]], [[664, 714], [668, 698], [698, 698], [700, 714]]);
+  // the sheep
+  wax('#3b3566', 11, [[110, 850], [108, 905]], [[190, 850], [192, 905]]);
+  x.fillStyle = '#fffaf0';
   x.beginPath();
-  x.roundRect(20, 84, 860, 320, 44);
+  x.ellipse(150, 800, 84, 62, 0, 0, 7);
   x.fill();
-  x.stroke();
-  x.fillStyle = '#ffe9b0';
-  x.beginPath();
-  x.roundRect(72, 134, 756, 220, 22);
-  x.fill();
-  x.stroke();
-  for (let i = 0; i < 15; i++)
-    for (const y of [109, 379]) {
-      x.fillStyle = (i * 7 + y) % 5 === 0 ? '#4d2a60' : '#ffd766'; // some of the bulbs are dead
-      x.beginPath();
-      x.arc(76 + i * 53.4, y, 13, 0, 7);
-      x.fill();
-    }
+  wax('#7d88b8', 9, Array.from({ length: 73 }, (_, i) => {
+    const a = (i / 72) * 6.28,
+      k = 1 + 0.13 * Math.abs(Math.sin(a * 4.5));
+    return [150 + 80 * k * Math.cos(a), 800 + 58 * k * Math.sin(a)];
+  }));
+  wax('#5a3a2c', 10, ring(218, 784, 24, 30), fill(218, 784, 20, 26));
+  // what it says, every letter for itself
   x.textAlign = 'center';
-  x.fillStyle = '#7b2f55';
-  write(x, 'EMPLOYEE OF THE NIGHT', 450, 206, 60, 700);
-  x.fillStyle = '#33205a';
-  write(x, keep.name || 'You', 450, 284, 84, 660);
-  x.fillStyle = '#8a7a90';
-  write(x, 'out of 1', 450, 332, 34, 600);
+  [...'COME PLAY?'].forEach((l, i) => {
+    x.save();
+    x.translate(92 + i * 64, 178 + R.sym(15));
+    x.rotate(R.sym(0.16));
+    x.font = `600 ${94 + 16 * R()}px ${FONT}`;
+    x.fillStyle = ['#d2493f', '#4b7fd0', '#58a55c', '#e08a2e', '#8d5bb5'][i % 5];
+    x.fillText(l, 0, 0);
+    x.restore();
+  });
   return texture(c);
 }
 // the photo in the frame: one big, one small, and something white between them. More cannot be made out yet
@@ -445,6 +365,51 @@ function photo() {
   y.imageSmoothingQuality = 'high';
   y.drawImage(a, 0, 0, 220, 280);
   return texture(c);
+}
+// the sign on the desk
+function sign() {
+  const [c, x] = canvas(640, 150),
+    g = x.createLinearGradient(0, 0, 640, 150);
+  g.addColorStop(0, '#f4d48a');
+  g.addColorStop(0.5, '#fff0c0');
+  g.addColorStop(1, '#d9a95a');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 640, 150);
+  x.strokeStyle = '#7a5226';
+  x.lineWidth = 7;
+  x.strokeRect(13, 13, 614, 124);
+  x.fillStyle = '#33205a';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  write(x, keep.name || 'Your name', 320, 80, 92, 560);
+  return texture(c);
+}
+// the mug. There are n marks on it, round and wet, as if something held it that has no hands
+function mugged(x, n) {
+  x.fillStyle = '#dfe3f6';
+  x.fillRect(0, 0, 1024, 330);
+  for (let i = 0; i < n; i++) {
+    const u = i / 9,
+      r = 62 * (1 - 0.6 * u),
+      px = 350 + 420 * u,
+      py = 200 - 100 * u + 14 * Math.sin(u * 5) + (i % 2 ? -1.08 : 1.08) * r;
+    x.fillStyle = 'rgba(120,70,150,.38)';
+    x.strokeStyle = '#6b3b8c';
+    x.lineWidth = 0.24 * r;
+    x.beginPath();
+    x.arc(px, py, r * 0.82, 0, 7);
+    x.fill();
+    x.stroke();
+    x.fillStyle = '#4d2a70';
+    x.beginPath();
+    x.arc(px, py, r * 0.24, 0, 7);
+    x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.8)';
+    x.lineWidth = 0.1 * r;
+    x.beginPath();
+    x.arc(px, py, r * 0.62, 3.5, 4.7);
+    x.stroke();
+  }
 }
 // the moon is a clock. It knows only two hours
 function dial() {
@@ -505,7 +470,7 @@ export class Dream {
     this.free = 0; // the next sheet to throw
     this.bin = []; // what has to be thrown away afterwards
     this.none = { value: 0 };
-    this.denied = this.accepted = 0;
+    this.done = 0; // sheets stamped
     this.still = CALM ? 0.25 : 1;
     this.u = {
       uT: { value: 0 },
@@ -533,7 +498,6 @@ export class Dream {
     this.furnish();
     this.pile();
     this.air();
-    this.print();
     this.tools();
     this.visitor();
     L.renderer.compile(this.scene, this.cam);
@@ -687,10 +651,8 @@ export class Dream {
     this.thing(can(0.147, 0.127, 0.31, 20), '#6a4632', mug, [0, 0.157, 0]);
     this.thing(new THREE.TorusGeometry(0.085, 0.024, 8, 16), '#dfe3f6', mug, [0.19, 0.16, 0]);
     const [mc, mx] = canvas(1024, 330);
-    mugged(mx, 0);
-    mug.userData.map = texture(mc);
-    mug.userData.x = mx;
-    this.print3(new THREE.CylinderGeometry(0.152, 0.132, 0.32, 24, 1, true), mug.userData.map, mug, [0, 0.16, 0], [0, Math.PI, 0]);
+    mugged(mx, 4);
+    this.print3(new THREE.CylinderGeometry(0.152, 0.132, 0.32, 24, 1, true), texture(mc), mug, [0, 0.16, 0], [0, Math.PI, 0]);
     // whose desk it is
     const plate = (this.plate = new THREE.Group());
     plate.position.set(0.06, 0, 0.6);
@@ -865,181 +827,82 @@ export class Dream {
     }));
     for (let i = 0; i < SHEETS; i++) this.sheets.setMatrixAt(i, NONE);
   }
-  print() {
-    const g = new THREE.PlaneGeometry(1, 1.35, 14, 18);
-    this.bin.push(g);
-    this.pages = {};
-    for (const [name, o] of Object.entries(PAGES)) {
-      const maps = page(o, this.R),
-        m = new THREE.Mesh(
-          g,
-          this.mat(
-            pageVert,
-            pageFrag,
-            { uMap: { value: maps[0] }, uMark: { value: null }, uOn: this.none, uK: { value: 0 }, uFl: { value: 0 }, uA: { value: 1 } },
-            { side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false },
-          ),
-        );
-      for (const map of maps) this.L.renderer.initTexture(map);
-      this.bin.push(...maps);
-      m.visible = false;
-      m.frustumCulled = false;
-      m.renderOrder = 12;
-      this.cam.add(m);
-      this.pages[name] = { m, o, maps, from: new THREE.Vector3() };
-    }
-  }
-
-  // what the player works with: two stamps, two sheets that take turns, a sign, and coins
   tools() {
-    const box = (w, h, d) => new THREE.BoxGeometry(w, h, d),
-      can = (a, b, h, n = 18) => new THREE.CylinderGeometry(a, b, h, n),
-      near = { value: 1 };
-    const tool = (build, map, w, h, z) => {
-      const g = new THREE.Group();
-      build(g);
-      g.traverse((m) => {
-        if (!m.isMesh) return;
-        const u = m.material.uniforms;
-        u.uCol.value.multiplyScalar(1.7);
-        u.uNear = near;
-        if (u.uInk.value) u.uInk.value = 0.007;
-        m.material.transparent = true; // drawn after the sheets, which lie farther away
-        m.renderOrder = 20;
-      });
-      const p = new THREE.Mesh(
-        new THREE.PlaneGeometry(w, h),
-        this.mat(
-          'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-          'uniform sampler2D uMap; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(uMap, vUv).rgb, 1.); }',
-          { uMap: { value: map } },
-          { transparent: true, depthTest: false },
-        ),
-      );
-      p.position.set(0, h / 2 + 0.05, z);
-      p.renderOrder = 21;
-      p.frustumCulled = false;
-      this.bin.push(p.geometry, map);
-      g.add(p);
-      g.visible = false;
-      this.cam.add(g);
-      return g;
-    };
-    // the heavy one is made like a weight
-    this.accept = tool(
-      (g) => {
-        this.thing(box(1.08, 0.4, 0.62), '#2f6b50', g, [0, 0.2, 0]);
-        this.thing(can(0.3, 0.46, 0.22), '#3d4660', g, [0, 0.5, 0]);
-        this.thing(can(0.13, 0.13, 0.26), '#59637f', g, [0, 0.7, 0]);
-        this.thing(new THREE.TorusGeometry(0.17, 0.065, 8, 18), '#59637f', g, [0, 0.95, 0]);
-      },
-      label('ACCEPT', '#235a42', '10 t'),
-      1.06,
-      0.34,
-      0.335,
-    );
-    this.deny = tool(
-      (g) => {
-        this.thing(box(0.86, 0.3, 0.5), '#d23c4c', g, [0, 0.15, 0]);
-        this.thing(can(0.07, 0.2, 0.42), '#e9b44c', g, [0, 0.5, 0]);
-        this.thing(new THREE.SphereGeometry(0.19, 16, 12), '#e9b44c', g, [0, 0.82, 0]);
-      },
-      label('DENY', '#a92336'),
-      0.85,
-      0.27,
-      0.275,
-    );
-    const g = new THREE.PlaneGeometry(1, 1.35, 14, 18);
+    const g = new THREE.PlaneGeometry(1, 1.35, 14, 18),
+      forms = [form(this.R), form(this.R)],
+      done = mark('DONE', '#2f8a5f', 560, this.R);
+    this.later = mark('LATER', '#c2414b', 425, this.R);
+    const own = drawing(this.R);
     this.bin.push(g);
-    const flat = (geo, map, order) => {
+    for (const map of [...forms, done, this.later, own]) {
+      this.bin.push(map);
+      this.L.renderer.initTexture(map);
+    }
+    const sheet = (map, sign) => {
       const m = new THREE.Mesh(
-        geo,
+        g,
         this.mat(
           pageVert,
           pageFrag,
-          { uMap: { value: map }, uMark: { value: null }, uOn: { value: 0 }, uK: { value: 0 }, uFl: { value: 0 }, uA: { value: 1 } },
+          { uMap: { value: map }, uMark: { value: sign }, uOn: { value: 0 }, uK: { value: 0 }, uFl: { value: 0 }, uA: { value: 1 } },
           { side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false },
         ),
       );
       m.visible = m.frustumCulled = false;
-      m.renderOrder = order;
+      m.renderOrder = 12;
       this.cam.add(m);
-      this.bin.push(map);
       return m;
     };
-    this.sheet = [0, 1].map((i) => {
-      const [c, x] = canvas(760 * SMALL, 1026 * SMALL),
-        map = texture(c);
-      claim(x, i);
-      this.L.renderer.initTexture(map);
-      return { m: flat(g, map, 10), x, map };
+    // one jump: who, and with which sheet
+    this.jumps = WAVES.map((at, i) => ({ at, i, page: sheet(forms[i % 2], done), hit: Infinity, from: new THREE.Vector3() }));
+    this.own = sheet(own, this.later);
+    // the stamp, close to the eyes, where there is no mist
+    const near = { value: 1 },
+      tool = (this.tool = new THREE.Group());
+    this.thing(new THREE.BoxGeometry(0.9, 0.26, 0.5), '#d23c4c', tool, [0, 0.13, 0]);
+    this.thing(new THREE.CylinderGeometry(0.07, 0.2, 0.42, 18), '#e9b44c', tool, [0, 0.46, 0]);
+    this.thing(new THREE.SphereGeometry(0.19, 16, 12), '#e9b44c', tool, [0, 0.78, 0]);
+    tool.traverse((m) => {
+      if (!m.isMesh) return;
+      const u = m.material.uniforms;
+      u.uCol.value.multiplyScalar(1.7);
+      u.uNear = near;
+      if (u.uInk.value) u.uInk.value = 0.007;
+      m.material.transparent = true; // drawn after the sheets, which lie farther away
+      m.renderOrder = 20;
     });
-    this.marks = {};
-    for (const k in MARKS) {
-      this.marks[k] = mark(MARKS[k], this.R);
-      this.L.renderer.initTexture(this.marks[k]);
-      this.bin.push(this.marks[k]);
-    }
-    // the sign with the bulbs
-    const wide = new THREE.PlaneGeometry(1, 420 / 900),
-      map = honour();
-    this.board = new THREE.Mesh(
-      wide,
-      this.mat(
-        'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-        'uniform sampler2D uMap; varying vec2 vUv; void main(){ vec4 c = texture2D(uMap, vUv); gl_FragColor = vec4(c.rgb, c.a); }',
-        { uMap: { value: map } },
-        { transparent: true, depthTest: false, depthWrite: false },
-      ),
-    );
-    this.board.visible = this.board.frustumCulled = false;
-    this.board.renderOrder = 14;
-    this.board.at = Infinity;
-    this.cam.add(this.board);
-    this.bin.push(wide, map);
-    // coins
-    const coin = can(0.075, 0.075, 0.028, 14);
-    this.bin.push(coin);
-    this.purse = [0, 0.012].map((ink) => {
-      const m = new THREE.InstancedMesh(
-        coin,
-        this.mat(
-          solidVert,
-          solidFrag,
-          { uCol: { value: rgb('#ffc94a').multiplyScalar(1.25) }, uInk: { value: ink }, uPile: this.none, uNear: this.none },
-          { side: ink ? THREE.BackSide : THREE.FrontSide },
-        ),
-        COINS,
-      );
-      m.frustumCulled = false;
-      this.scene.add(m);
-      this.bin.push(m);
-      return m;
-    });
-    this.purse[1].instanceMatrix = this.purse[0].instanceMatrix;
-    for (let i = 0; i < COINS; i++) this.purse[0].setMatrixAt(i, NONE);
-    this.coins = [];
+    tool.visible = false;
+    this.cam.add(tool);
   }
-  // the sheep that has just said good night
-  visitor() {
-    const q = new LivingSheep({ size: 132, px: 5, seed: 12, face: 0, look: 0, leap: 0.3, calm: true, nap: false });
-    putOn(q, 'hat:night');
-    q.grow();
+  // a sheep in here is a picture on a plane
+  sheep(o, order = 0) {
+    const q = new LivingSheep({ size: 132, px: 5, face: 0, look: 0, leap: 0.3, calm: true, nap: false, ...o });
+    if (o.hat) {
+      putOn(q, o.hat);
+      q.grow();
+    }
     const g = new THREE.PlaneGeometry(q.w, q.h),
       m = new THREE.Mesh(
         g,
         this.mat(
           'varying vec2 vUv; varying float vY; void main(){ vUv = uv; vY = (modelMatrix * vec4(position, 1.)).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-          // nothing of it shows below the desk
+          // nothing of it shows below uCut
           'uniform sampler2D uMap; uniform float uCut; varying vec2 vUv; varying float vY; void main(){ if (vY < uCut) discard; vec4 c = texture2D(uMap, vUv); gl_FragColor = vec4(c.rgb * vec3(.93, .84, 1.), c.a); }',
-          { uMap: { value: q.rt.texture }, uCut: { value: 0 } },
+          { uMap: { value: q.rt.texture }, uCut: { value: order ? -99 : 0 } },
           { transparent: true, premultipliedAlpha: true, depthWrite: false },
         ),
       );
-    m.frustumCulled = false;
+    m.frustumCulled = m.visible = false;
+    m.renderOrder = order;
     this.scene.add(m);
     this.bin.push(g, q);
-    this.guest = { q, m, up: 0, seat: 1, duck: -9 };
+    return { q, m };
+  }
+  // the sheep that has just said good night
+  visitor() {
+    this.guest = { ...this.sheep({ seed: 12, hat: 'hat:night' }), up: 0, seat: 1, duck: -9 };
+    // and those that jump; never more than three are in the air
+    this.flock = [0, 1, 2].map((i) => this.sheep({ seed: 3 + 4 * i, look: i, px: 4 }, 7));
   }
 
   // ---- what happens
@@ -1048,72 +911,31 @@ export class Dream {
     if (this.sat < Infinity) return;
     this.sat = this.T;
     this.tel.userData.next = this.T + 0.9;
-    this.launch('urgent', this.T + 1);
-    this.job = { i: -1, phase: 'pause', t: 0, wait: 4.1, lift: 0, idle: 0 };
     seat();
   }
-  launch(name, at) {
-    const q = this.pages[name];
-    q.at = at;
-    q.on = q.said = q.twice = false;
-    q.m.material.uniforms.uMap.value = q.maps[0];
+  // a tap, as all evening: the sheep that has been in the air longest is counted. But here it is a stamp
+  count() {
+    const w = this.T - this.sat,
+      j = this.jumps.find((j) => j.hit === Infinity && w > j.at + 0.12 * JUMP && w < j.at + JUMP);
+    if (j) this.struck(j);
+    else if (w > LAST && this.job !== 'later') this.soon = true;
+    return !!j || w > LAST;
   }
-  // the player has chosen: kind = 'deny' or 'accept'
-  choose(kind) {
-    const J = this.job;
-    if (J?.phase !== 'wait') return;
-    J.phase = 'stamp';
-    J.t = 0;
-    J.kind = kind;
-    J.own = !!CLAIMS[J.i].own;
-    J.hit = false;
-    this.holding = false;
-  }
-  // the stamp has come down
-  struck() {
-    const J = this.job,
-      u = this.sheet[J.i & 1].m.material.uniforms,
-      deny = J.kind === 'deny';
-    J.hit = true;
-    u.uMark.value = this.marks[J.own ? 'own' : J.kind];
-    u.uOn.value = 1;
+  struck(j) {
+    j.hit = this.T;
+    j.from.copy(j.page.position);
+    j.page.material.uniforms.uOn.value = 1;
     this.hit = this.T;
-    if (!deny) {
-      this.accepted++;
-      stamp(1.15);
-      this.launch('explain', this.T + 1.3);
-      return;
+    // the lullaby plays on, and each time it is a little more out of tune
+    lullaby(this.done, 17, 0, 0.09 * this.done);
+    this.done++;
+    stamp(0.95);
+    // done; two more
+    for (const k of [-1, 1]) {
+      V.set(k * (0.5 + this.R()) * this.wide, 2.6 + this.R(), 0.2 + this.R());
+      this.throw(V, S.set(this.R.sym(0.7), -0.6, this.R.sym(0.4)), PAPER, 0.7);
     }
-    this.denied++;
-    stamp(J.own ? 1.15 : 0.95);
-    const cup = this.mug.userData;
-    mugged(cup.x, this.denied);
-    cup.map.needsUpdate = true;
-    cup.rock = 0.35;
-    if (J.own) return; // for this one there is no reward
-    // it pays, and it feels good
-    coins(this.denied);
-    for (let i = 0; i < 4; i++) {
-      if (this.coins.length >= COINS) break;
-      const x = 0.36 + 0.85 * this.R();
-      this.coins.push({
-        p: new THREE.Vector3(x, 2.3 + 0.3 * i + 0.2 * this.R(), 0.2 + 0.5 * this.R()),
-        v: 0,
-        y: 0.016 + 0.028 * Math.floor(this.R() * (1 + this.denied * 0.7)),
-        r: this.R() * 6,
-        w: 6 + 8 * this.R(),
-      });
-    }
-    for (let i = 0; i < (CALM ? 5 : 16); i++) {
-      V.set(this.R.sym(1.7) * Math.max(0.5, this.wide), 2.2 + 0.5 * this.R(), 0.9 + 0.8 * this.R());
-      S.set(this.R.sym(0.8), 0.2 + 0.5 * this.R(), this.R.sym(0.3));
-      this.throw(V, S, [[1, 0.8, 0.35], [0.95, 0.45, 0.6], [0.5, 0.75, 1], [0.6, 0.9, 0.65]][i % 4], 0.075);
-    }
-    for (const s of this.towers) s.v += this.R.sym(0.9);
-    if (this.denied === 3) {
-      this.board.at = this.T + 0.15;
-      fanfare();
-    }
+    for (const s of this.towers) s.v += this.R.sym(0.5);
   }
   tip(s, dir) {
     if (s.fall >= 0) return;
@@ -1146,7 +968,7 @@ export class Dream {
     this.tint.setXYZ(i, ...c);
     this.fly.needsUpdate = this.tint.needsUpdate = true;
   }
-  // a finger at (x, y) on the screen: a tower tips away from it, the phone flees, sheets in the air are blown aside
+  // a finger at (x, y) on the screen: it counts; and if there is nothing to count, a tower tips away from it, the phone flees, sheets in the air are blown aside
   touch(x, y) {
     if (this.T < 2.2) return;
     const { W, H } = this.L,
@@ -1155,15 +977,7 @@ export class Dream {
         v.applyMatrix4(this.cam.projectionMatrix);
         return { x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H, k: H / (2 * this.tan * -d), d: -d };
       };
-    if (this.job?.phase !== 'done' && this.deny.visible) {
-      const size = this.deny.scale.x,
-        hit = (g) => {
-          const q = on(g.getWorldPosition(V));
-          return Math.abs(q.x - x) < 0.66 * size * q.k && y < q.y + 0.25 * size * q.k && y > q.y - 1.2 * size * q.k;
-        };
-      if (hit(this.deny)) return this.choose('deny');
-      if (hit(this.accept)) return this.hold(true);
-    }
+    if (this.count()) return;
     for (const l of this.leaves) {
       if (!l.on) continue;
       const q = on(V.copy(l.p)),
@@ -1189,7 +1003,7 @@ export class Dream {
     if (this.sat === Infinity && near(this.chair, 0.35, 0.72)) return this.sit();
     if (near(this.mug, 0.16, 0.24)) {
       this.mug.userData.rock = 1;
-      return this.denied ? squelch() : tock(1);
+      return squelch();
     }
     if (near(this.frameG, 0.1, 0.26)) {
       this.frameG.userData.till = this.T + 3.4;
@@ -1229,18 +1043,11 @@ export class Dream {
     } else if (hit) this.tip(hit.s, hit.dir);
     else for (const s of this.towers) s.v += this.R.sym(0.5); // it goes through everything
   }
-  // a finger rests on the heavy stamp, or lets go of it
-  hold(on) {
-    const J = this.job;
-    if (on && J?.phase === 'wait') J.lift += 0.05;
-    if (J) J.idle = 0;
-    this.holding = on;
-  }
-  // the keyboard: sit down, and DENY. ACCEPT is the arrow to the left, held (ui.js)
+  // the space bar
   key() {
     if (this.T < 2.2) return;
     if (this.sat === Infinity) this.sit();
-    else this.choose('deny');
+    else this.count();
   }
   // true = the dream has the screen
   frame(dt) {
@@ -1263,9 +1070,9 @@ export class Dream {
     }
     this.resize();
     const w = T - this.sat, // seconds at work
-      done = this.job ? 0.3 + 0.7 * clamp((this.job.i + 1) / CLAIMS.length) : 0;
+      done = 0.25 + 0.75 * (this.done / WAVES.length);
     this.zeal = (this.zeal ?? 0) + (done - (this.zeal ?? 0)) * Math.min(1, dt * 0.9);
-    const heat = smooth(0, 3, w) * this.zeal * (1 - smooth(0.6, 3.2, e));
+    const heat = smooth(0, 3, w) * this.zeal * (1 - 0.6 * smooth(LAST - 1, LAST + 0.5, w)) * (1 - smooth(0.6, 3.2, e));
     this.heat = heat;
     const u = this.u,
       show = smooth(0.7, 2.6, T) * smooth(END - 0.7, END - 2.6, e);
@@ -1289,10 +1096,9 @@ export class Dream {
     this.moveTowers(T, dt, e);
     this.moveLeaves(T, dt, e);
     this.moveThings(T, dt, e);
-    this.movePages(T);
-    this.work(T, dt, w, e);
-    this.moveCoins(dt, e);
     this.moveGuest(T, dt, e);
+    this.moveFlock(T, dt, w, e);
+    this.moveOwn(T, dt, w, e);
 
     const r = this.L.renderer;
     r.setRenderTarget(this.rt);
@@ -1302,11 +1108,9 @@ export class Dream {
     r.render(this.lens, this.flat);
     return true;
   }
-  // the light sinks while the player's own request hangs there
+  // the light sinks once it says LATER
   gloom() {
-    const J = this.job;
-    if (!J?.own || !(J.phase === 'stamp' || J.phase === 'out')) return 0;
-    return J.phase === 'stamp' ? smooth(0.5, 1.5, J.t) : 1 - smooth(0, 0.8, J.t);
+    return smooth(0.2, 1.4, this.T - (this.put ?? Infinity)) * (1 - smooth(0, 0.8, this.T - this.end));
   }
   look(T, e) {
     const at = smooth(0.1, 1.8, T - this.sat) * (1 - smooth(0.2, 2.6, e)), // on the chair, close to the desk
@@ -1319,8 +1123,7 @@ export class Dream {
       lerp(1.75, 1.45, at) + 0.16 * Math.sin(T * 0.43) * w * (1 - 0.6 * at) + 0.12 * off + jolt,
       lerp(8.6 - 1.5 * smooth(0.5, 9, T), lerp(5.3, 4.5, smooth(0.6, 1.5, c.aspect)), at) + 0.1 * off,
     );
-    const flip = smooth(0.7, 1.3, c.aspect); // held sideways, the claims lie on the left, so the desk makes room
-    c.lookAt(0.1 * Math.sin(T * 0.23) - 0.42 * at * flip, lerp(0.95, lerp(-0.95, 0.72, flip), at) + 0.16 * off + jolt, 0);
+    c.lookAt(0.1 * Math.sin(T * 0.23), lerp(0.95, lerp(0.45, 0.8, smooth(0.6, 1.5, c.aspect)), at) + 0.16 * off + jolt, 0);
     c.rotateZ((0.05 * Math.sin(T * 0.37 + 0.6) + 0.02 * off) * w);
     c.updateMatrixWorld();
   }
@@ -1504,22 +1307,20 @@ export class Dream {
       m.visible = fly < 1;
     } else {
       const since = T - G.duck, // since it ducked
-        J = this.job,
         up = T > 3 && !(since > 0 && since < 1.7) && e < 0.3 ? 1 : 0;
-      if (up && G.up < 0.02) G.seat = J ? 0 : (G.seat + 1) % SEATS.length; // at work it hands over the claims
+      if (up && G.up < 0.02) G.seat = (G.seat + 1) % SEATS.length;
       G.up += (up - G.up) * Math.min(1, dt * (up ? 2.6 : 11));
       G.size = 1.45;
       const seen = since < 0 && since > -1;
       q.look = seen && G.side ? G.side : this.sat === Infinity && T > 4.6 && T % 3.4 < 1.9 ? -1 : null; // to the tower, or to the empty chair
       q.stare = !q.look;
       q.wide = seen;
-      if (J && !seen) {
-        // it looks at the claim, then at the player, and with every DENY it is a little sadder
-        const shock = J.phase === 'stamp' && J.hit && J.t < 0.9;
-        q.stare = shock || J.i < 0;
-        q.look = q.stare ? null : this.cam.aspect > 1 ? -1 : 0;
-        q.down = !q.stare && this.cam.aspect <= 1;
-        q.sad = this.denied > 1;
+      const own = T - this.sat - LAST;
+      if (own > 0 && !seen) {
+        // it has seen the drawing, too
+        q.stare = false;
+        q.look = 0;
+        q.sad = T > (this.put ?? Infinity);
       }
       const [x, y] = SEATS[G.seat];
       m.position.set(x, lerp(-1.1, y, G.up) + 0.03 * Math.sin(T * 1.3), -1.05);
@@ -1535,208 +1336,117 @@ export class Dream {
     }
     q.draw(this.L.renderer, fly > 0 ? [-0.3, 1] : [1.12 - 0.4 - m.position.x, 0.6]);
   }
-  // from somewhere behind the desk up to the eyes, a moment to read it, and past the ear
-  movePages(T) {
-    const a = this.cam.aspect,
-      w = this.u.uWob.value,
-      whirl = CALM ? 0.4 : 1,
-      d = Math.max(1.35 / (2 * this.tan * 0.8), 1 / (2 * this.tan * a * 0.84)); // so far away it fits
-    for (const q of Object.values(this.pages)) {
-      const { m, o } = q,
-        t = T - (q.at ?? Infinity),
-        U = m.material.uniforms;
-      m.visible = t >= 0 && t < o.read;
-      if (!m.visible) continue;
-      if (!q.on) {
-        q.on = true;
-        this.cam.worldToLocal(q.from.set(-2, 2.6, -1.5));
-        rustle(0, o.hasty ? 1.6 : 1.2);
+  // the sheep jump over the desk, one after the other, each with a sheet in its mouth
+  moveFlock(T, dt, w, e) {
+    for (const f of this.flock) f.m.visible = false;
+    const half = this.tan * this.cam.aspect * 3.9 + 0.9, // half as wide as what can be seen where they jump, and a bit
+      size = lerp(1.15, 1.45, smooth(0.5, 1.4, this.cam.aspect)),
+      face = this.cam.aspect * this.tan, // half the picture, one step away
+      d = Math.max(1.35 / (2 * this.tan * 0.56), 1 / (2 * face * 0.62)); // so far away a stamped sheet can be read
+    for (const j of this.jumps) {
+      const t = (w - j.at) / JUMP,
+        f = this.flock[j.i % 3],
+        { page } = j,
+        U = page.material.uniforms,
+        hit = T - j.hit;
+      if (t > 0 && !j.up) {
+        j.up = true;
+        leap();
       }
-      if (o.glimpse) {
-        // across the picture in one breath, never quite still
-        const u = t / o.read,
-          k = d * 1.55;
-        m.position.set(lerp(-1, 1, u + 0.09 * Math.sin(u * 2 * Math.PI)) * (k * this.tan * a + 0.7), 0.12 * k * Math.sin(Math.PI * u), -k);
-        m.rotation.set(0.5 * Math.cos(Math.PI * u) * whirl, 1.15 * Math.cos(Math.PI * u) * whirl, 0.5 - 0.8 * u);
-        U.uK.value = 0.35;
-        U.uFl.value = 0.06;
-        continue;
+      if (t > 0 && t < 1) {
+        const { q, m } = f;
+        // nobody taps? The hand has done it so often that it does it alone
+        if (t > 0.62 && j.hit === Infinity) this.struck(j);
+        m.visible = true;
+        m.scale.setScalar(size / 132);
+        m.position.set(lerp(-half, half, t), 0.2 + 1.05 * Math.sin(Math.PI * t), 0.9);
+        m.rotation.z = 0.3 * Math.cos(Math.PI * t);
+        q.look = 1;
+        q.wide = hit > 0 && hit < 0.5;
+        q.sad = j.i > 2;
+        q.update(T, dt);
+        q.p.air = Math.sin(Math.PI * t) ** 0.6;
+        q.draw(this.L.renderer, [-0.3, 1]);
+        if (!(hit > 0)) {
+          this.cam.worldToLocal(page.position.set(m.position.x + 0.5 * size, m.position.y - 0.12 * size, 0.95));
+          page.scale.setScalar(0.5 * size);
+          page.rotation.set(0, -0.2, m.rotation.z - 0.1 + 0.08 * Math.sin(T * 9));
+          U.uK.value = 0.12;
+          U.uFl.value = 0.05;
+        }
       }
-      if (t > o.come * 0.85 && !q.said) {
-        q.said = true;
-        stamp(0.9);
-        this.hit = T;
+      page.visible = t > 0 && !(hit > 1.05);
+      if (hit >= 0 && page.visible) {
+        // it comes up to the eyes, and is swept away
+        const k = 1 - Math.pow(1 - clamp(hit / 0.16), 3),
+          go = Math.pow(clamp((hit - 0.5) / 0.55), 2);
+        page.position.set(
+          lerp(j.from.x, 0, 0.75 * k) + go * (j.i % 2 ? -1 : 1) * d * face * 2.4,
+          lerp(j.from.y, -0.02 * d, k) + go * 0.7,
+          lerp(j.from.z, -d, k) - 0.12 * Math.exp(-14 * hit),
+        );
+        page.scale.setScalar(lerp(0.5 * size, 1, k));
+        page.rotation.set(-0.4 * go, go * (j.i % 2 ? 0.9 : -0.9), (j.i % 2 ? 0.05 : -0.05) + go * 0.8);
+        U.uK.value = 0.08 + 0.6 * go;
+        U.uFl.value = 0.01 + 0.06 * go;
+        page.renderOrder = 12 + j.i * 0.1;
       }
-      if (t > o.come + 0.9 && !q.twice) {
-        q.twice = true;
-        U.uMap.value = q.maps[1];
-        this.hit = T;
-        stamp(1.2);
-      }
-      const leave = o.read - 0.8,
-        come = 1 - Math.pow(1 - clamp(t / o.come), 3),
-        go = Math.pow(clamp((t - leave) / 0.8), 2.2),
-        rest = t - o.come,
-        shake = 0.011 * w * smooth(0, 0.3, rest),
-        kick = 0.12 * Math.exp(-9 * Math.max(0, T - (this.hit ?? -9)));
-      m.position.set(
-        lerp(q.from.x, 0, come) + 0.02 * rest + go * d * this.tan * a * 2.6 + shake * Math.sin(T * 57),
-        lerp(q.from.y, 0, come) + go * 0.5 + shake * Math.sin(T * 71),
-        lerp(q.from.z, -d, come) - kick + 0.03 * rest + go * d * 0.42,
-      );
-      m.rotation.set(
-        (1 - come) * 4.2 * whirl - go * 0.5,
-        (1 - come) * 3.1 * whirl - go * 1.1 + 0.07 * Math.sin(t * 1.4 + 1) * w,
-        (1 - come) * 1.6 * whirl + 0.05 + 0.03 * rest - go * 0.7 + shake * Math.sin(T * 49),
-      );
-      U.uK.value = 0.12 + 0.5 * (1 - come) + 0.7 * go;
-      U.uFl.value = 0.025 + 0.07 * (1 - come) + 0.08 * go;
-      U.uA.value = smooth(0, 0.15, t) * smooth(o.read, o.read - 0.2, t);
     }
+    if (e > 0) for (const j of this.jumps) j.page.visible = false;
   }
-  // one claim after the other. Phases: pause, in (the sheep hands it over), wait (for the player), stamp, out; done
-  work(T, dt, w, e) {
-    const J = this.job;
-    if (!J) return;
-    J.t += dt;
-    const flip = smooth(0.7, 1.3, this.cam.aspect), // 0 = upright: the claim under the sheep. 1 = wide: beside it
+  // the last sheet: down it comes like a leaf, there is time to see what it is, and then the hand moves
+  moveOwn(T, dt, w, e) {
+    const { own, tool } = this,
+      t = w - LAST,
+      U = own.material.uniforms,
       A = this.tan * this.cam.aspect,
-      c = CLAIMS[J.i],
-      sheet = this.sheet[J.i & 1];
-    if (J.phase === 'pause' && J.t > J.wait) {
-      const n = this.sheet[++J.i & 1];
-      claim(n.x, J.i);
-      n.map.needsUpdate = true;
-      n.m.material.uniforms.uOn.value = 0;
-      this.cam.worldToLocal((J.from ??= new THREE.Vector3()).copy(this.guest.m.position));
-      Object.assign(J, { phase: 'in', t: 0, lift: 0, idle: 0 });
-      rustle(0, 0.6);
-      this.work(T, 0, w, e);
-      return;
+      d = Math.max(1.35 / (2 * this.tan * 0.7), 1 / (2 * A * 0.72)),
+      D = 2.1,
+      size = Math.min(0.42 * this.tan, 0.62 * A) * D,
+      SLOW = 0.75; // so long the hand needs for this one
+    if (t > 0 && !this.came) {
+      this.came = true;
+      rustle(0, 0.7);
     }
-    if (J.phase === 'in' && J.t > 0.55) Object.assign(J, { phase: 'wait', t: 0 });
-    if (J.phase === 'wait') {
-      // the heavy one rises as long as somebody holds it, and sinks back when they let go
-      J.lift = Math.max(0, J.lift + dt * (this.holding ? 0.3 : -0.16));
-      if (this.holding && (J.scrape = (J.scrape ?? 0) - dt) < 0) {
-        J.scrape = 0.3;
-        drag(J.lift);
-      }
-      J.idle = this.holding || J.lift > 0.02 ? 0 : J.idle + dt;
-      if (c.own ? J.lift > 0.8 || J.idle > 4 : J.idle > (J.i ? 2.8 : 4.5)) this.choose('deny'); // a hand that has done it so often does it alone
-      else if (J.lift >= 1) this.choose('accept');
+    if (this.hand === undefined && t > (this.soon ? 2.4 : 3.2)) this.hand = T;
+    if (this.put === undefined && T > this.hand + SLOW) {
+      this.put = this.hit = T;
+      this.job = 'later';
+      U.uOn.value = 1;
+      stamp(1.15);
     }
-    const deny = J.kind === 'deny',
-      down = deny ? (J.own ? 0.6 : 0.11) : 0.4; // seconds until it hits
-    if (J.phase === 'stamp') {
-      if (!J.hit && J.t >= down) this.struck();
-      if (J.t > (J.own ? 3 : deny ? 0.5 : 1.5)) Object.assign(J, { phase: 'out', t: 0 });
+    if (this.end === Infinity && T > this.put + 2.1) this.end = T;
+    own.visible = t > 0 && e < 1.6;
+    if (own.visible) {
+      const k = smooth(0, 1.5, t),
+        go = Math.max(0, e) ** 2,
+        kick = Math.exp(-10 * Math.max(0, T - (this.put ?? Infinity))) || 0;
+      own.position.set(0.5 * (1 - k) * Math.sin(t * 3.4) * A * d, lerp(1.7, 0.03, k) * this.tan * d - go * 1.1, -d - 0.12 * (this.put ? kick : 0));
+      own.rotation.set(-0.5 * (1 - k) - 0.3 * go, 0.05 * Math.sin(T * 0.9), 0.4 * (1 - k) * Math.cos(t * 3.4) - 0.03 + 0.14 * go);
+      U.uK.value = 0.07 + 0.35 * (1 - k);
+      U.uFl.value = 0.006 + 0.04 * (1 - k);
+      U.uA.value = smooth(0, 0.3, t) * smooth(1.6, 0.9, e);
     }
-    const gone = J.own ? 1 : deny ? 0.4 : 0.9;
-    if (J.phase === 'out' && J.t > gone) {
-      sheet.m.visible = false;
-      if (J.own) {
-        J.phase = 'done';
-        this.end = T + 0.1;
-      } else {
-        const board = this.denied === 3 && deny;
-        if (J.i === 3) this.launch('missing', T + 0.1);
-        Object.assign(J, { phase: 'pause', t: 0, wait: board ? 1.9 : J.i === 3 ? 1.5 : deny ? 0.08 : 1.9 });
-      }
+    // the stamp: in its place below, or on the paper
+    const show = smooth(1, 1.9, w) * (1 - smooth(0.9, 1.6, T - (this.put ?? Infinity)));
+    tool.visible = show > 0.01;
+    if (!tool.visible) return;
+    const last = this.jumps.findLast((j) => j.hit < Infinity),
+      h = T - (last?.hit ?? -9);
+    let k = 1 - smooth(0.06, 0.3, h),
+      y = -0.02 * d;
+    if (this.hand !== undefined) {
+      const q = clamp((T - this.hand) / SLOW);
+      k = this.put === undefined ? q * q : 1 - smooth(0.35, 0.95, T - this.put);
+      y = 0.03 * this.tan * d + 0.1; // over the big one's face; the small one goes on waving
     }
-    // the sheet
-    const high = lerp(0.38, 0.62, flip),
-      d = 1.35 / (2 * this.tan * high),
-      home = [lerp(0, -0.4, flip) * A * d, lerp(0.01, 0.03, flip) * this.tan * d];
-    if (J.i >= 0 && ['in', 'wait', 'stamp', 'out'].includes(J.phase)) {
-      const { m } = sheet,
-        U = m.material.uniforms,
-        k = J.phase === 'in' ? 1 - Math.pow(1 - J.t / 0.55, 3) : 1,
-        g = J.phase === 'out' ? Math.pow(J.t / gone, 1.8) : 0,
-        punch = J.hit && J.phase === 'stamp' ? Math.exp(-11 * (J.t - down)) : 0,
-        f = J.from;
-      m.visible = true;
-      // denied, it is swept from the desk; accepted, it rises like something that weighs nothing; the player's own sinks
-      const [x, y] = deny ? (J.own ? [0, -2.6] : [-2.6, 0.5]) : [0.15, 2.8];
-      m.position.set(
-        lerp(f.x, home[0], k) + g * x * (x < -1 ? A : 1) * d,
-        lerp(f.y, home[1], k) + g * y * this.tan * d + 0.012 * Math.sin(T * 1.7),
-        lerp(f.z, -d, k) - 0.16 * punch,
-      );
-      m.scale.setScalar(0.3 + 0.7 * k);
-      m.rotation.set(0.1 * punch - 0.5 * g, (1 - k) * 0.7 + 0.03 * Math.sin(T * 1.1), 0.02 + (1 - k) * 0.6 + g * (J.own ? 0.15 : 0.6));
-      U.uK.value = 0.07 + 0.5 * (1 - k) + 0.6 * g;
-      U.uFl.value = 0.007 + 0.05 * (1 - k) + 0.05 * g;
-      U.uA.value = smooth(0, 0.3, k) * smooth(1, 0.7, g);
-    }
-    // the stamps
-    const D = 2.1,
-      size = Math.min(0.34 * this.tan, 0.56 * A) * D,
-      show = smooth(3.3, 4.2, w) * (1 - (J.phase === 'done' ? 1 : J.own && J.phase === 'out' ? smooth(0, 0.6, J.t) : 0)),
-      floor = -0.7 * this.tan * D - (1 - show) * size * 2,
-      on = [(home[0] * D) / d, ((home[1] - 0.29) * D) / d]; // where the mark goes
-    for (const g of [this.accept, this.deny]) {
-      const mine = g === this.deny,
-        x = (mine ? lerp(0.35, 0.42, flip) : lerp(-0.27, 0.1, flip)) * A * D,
-        q = J.phase === 'stamp' && mine === deny;
-      let k = 0, // 0 = in its place, 1 = on the paper
-        lift = 0;
-      if (q) {
-        k = J.t < down ? Math.pow(J.t / down, mine ? 1.5 : 1) : 1 - smooth(down + (J.own ? 0.5 : mine ? 0.09 : 0.45), down + (J.own ? 1.2 : mine ? 0.34 : 1.05), J.t);
-        lift = J.t < down ? Math.sin(Math.PI * k) * 0.35 : 0;
-        if (!mine && J.t < down) k = 0.72 + 0.28 * k * k;
-      } else if (!mine && J.phase === 'wait') {
-        k = 0.72 * Math.min(1, J.lift);
-        lift = 0.32 * Math.sin((Math.PI / 2) * Math.min(1, J.lift * 1.3));
-      }
-      g.visible = show > 0.01;
-      const strain = !mine && this.holding && J.phase === 'wait' ? 0.012 : 0;
-      g.position.set(
-        lerp(x, on[0], k) + strain * Math.sin(T * 43),
-        lerp(floor, on[1], k) + lift * size + strain * Math.sin(T * 37),
-        -D + 0.1 * lift,
-      );
-      g.rotation.set(0.3, mine ? -0.22 * (1 - k) : 0.16 * (1 - k), strain * 3 * Math.sin(T * 29) + (mine ? 0.05 * Math.sin(T * 5) * (J.phase === 'wait' ? 1 : 0) : 0));
-      // DENY cannot wait: it breathes a little
-      g.scale.setScalar(size * (mine && J.phase === 'wait' ? 1 + 0.035 * Math.sin(T * 5) : 1));
-    }
-    // employee of the night
-    const t = T - this.board.at,
-      b = this.board;
-    b.visible = t > 0 && t < 3.2 && e < 0;
-    if (b.visible) {
-      const k = 2.9,
-        wide = Math.min(1.25 * A, 1.15 * this.tan * 1.6) * k,
-        low = smooth(0, 0.5, t) * (1 + 0.12 * Math.exp(-3 * t) * Math.sin(t * 14)) * smooth(3.2, 2.7, t);
-      b.scale.setScalar(wide);
-      b.position.set(0, this.tan * k * lerp(1.3, lerp(0.8, 0.97, flip), low) - 0.22 * wide * low, -k);
-      b.rotation.z = -0.05 + 0.03 * Math.sin(t * 4) - 0.05 * smooth(1.4, 1.6, t); // one of its ropes gives way
-    }
-  }
-  moveCoins(dt, e) {
-    const m = this.purse[0],
-      ground = this.desk.position.y;
-    this.coins.forEach((c, i) => {
-      c.v += (e > 1 ? 1.1 : -7) * dt; // in the end not even they weigh anything
-      c.p.y += c.v * dt;
-      if (e < 1 && c.p.y < ground + c.y) {
-        c.p.y = ground + c.y;
-        c.v *= -0.28;
-        c.w *= 0.3;
-      }
-      c.r += c.w * dt;
-      const flat = c.p.y - ground - c.y < 0.03 && e < 1;
-      E.set(flat ? 0 : c.r, c.r * 0.2, flat ? 0 : c.r * 0.6);
-      m.setMatrixAt(i, M4.compose(c.p, Q.setFromEuler(E), S.setScalar(1)));
-    });
-    m.instanceMatrix.needsUpdate = true;
+    tool.position.set(0.1 * size * (1 - k), lerp(-0.84 * this.tan * D - (1 - show) * 2 * size, (y * D) / d - 0.15 * size, k), -D + 0.1 * k);
+    tool.rotation.set(0.3, 0.12 * (1 - k), 0.04 * Math.sin(T * 1.7) * (1 - k));
+    tool.scale.setScalar(size);
   }
   // back to the dark, where nobody is there to look
   close() {
     this.over = true;
-    keep.denied = this.denied;
-    keep.accepted = this.accepted;
-    save();
     quiet(0.28, 2);
     this.rt.dispose();
     this.puffs.geometry.dispose();
