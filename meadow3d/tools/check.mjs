@@ -34,13 +34,13 @@ const geese = () => {
   M.birds.flock.forEach((o, i) => (o.f = i * 2.4));
   for (let t = 1; t < 2; t += 0.1) M.frame(t, 0.1);
 };
-// the first dream, when the first tower comes down
+// the first dream: the first tower begins to tip, and the sheep looks at it
 const dream = async () => {
   await document.fonts.load('600 60px Fredoka');
   M.sleep.deep = 8.5;
   M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
   await M.startDream();
-  for (let t = 0; t < 7.2; t += 0.1) M.frame(t, 0.1);
+  for (let t = 0; t < 6.6; t += 0.1) M.frame(t, 0.1);
 };
 const VIEWS = {
   fence: ['view=fence'],
