@@ -410,3 +410,26 @@ export const FAMILY = [
   { seed: 5, top: WAX.green, legs: WAX.orange, hair: 'mop', hue: WAX.yellow, head: 0.15 },
   { seed: 8, top: WAX.blue, legs: WAX.brown, hair: 'curls', hue: INK, head: 0.145 },
 ];
+// a ball for the beach, in wax
+export function beachball() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const x = c.getContext('2d'),
+    W = new Crayons(x, [0, 0, 512, 512], 1.6),
+    at = (r, a) => [256 + r * Math.cos(a), 256 + r * Math.sin(a)],
+    seam = (i, r) => at(r, (i / 6) * 6.283 + 0.0022 * r); // the stripes are a little twisted
+  x.beginPath();
+  x.arc(256, 256, 236, 0, 7);
+  x.clip();
+  [WAX.red, null, WAX.blue, null, WAX.yellow, null].forEach((col, i) => {
+    const side = (k) => [30, 100, 170, 236].map((r) => seam(i + k, r));
+    if (col) for (const n of [13, 11]) W.scribble(col, 21, side(0), side(1), n, { over: 0.01 });
+  });
+  for (let i = 0; i < 6; i++) W.line(INK, 11, [6, 80, 160, 232].map((r) => seam(i, r)));
+  W.line(INK, 17, W.round(256, 256, 224, 224, -1.9, 1.03), { j: 1 });
+  W.done();
+  x.globalCompositeOperation = 'destination-over';
+  x.fillStyle = PAPER;
+  x.fillRect(0, 0, 512, 512);
+  return c;
+}

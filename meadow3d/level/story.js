@@ -169,7 +169,7 @@ export class Story {
     this.hold = false;
     this.due = this.gloom = 0;
     this.gloomy = false;
-    if (round < 3) (round === 1 ? import('./dream.js') : import('./dreamball.js')).catch(() => {}); // it will be needed soon
+    if (round < 3) (round === 1 ? import('./dream.js') : import('./dreammist.js')).catch(() => {}); // it will be needed soon
     this.gate = false; // may the player swing the gate? Only on the second evening, once News has flung it open
     if (round === 3) this.mould();
     L.sleep.need = need;

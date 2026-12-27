@@ -630,6 +630,30 @@ export const stamp = now((A, t, v = 1) => {
   note(A, g, 118, t, 0.2, 0.42, { bend: 50 });
   puff(A, g, t, 0.07, 0.3, 700, { rise: 0.05 });
 });
+// what a thing from home sounds like, through the wall (dreammist.js): small feet, a cup, a key in the door, a crayon
+export const trace = now((A, t, what, p = 0) => {
+  const g = from(A, p, 0.9);
+  if (what === 'shoe')
+    for (let i = 0; i < 9; i++) {
+      const at = t + 0.17 * i + 0.02 * R();
+      note(A, g, 128 + 14 * (i % 2), at, 0.09, 0.26 * (1 - i / 11), { bend: 70 });
+      puff(A, g, at, 0.05, 0.12 * (1 - i / 11), 500, { rise: 0.1 });
+    }
+  else if (what === 'cup') for (const [d, f, v] of [[0, 1240, 0.12], [0.16, 1390, 0.08], [0.55, 1180, 0.06]]) box(A, g, f, t + d, v, 0.8);
+  else if (what === 'key') {
+    for (let i = 0; i < 6; i++) box(A, g, 1050 + 420 * R(), t + 0.07 * i + 0.03 * R(), 0.05, 0.4);
+    note(A, g, 240, t + 0.75, 0.06, 0.26, { bend: 140 });
+    puff(A, g, t + 0.75, 0.03, 0.3, 1200, { rise: 0.05 });
+    note(A, g, 170, t + 0.98, 0.09, 0.26, { bend: 90 });
+  } else for (let i = 0; i < 9; i++) puff(A, g, t + 0.13 * i, 0.12, 0.3, i % 2 ? 1150 : 850, { rise: 0.4, q: 1.4 });
+});
+// the round glow, when it is touched: a soft tone, and each time a little nearer to the lullaby
+export const glow = now((A, t, i) => note(A, deaf(A), pitch([12, 7, 4, 0][i % 4]), t, 2.2, 0.12, { soft: 0.35 }));
+// a small bell on a sheep, somewhere in the mist
+export const jingle = now((A, t, v = 1) => {
+  const g = from(A, 0.1, v);
+  for (const [d, k] of [[0, 1], [0.21, 0.55], [0.5, 0.75], [0.7, 0.35]]) for (const [f, a] of [[1108, 0.13], [1662, 0.06], [2960, 0.02]]) note(A, g, f, t + d, 1.5, a * k, { soft: 0.003 });
+});
 // a phone, two rooms and forty years away
 export const ringing = now((A, t) => {
   const g = from(A, 0.2, 0.32);

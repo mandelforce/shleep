@@ -1,11 +1,11 @@
-// The second dream, after the evening on which Benjamin is missing. The child's drawing from the first dream has come alive: the three of
+// The third dream, for the night after the nightcap was taken (that evening has no ending yet: fence.ink). The child's drawing from the first dream has come alive: the three of
 // them play ball. A tap at the right moment (while the ring closes round the ball) and it is caught; if not, it drops, and somebody picks it
 // up. Nobody can lose. Then the child throws it to the big one with the bag, high up, and it does not come down again: the ball is missing.
 // The game stops. In the dark the ball comes back, large and slow. Its colours drain, it is the moon, and something reaches round it from
 // behind. The picture is cut off before it has it. Whoever does nothing sees it all the same. Called by the story: `# fx: dream ball`.
 import * as THREE from 'three';
 import { Slumber, fullVert, canvas, texture } from './slumber.js';
-import { Crayons, FAMILY, INK, PAPER, WAX } from './crayon.js';
+import { Crayons, FAMILY, PAPER, beachball } from './crayon.js';
 import { Arm, ARMS as KRAKEN, idle } from './kraken.js';
 import { clamp, lerp, smooth } from './util.js';
 import { lullaby, rustle, tock, baa, leap, slither } from './sound.js';
@@ -69,29 +69,7 @@ void main(){
   gl_FragColor = o;
 }`;
 
-// a ball for the beach, in wax
-function beachball() {
-  const [c, x] = canvas(512, 512),
-    W = new Crayons(x, [0, 0, 512, 512], 1.6),
-    at = (r, a) => [256 + r * Math.cos(a), 256 + r * Math.sin(a)],
-    seam = (i, r) => at(r, (i / 6) * 6.283 + 0.0022 * r); // the stripes are a little twisted
-  x.beginPath();
-  x.arc(256, 256, 236, 0, 7);
-  x.clip();
-  [WAX.red, null, WAX.blue, null, WAX.yellow, null].forEach((col, i) => {
-    const side = (k) => [30, 100, 170, 236].map((r) => seam(i + k, r));
-    if (col) for (const n of [13, 11]) W.scribble(col, 21, side(0), side(1), n, { over: 0.01 });
-  });
-  for (let i = 0; i < 6; i++) W.line(INK, 11, [6, 80, 160, 232].map((r) => seam(i, r)));
-  W.line(INK, 17, W.round(256, 256, 224, 224, -1.9, 1.03), { j: 1 });
-  W.done();
-  x.globalCompositeOperation = 'destination-over';
-  x.fillStyle = PAPER;
-  x.fillRect(0, 0, 512, 512);
-  return texture(c);
-}
-
-export class BallDream extends Slumber {
+export class Dream extends Slumber {
   constructor(L) {
     super(L, 411);
     this.n = 0; // which throw
@@ -113,7 +91,7 @@ export class BallDream extends Slumber {
     this.figs = put(planeVert, figFrag, { uMap: { value: null }, uDim: this.dim }, 2);
     this.night = put(fullVert, nightFrag, { uA: { value: 0 } }, 5);
     this.night.geometry = new THREE.PlaneGeometry(2, 2);
-    const skin = beachball();
+    const skin = texture(beachball());
     this.bin.push(this.night.geometry, skin);
     this.ball = put(
       planeVert,

@@ -42,7 +42,25 @@ const dream = async () => {
   await M.startDream();
   for (let t = 0; t < 5; t += 0.1) M.frame(t, 0.1);
 };
-// the second dream: the ball is on its way to the player; and the arms round the moon
+// the second dream: a thing from home, almost sharp; and the sheep in the mist
+const mist = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream('mist');
+  for (let t = 0; t < 3.7; t += 0.1) {
+    if (t > 2.6 && t < 2.7) M.dream.key();
+    M.frame(t, 0.1);
+  }
+};
+const stray = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream('mist');
+  for (let t = 0; t < 18.4; t += 0.1) M.frame(t, 0.1);
+};
+// the third dream: the ball is on its way to the player; and the arms round the moon
 const ball = async () => {
   await document.fonts.load('600 60px Fredoka');
   M.sleep.deep = 8.5;
@@ -104,6 +122,8 @@ const VIEWS = {
   'phone-dream': ['view=fence', PHONE, null, dream],
   'dream-work': ['view=fence', WIDE, null, atWork],
   'dream-later': ['view=fence', PHONE, null, later],
+  'dream-mist': ['view=fence', PHONE, null, mist],
+  'dream-stray': ['view=fence', WIDE, null, stray],
   'dream-ball': ['view=fence', PHONE, null, ball],
   'dream-moon': ['view=fence', WIDE, null, moon],
 };
