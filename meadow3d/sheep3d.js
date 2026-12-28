@@ -84,7 +84,7 @@ void main(){ ID
   c = mix(c, vec3(.086, .067, .055), 1. - smoothstep(.41 - aa, .41 + aa, d));
   c = mix(c, vec3(1.), 1. - smoothstep(.135 - aa, .135 + aa, g));
   float rim = length(n.xy); c = mix(c, vec3(.17, .12, .1), smoothstep(.95 - fwidth(rim), .95 + fwidth(rim), rim));       // the dark ring, also where the two eyes meet
-  // the lid: much lighter than the face and the ears (in brown, two shut eyes looked like a second pair of ears), two flat tones; closed, its edge is a curve that hangs in the middle;
+  // the lid: clearly lighter than the face and the ears (in brown, two shut eyes looked like a second pair of ears), two flat tones; closed, its edge is a curve that hangs in the middle;
   // half shut, it arches and droops toward the outside (a level or hanging edge looks grumpy)
   float edge = mix(1.3, -.42, uShut) + mix(-.22 * p.x * p.x - .26 * p.x * uSide, .5 * p.x * p.x, smoothstep(.7, 1., uShut)) * smoothstep(0., .3, uShut), lid = smoothstep(edge - aa, edge + aa, p.y), full = smoothstep(.93, 1., uShut);
   vec3 L = mix(cC, cA, smoothstep(.56 - .02, .56 + .02, t));
@@ -305,7 +305,7 @@ export class Sheep3D {
     const eg = new THREE.SphereGeometry(22, 40, 28);
     this.eyes = [];
     for (const s of [-1, 1]) {
-      const m = this.#mat(eyeFrag, { uPupil: new THREE.Vector3(0, 0, 1), uShut: 0, uSide: s, cA: '#cfa182', cC: '#b48769' }),
+      const m = this.#mat(eyeFrag, { uPupil: new THREE.Vector3(0, 0, 1), uShut: 0, uSide: s, cA: '#ad8469', cC: '#926c55' }),
         e = this.#part(h, eg, m, 0.6, '#2c1f19', 2.6);
       e.position.set(s * 21, 38, 15);
       e.children[1].material.uniforms.uBack.value = -0.0072; // the ring lies as far forward as it can, so that the forehead does not cut into it
