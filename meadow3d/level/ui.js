@@ -52,6 +52,7 @@ export function counting(M) {
     if ((e.key !== ' ' && e.key !== 'Enter') || e.target.closest('button, input') || e.repeat) return;
     if (M.dream) M.dream.key();
     else if (M.sleep.asleep) M.sleep.wake();
+    else if (story.picking) story.picking();
     else if (!M.room && !M.busyIn && !M.lift) M.tellNext();
     else return;
     e.preventDefault();

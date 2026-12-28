@@ -181,6 +181,7 @@ export class LivingSheep {
     if (this.nod) p.shut = 1; // it only shuts its eyes
     if (this.stare || this.wide) p.shut = 0;
     p.bow = (p.bow || 0) + ((this.down ? 1 : 0) - (p.bow || 0)) * Math.min(1, dt * 6); // looks at the ground before it
+    p.graze = (p.graze || 0) + ((this.graze ? 1 + 0.12 * Math.sin(t * 9) * (Math.sin(t * 1.3) > -0.3) : 0) - (p.graze || 0)) * Math.min(1, dt * 7); // it eats
     p.droop = (p.droop || 0) + ((this.sad || this.stare ? 0.42 : 0) - (p.droop || 0)) * Math.min(1, dt * 3);
     p.wide = (p.wide || 0) + ((this.wide ? 0.16 : this.stare ? 0.1 : 0) - (p.wide || 0)) * Math.min(1, dt * 9);
     if (this.m.round) {

@@ -29,7 +29,9 @@ export class Camera {
   clampCam() {
     const w = this.vh * this.asp;
     this.cx = w >= WW ? (L0 + R1) / 2 : clamp(this.cx, L0 + w / 2, R1 - w / 2);
-    this.cy = clamp(this.cy, 0, Math.max(0, VH - this.vh + HIGHEST * smooth(7400, 8500, this.cx)));
+    const R = this.story?.roam; // in the story there is only a part of the world
+    if (R) this.cx = clamp(this.cx, R.l + w / 2, Math.max(R.l + w / 2, R.r - w / 2));
+    this.cy = clamp(this.cy, Math.min(0, this.story?.eye?.cy ?? 0), Math.max(0, VH - this.vh + HIGHEST * smooth(7400, 8500, this.cx)));
   }
   setView() {
     const v = this.view,

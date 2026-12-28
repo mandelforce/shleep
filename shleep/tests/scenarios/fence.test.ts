@@ -2,18 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { harness } from '../helpers';
 
 type H = ReturnType<typeof harness>;
+// whoever has not been asked yet is tapped next
+const taps = () => {
+  let n = 0;
+  return (c: string[]) => (c.includes('(Wooly)') ? n++ : -1);
+};
 const play = (where: string, pick: (c: string[]) => number = () => 0) => {
   const h = harness();
   h.engine.dispatch({ type: 'start' });
   h.engine.dispatch({ type: 'goTo', location: where });
   expect(h.inConversation()).toBe(true);
-  h.talk(pick);
+  const tap = taps();
+  h.talk((c) => { const i = pick(c); return pick.length === 0 && c.includes('(Wooly)') ? tap(c) : i; });
   return h;
 };
 const effects = (h: H) => h.cmds.filter((c) => c.type === 'playEffect').map((c) => (c as { effect: string }).effect);
 
 describe('the evenings at the fence', () => {
-  it('leads a new player through all three evenings', () => {
+  it('leads a new player through all four evenings', () => {
     const h = play('fence_first');
     expect(effects(h)).toEqual([
       'evening 1 10', 'count 10', 'dream', 'sleep',
@@ -21,6 +27,8 @@ describe('the evenings at the fence', () => {
       'evening 3 14', 'gloom', 'count 14', 'arm', 'pull', 'nightcap_falls', 'five_come',
       'look_at_cap', 'look_left', 'look_at_player', 'huddle', 'step_forward', 'come_close', 'knock', 'knock',
       'tell_all', 'look_at_cap', 'look_at_player', 'wait', 'lie_down', 'nod_off', 'dream ball', 'sleep',
+      'evening 4 0', 'explore', 'news_comes', 'news_goes', 'report', 'to_pond', 'find_bell', 'gather_pond', 'wear_bell', 'wait', 'lie_down',
+      'koi_peeks', 'sleep',
     ]);
     expect(h.lines()).toContain('Benjamin is missing!');
     expect(h.lines()).toContain('I mean… hello?');
@@ -38,23 +46,39 @@ describe('the evenings at the fence', () => {
     }
   });
 
-  it('ends the third evening the same way, whatever the player says', () => {
+  it('ends every evening the same way, whatever the player says', () => {
     const offered = new Set<string>(), said = new Set<string>();
-    for (const way of [0x00, 0xff, 0x55, 0xaa, 0x0f, 0xf0, 0x33, 0xcc]) {
-      let n = 0;
+    const asked = new Map<string, number>(); // each time a question comes, it gets the next answer
+    for (let k = 0; k < 10; k++) {
       const h = play('fence_3', (c) => {
         if (c.includes('Not @name?')) return 0;
-        const i = c.length > 1 ? (way >> n++) & 1 : 0;
+        const q = c.join(), i = (asked.get(q) ?? 0) % c.length;
+        asked.set(q, i + 1);
         c.forEach((q) => offered.add(q));
         said.add(c[i]);
         return i;
       });
       expect(h.lines()).toContain('That’s what Benjamin said.');
-      expect(effects(h).slice(-3)).toEqual(['nod_off', 'dream ball', 'sleep']);
+      const all = effects(h).join();
+      expect(all).toContain('nod_off,dream ball,sleep,evening 4 0');
+      expect(all.endsWith('koi_peeks,sleep')).toBe(true);
       expect(h.engine.debug.warnings()).toEqual([]);
     }
     expect(said).toEqual(offered); // every answer was given at least once
-    expect(said.size).toBeGreaterThan(14);
+    expect(said.size).toBeGreaterThan(30);
+  });
+
+  it('lets the player ask the sheep in any order, and again', () => {
+    for (const order of [['(Twins)', '(Twins)', '(News)', '(Wooly)', '(Wooly)', '(Colleague)'], ['(Colleague)', '(Wooly)', '(Colleague)', '(Twins)']]) {
+      const tap = [...order];
+      const h = play('fence_4', (c) => (c.includes('(Wooly)') ? c.indexOf(tap.shift()!) : 0));
+      expect(tap).toEqual([]);
+      expect(h.lines()).toContain('But lately he was a bit damp.');
+      expect(h.lines()).toContain('With a long stick.');
+      expect(h.lines()).toContain('He said I’d scare them away.');
+      expect(effects(h).at(-1)).toBe('sleep');
+      expect(h.engine.debug.warnings()).toEqual([]);
+    }
   });
 
   it('begins again for somebody else', () => {

@@ -18,6 +18,7 @@ export class Visits {
         return true;
       }
     }
+    if (this.story.roam) return this.story.touch(x, y); // the search (search.js)
     for (const j of this.jumpers) {
       const r = j.s.size * (0.85 + 0.9 * this.sleep.s); // the sleepier, the more generous
       if (j.m.visible && Math.hypot(x - j.m.position.x, y + j.m.position.y) < r) {
