@@ -97,6 +97,17 @@ const later = async () => {
     M.frame(t, 0.1);
   }
 };
+// the fourth evening: the five under the oak, each doing what it does best
+const search = async () => {
+  const S = M.story;
+  S.round = 4;
+  S.fetch();
+  await S.more;
+  for (const _ of S.empty()) M.frame(1, 0.05);
+  S.mind();
+  M.cx = 560;
+  for (let t = 1; t < 4; t += 0.1) M.frame(t, 0.1);
+};
 const VIEWS = {
   fence: ['view=fence'],
   pond: ['view=pond'],
@@ -118,6 +129,7 @@ const VIEWS = {
   air: ['view=top', WIDE, 'air'],
   geese: ['view=pond', WIDE, null, geese],
   sleepy: ['view=fence', WIDE, null, sleepy],
+  search: ['view=fence', WIDE, null, search],
   dream: ['view=fence', WIDE, null, dream],
   'phone-dream': ['view=fence', PHONE, null, dream],
   'dream-work': ['view=fence', WIDE, null, atWork],

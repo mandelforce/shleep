@@ -58,5 +58,20 @@
     "leavable": true,
     "repeat": {},
     "meta": { "status": "review" }
+  },
+  {
+    "id": "fence_evening_4",
+    "type": "conditional_story",
+    "description": "The fourth evening: the search for Benjamin",
+    "triggers": ["arrive"],
+    "location": "fence_4",
+    "conditions": [],
+    "priority": 50,
+    "characters": ["news"],
+    "content": { "kind": "ink", "knot": "fence#evening_4" },
+    "effects": [],
+    "leavable": true,
+    "repeat": {},
+    "meta": { "status": "review" }
   }
 ]

@@ -383,6 +383,7 @@ export class Pond {
       this.meshes.push(m);
     }
     this.ripN = 0;
+    this.t = 0;
     this.nextJump = firstJump != null ? firstJump : 6 + R() * 8;
     this.jump = null;
     this.hideUntil = 0;
@@ -397,6 +398,13 @@ export class Pond {
   ripple(x, y, t) {
     this.water.material.uniforms.uRip.value[this.ripN++ % 3].set(x, y, t);
   }
+  // somebody taps the water: the koi hides at once, and stays away for a while
+  shy(x, y) {
+    this.ripple(x, -y, this.t);
+    if (!this.jump) this.water.material.uniforms.uFish.value.w *= 0.25;
+    this.hideUntil = Math.max(this.hideUntil, this.t + 7);
+    this.nextJump = Math.max(this.nextJump, this.t + 11);
+  }
   splash(x, y, n, up) {
     plop([x, -y], n / 9);
     let k = 0;
@@ -408,6 +416,7 @@ export class Pond {
   }
 
   update(t, dt, shift) {
+    this.t = t;
     const p = this.p,
       ox = shift(p.depth),
       cx = p.x + ox,
@@ -443,8 +452,8 @@ export class Pond {
         this.splash(ex, ey, 9, 1);
         this.jump = null;
         this.koi.visible = false;
-        this.hideUntil = t + 4;
-        this.nextJump = t + 12 + this.R() * 14;
+        this.hideUntil = Math.max(this.hideUntil, t + 4);
+        this.nextJump = Math.max(this.nextJump, t + 12 + this.R() * 14);
         // the koi carries on from where it landed
         this.fa = Math.acos(Math.max(-1, Math.min(1, (j.x0 + j.dir * j.len) / (p.rx * 0.55))));
       } else {

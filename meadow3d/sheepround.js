@@ -61,7 +61,8 @@ export class RoundSheep extends Sheep3D {
   poseFlat(p) {
     const turn = p.turn || 0,
       gaze = p.gaze || 0,
-      bow = p.bow || 0,
+      eat = p.graze || 0, // the nose in the grass
+      bow = (p.bow || 0) + eat,
       v = this.v,
       k = Math.min(1, Math.abs(Math.sin(turn)) + Math.abs(Math.sin(gaze))), // seen quite from the front, the head stands free of the wool
       shut = p.shut > 0.85 ? 1 : p.shut > 0.3 ? 0.62 : 0;
@@ -71,7 +72,7 @@ export class RoundSheep extends Sheep3D {
     const low = 30 * (p.lie || 0);
     this.body.position.y -= low;
     for (const l of this.legs) l.hip.position.y += low;
-    this.headG.position.y -= 14 * bow;
+    this.headG.position.y -= 14 * bow + 50 * eat;
     for (const n of this.neckU) n.w = 40 * k;
     this.woolMat.uniforms.uHead.value.set(Math.sin(gaze) * 229, this.headG.position.y, Math.cos(gaze) * 229);
     for (const e of this.ears) e.g.rotation.z = -e.s * (v.ear + (p.droop || 0));

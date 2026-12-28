@@ -7,7 +7,11 @@
 //   App:          the start screen. All lines up to the next question make one page, the answers are its buttons
 //   Nightcap:     the sheep in front, with the blue nightcap
 //   News:         the worried one
-//   Colleague:    one more that is on duty
+//   Colleague:    one more that is on duty, and says "Shhh!"
+//   Wooly:        soft, eats when it is worried
+//   Dolly, Mary:  twins
+//   Sheep:        whoever was tapped last
+//   + [(Name)]    not a bubble: the player taps this sheep in the meadow
 // @name is the player's name. It is always evening here: whoever opens the app wants to sleep.
 // Tags:
 //   # fx: name    the picture plays this scene first, then the line appears; several run one after the other
@@ -15,6 +19,8 @@
 //   # shout, # whisper       the shape of the bubble
 //   # as: head, fact, tip, small      what an App line is on its page (without it: plain text)
 //   # logo, # sheep: leap | lie | nap, # ask: name      the page shows the name of the game, which sheep, a field for the name
+//   # pop         App lines on a card over the meadow, not on the start screen
+//   # remind      not said now: the next scene says it if the player does nothing for a while
 // Scenes:
 //   evening 2 10  the second evening begins; it takes 10 sheep to fall asleep
 //   count 5       until 5 more sheep are counted       gloom      the sheep lose heart, jump lower, and stare in the end
@@ -24,6 +30,9 @@
 //   sleep         the player sleeps, until a tap       gate_open, colleague, all_look, back_to_work
 //   arm, pull, nightcap_falls, five_come, look_at_cap, look_left, look_at_player, huddle, step_forward, come_close, knock
 //   tell_all, look_around, very_quiet, get_up, wait, lie_down       News talks to the player, and the four behind it
+//   evening 4 0   an empty fence; nothing is counted. Its scenes are in meadow3d/level/search.js: explore (until the player has found
+//                 the five), news_comes, news_goes, report, to_pond, find_bell, gather_pond, wear_bell, koi_peeks (and falls asleep)
+//   begin_anew    somebody else plays: the page starts again
 //   nod_off       News lies down too, and the player falls asleep without counting
 
 === first_time ===
@@ -192,5 +201,141 @@ News: You’ll come back tomorrow, won’t you? # whisper
 News goes back and lies down by the nightcap, and the eyes of the player fall shut. # fx: nod_off
 The third dream: a family plays ball, the way a child would draw it, and the ball goes missing. # fx: dream ball
 Dark, and quiet. # fx: sleep
-// the fourth evening is not written yet
+-> evening_4
+
+// ---- the fourth evening: the App opens the view to the right, as far as the pond and the big oak
+VAR wooly_met = false
+VAR twins_met = false
+VAR colleague_met = false
+
+=== evening_4 ===
+~ wooly_met = false
+~ twins_met = false
+~ colleague_met = false
+App: Good evening, @name. # as: head # logo
+App: Did a sheep talk to you? This is a known glitch. Please ignore it.
++ [Let’s count]
++ [Not @name?]
+    Everything begins anew, for somebody else. # fx: begin_anew
+    -> name
+- The fence. Nobody is there; only the nightcap still lies in the grass. # fx: evening 4 0
+App: Dear subscriber, # pop # as: head
+App: thank you for your trust and loyalty in shleep. # pop
+App: The latest version has an extended view into the meadow, for your counting pleasure. # pop
+App: Drag the screen, or press left or right. # pop # as: tip
++ [Wonderful]
+- App: You have not used your new view yet. Sheep available here: 0. # remind
+The player looks about: past the pond, where only a shy koi lives, to the big oak. There they are, all five. # fx: explore
+Colleague: Somebody has to lead the expedition.
+Dolly: Nightcap always leads.
+Colleague: Nightcap is gone. That’s WHY there is an expedition.
+Wooly: I could carry the snacks.
+News sees the player, comes running and stands up on its hind feet. # fx: news_comes
+News: You came back! # shout
+News: Listen. We’re all in this together.
+News: We need to find Benjamin. And we won’t stop looking.
+News: Can you ask around? They tell me nothing. I’m too loud. # whisper
++ [I’ll ask them.]
++ [Who is who?]
+    News: What do you mean? You can SEE who is who.
+- News goes back, and everybody does what they do best. # fx: news_goes
+-> ask
+
+// whoever the player taps; the view moves closer. Nobody says "fishing": each knows one odd thing
+=== ask ===
+{wooly_met && twins_met && colleague_met: -> fishing}
++ [(Wooly)] -> wooly
++ [(Twins)] -> twins
++ [(Colleague)] -> colleague
++ [(News)]
+    News: Have you asked all of them?
+    News: I’ll wait here. Very quietly. # whisper
+    -> ask
+
+=== wooly ===
+{wooly_met: -> again}
+~ wooly_met = true
+Wooly: Mmh? Oh. Hello. # whisper
+Wooly: Sorry. I eat when I’m worried.
++ [When did you last see Benjamin?]
++ [Are you very worried?]
+    Wooly: This was a much bigger meadow yesterday.
+- Wooly: Benjamin always lets me lean on him. I’m very soft, you know.
+Wooly: But lately he was a bit damp.
+-> ask
+
+=== twins ===
+{twins_met: -> again}
+~ twins_met = true
+Dolly: If anyone is a clone, it’s YOU.
+Mary: I was here first!
+Dolly: That’s what a clone would say.
++ [Excuse me… Benjamin?]
++ [Which one of you is Dolly?]
+    Dolly: Me! # shout
+    Mary: Me! # shout
+- Dolly: He came late to work. Every evening.
+Mary: With a long stick.
+Dolly: I wanted to say that!
+-> ask
+
+=== colleague ===
+{colleague_met: -> again}
+~ colleague_met = true
+Colleague: Shhh! I’m on duty. # whisper
++ [What are you guarding?]
+    Colleague: The fence. # whisper
+    ++ [The fence is over there.]
+        Colleague: … It’s a big job. # whisper
++ [Did Benjamin say anything?]
+- Colleague: He asked me to be quiet, once. Me! # whisper
+Colleague: He said I’d scare them away. # whisper
+-> ask
+
+=== again ===
+Sheep: {~We have no time! You interviewed me already.|Again? I’m the same sheep as before.}
++ [Sorry. You all look alike.]
+    Sheep: {~WE look alike? Have you ever seen yourselves on a train?|You stared at us for three evenings. And you didn’t look once?|I have a completely different nose.}
++ [Sorry, my mistake.]
+    Sheep: It happens. Mostly to you.
+- -> ask
+
+=== fishing ===
+They all look at News. # fx: report
+News: And? What did they say?
++ [He was damp. He had a stick. It had to be quiet.]
+- News: Damp… a stick… quiet…
+News: He is a very wet, very quiet tree?
++ [He goes fishing!]
+- News: FISHING! # shout
+Colleague: Shhh! # whisper
+News: The pond! Come on! # whisper
+News: Over here! # shout # remind
+News runs ahead. The koi hides at once. # fx: to_pond
+Something blinks in the grass; the player taps it. A small bell rings. # fx: find_bell
+News: That’s Benjamin’s bell. # whisper
+News: He never takes it off. Never!
++ [Maybe he lost it.]
+    News: It’s not lost. Look. He folded the ribbon.
++ [I’ve heard it before.]
+    News: Where? # whisper
+    ++ [In a dream.]
+        News: … # whisper # hold: 2
+- News: Why would he take it off?
++ [Bells scare fish.]
+- News: Bells… scare… fish.
+News: So nobody took him. He went fishing! # shout
+News: And he didn’t come back. # whisper
+The others have come after them. # fx: gather_pond
+News: I’ll wear it for him. Only until he’s back.
+It puts the bell on, which rings with every step. # fx: wear_bell
+Colleague: Shhh! # whisper
+News: Sorry. # whisper
+They wait. This time nobody has to explain why. # fx: wait
++ [Good night, everyone.]
+- They lie down round the pond. # fx: lie_down
+News: Good night, @name. # whisper
+The eyes grow heavy. The koi puts its head out of the water, looks at the bell and at the player, and is gone. The last sound is the bell. # fx: koi_peeks
+Dark, and quiet. # fx: sleep
+// the dream of this night (a train) and the fifth evening are not written yet
 -> END

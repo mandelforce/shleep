@@ -32,7 +32,7 @@ const CLOSER = [
   [-2300, 822],
 ];
 
-const LAST = 3; // the last evening that is written; whoever has slept after it gets it once more
+const LAST = 4; // the last evening that is written; whoever has slept after it gets it once more
 
 // name of a scene in the script -> the method that plays it
 const SCENES = {
@@ -63,6 +63,16 @@ const SCENES = {
   wait: 'waits',
   lie_down: 'lieDown',
   nod_off: 'nodOff',
+  begin_anew: 'anew', // from here on: search.js
+  explore: 'explore',
+  news_comes: 'newsComes',
+  news_goes: 'newsGoes',
+  report: 'report',
+  to_pond: 'toPond',
+  find_bell: 'findBell',
+  gather_pond: 'gatherPond',
+  wear_bell: 'wearBell',
+  koi_peeks: 'koiPeeks',
 };
 // something that happens a little later, while the story goes on
 const after = (time, f) => (dt) => (time -= dt) <= 0 && (f(), true);
@@ -77,6 +87,8 @@ export class Story {
     this.gloom = 0; // 0 .. 1: how much the sheep have lost heart
     this.hold = false; // no new sheep set out to jump
     this.over = false;
+    this.clock = 0;
+    this.roam = this.eye = null; // how far the player may look about; where the view goes by itself (search.js)
     this.moves = new Set(); // whatever is on its way: functions of dt that return true when they have arrived
     const px = Math.min(2, ((L.H * L.dpr) / 941) * 1.1);
     this.front = L.living.find((l) => l.s.x === FRONT);
@@ -106,9 +118,18 @@ export class Story {
     this.engine = engine;
     this.page = page; // the start screen (title.js)
     this.round = +start || 1;
+    if (this.round > 3) this.fetch();
     engine.subscribe((c) => this.hear(c));
     engine.dispatch({ type: 'leaveConversation' }); // whatever was going on when the page was closed
     this.run = this.tell(this.beat({ type: 'goTo', location: `fence_${start}` }));
+  }
+  // the fourth evening has a file of its own (search.js)
+  fetch() {
+    this.more ??= import('./search.js').then(({ Search }) => {
+      const { constructor, ...own } = Object.getOwnPropertyDescriptors(Search.prototype);
+      Object.defineProperties(Story.prototype, own);
+      this.ready = true;
+    });
   }
   hear(c) {
     const b = this.got;
@@ -138,22 +159,31 @@ export class Story {
     while (b.line || b.choices) {
       for (const f of b.scenes) {
         const [name, ...args] = f.split(' ');
+        if (this.round > 3) yield () => this.ready;
         if (SCENES[name]) yield* this[SCENES[name]](...args.map((a) => (isNaN(a) ? a : +a)));
         else console.warn('The story asks for an unknown scene:', f);
       }
       if (b.choices) {
         let n = -1;
-        const asked = page.length > 0;
-        if (asked) this.page.show(page, b.choices, (i) => (n = i));
+        const asked = page.length > 0 && page[0].tags.pop == null;
+        // (Name): the player taps this sheep
+        if (b.choices[0].text[0] === '(') {
+          b = this.beat({ type: 'chooseDialogueOption', index: yield* this.pick(b.choices) });
+          continue;
+        }
+        if (page.length && !asked) this.card(page, b.choices, (i) => (n = i));
+        else if (asked) this.page.show(page, b.choices, (i) => (n = i));
         else this.talk.ask(b.choices, (i) => (n = i));
         page = [];
         yield () => n >= 0;
+        this.asked = true;
         b = this.beat({ type: 'chooseDialogueOption', index: b.choices[n].index });
         if (asked && b.line?.who !== 'app') this.page.leave();
         continue;
       }
       const { who, text, tags } = b.line;
-      if (who === 'app') page.push(b.line);
+      if (tags.remind != null) this.reminder = b.line; // a scene may need it
+      else if (who === 'app') page.push(b.line);
       else if (who !== 'narrator') {
         yield this.say(who, text, tags);
         this.talk.release();
@@ -163,9 +193,11 @@ export class Story {
   }
   // how long it takes to read, unless the script knows better
   say(who, text, { hold, shout, whisper }) {
-    const l = { nightcap: this.front, news: this.extra[0], colleague: this.extra[1] }[who],
+    const [, dolly, mary, wooly] = this.five || [],
+      l = { nightcap: this.front, news: this.extra[0], colleague: this.extra[1], dolly, mary, wooly, sheep: this.last }[who],
       time = hold == null ? Math.max(1.3, 1.05 + 0.052 * text.length) : +hold;
     if (shout != null && l === this.extra[0] && !(l.act?.sc > 2)) l.q.hop(); // not right in front of the screen
+    if (this.round > 3) this.turnTo(who, l);
     this.talk.say(l, text, { time: hold == null ? Infinity : time || 9, shout: shout != null, whisper: whisper != null });
     if (time) baa([l.act ? l.act.x : l.s.x, 800], l.s.seed, shout != null ? 86 : 150);
     return time + 0.1;
@@ -177,9 +209,11 @@ export class Story {
       f = this.front;
     this.round = keep.round = round;
     save();
-    this.hold = false;
     this.due = this.gloom = 0;
     this.gloomy = false;
+    if (round > 3) return yield* this.empty();
+    if (round === 3) this.fetch();
+    this.hold = false;
     [null, () => import('./dream.js'), () => import('./dreammist.js'), () => import('./dreamball.js')][round]().catch(() => {}); // it will be needed soon
     this.gate = false; // may the player swing the gate? Only on the second evening, once News has flung it open
     if (round === 3) this.mould();
@@ -233,6 +267,16 @@ export class Story {
   }
   update(t, dt, inView, cast, mx, my) {
     if (!this.round) return;
+    this.dt = dt;
+    this.clock += dt;
+    this.inView = inView;
+    if (this.eye) {
+      const { L, eye: E } = this,
+        k = 1 - Math.exp(-dt * E.k * Math.min(1, (E.t = (E.t || 0) + dt) * 2));
+      L.cx += (E.cx - L.cx) * k;
+      L.vh += (E.vh - L.vh) * k;
+      L.cy += (E.cy - L.cy) * k;
+    }
     if (this.hold) this.L.sleep.since = this.L.sleep.blink = 0; // nobody wakes up because of a scene, and nobody misses it
     if (this.run) {
       const w = this.wait;
@@ -272,6 +316,10 @@ export class Story {
     q.p.stride = a.go;
     q.p.step = a.step;
     q.update(t, dt);
+    if (a.plain && !this.inView(a.x, s.size * sc)) {
+      m.visible = sh.m.visible = false;
+      return;
+    }
     q.draw(this.L.renderer, [mx - a.x, a.y - s.size * 0.45 - my]);
     const up = a.up + q.up + (q.m.round ? 0 : Math.abs(Math.sin(a.step)) * 6 * a.go);
     m.visible = sh.m.visible = true;
@@ -280,7 +328,7 @@ export class Story {
     m.position.set(a.x, -(a.y - up - (q.h / 2 - q.foot) * sc), 0);
     m.rotation.z = a.tilt + q.tilt;
     // all in front of the fence; whoever is still beyond the gate, behind its near post
-    m.renderOrder = l === this.front ? 58.6 : a.sc > 1.3 ? 70 : a.gate && a.x > GATE.x - 40 ? 58.15 : 58.32 + (a.y - 740) / 600;
+    m.renderOrder = a.plain && sc < 1.7 ? 50.02 + a.y / 100 : l === this.front ? 58.6 : a.sc > 1.3 ? 70 : a.gate && a.x > GATE.x - 40 ? 58.15 : 58.32 + (a.y - 740) / 600;
     cast({ ...sh, y: a.y - 1, rx: sh.rx * sc, ry: sh.ry * sc }, a.x, 1 - 0.7 * clamp(up / 120));
     if (a.go > 0.3 && Math.floor(a.step / Math.PI) !== a.foot) {
       a.foot = Math.floor(a.step / Math.PI);
@@ -719,8 +767,8 @@ export class Story {
     }
     yield 1;
   }
-  // News gets down from the glass, goes back and lies down by the nightcap; and the eyes of the player fall shut
-  *nodOff() {
+  // News gets down from the glass and goes back to where it came from
+  *climbDown() {
     const l = this.five[4],
       { q } = l,
       from = q.p.stand;
@@ -735,6 +783,11 @@ export class Story {
     });
     yield 0.8;
     yield this.near(l, this.way.s0, 2.6);
+  }
+  // it lies down by the nightcap, and the eyes of the player fall shut
+  *nodOff() {
+    const { q } = this.five[4];
+    yield* this.climbDown();
     q.down = true;
     yield 0.9;
     q.down = false;
@@ -785,6 +838,14 @@ export class Story {
     c.rotation.z = 0;
     c.visible = true;
     L.undress(l, 'hat');
+  }
+  // as it came to rest the evening before
+  capLies() {
+    this.L.dressUp(this.front, 'hat:night');
+    this.capOff();
+    this.cap.position.set(HAT.x, -(HAT.y - 17), 0);
+    this.cap.rotation.z = -1.18;
+    this.shade(0.6);
   }
   shade(a) {
     const s = this.capShade;
