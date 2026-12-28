@@ -18,8 +18,13 @@
 // Scenes:
 //   evening 2 10  the second evening begins; it takes 10 sheep to fall asleep
 //   count 5       until 5 more sheep are counted       gloom      the sheep lose heart, jump lower, and stare in the end
+//   dream         right before sleep: once the eyes are shut, the dream about work (meadow3d/level/dream.js), about 30 seconds
+//   dream mist    the second dream (dreammist.js), about 22 seconds
+//   dream ball    the third (dreamball.js), about 27 seconds: the family plays ball, the ball goes missing, the moon, the arms.
 //   sleep         the player sleeps, until a tap       gate_open, colleague, all_look, back_to_work
 //   arm, pull, nightcap_falls, five_come, look_at_cap, look_left, look_at_player, huddle, step_forward, come_close, knock
+//   tell_all, look_around, very_quiet, get_up, wait, lie_down       News talks to the player, and the four behind it
+//   nod_off       News lies down too, and the player falls asleep without counting
 
 === first_time ===
 App: If you can’t sleep, just count the sheep. # logo
@@ -53,6 +58,7 @@ App: {&Sleep awaits.|The sheep are already lining up.|Put the day down. The mead
 === first_evening ===
 Everything works. # fx: evening 1 10 # fx: count 10
 Nightcap: Good night, @name. # whisper # hold: 0
+The first dream is about work. All is calm until the player takes the chair; then the sheep bring papers, and every tap is a stamp: DONE. The last one is a child's drawing, and it gets LATER. # fx: dream
 Dark, and quiet. # fx: sleep
 -> evening_2
 
@@ -72,8 +78,9 @@ Nightcap: Not in front of The Client. # whisper
 And only now do they all look at the player. # fx: all_look
 News: Baa.
 Nightcap: Never break character. # whisper
-The gate stays open. They go on jumping next to it. # fx: back_to_work # fx: count 5
+The gate stays open, unless the player shuts it. They go on jumping next to it. # fx: back_to_work # fx: count 5
 Nightcap: Good night, @name. # whisper # hold: 0
+The second dream: clouds, and small things from home that never get quite sharp. A round glow comes back again and again. Then a sheep in the mist, seen from behind. A bell, and it walks on. # fx: dream mist
 Dark, and quiet. # fx: sleep
 -> evening_3
 
@@ -101,6 +108,89 @@ News: Baa?
 News: I mean… hello?
 + [Hey!]
 + [Hello!]
-- The player has answered.
-// how it goes on is not written yet
+- -> hello
+
+// News has never talked to a player before. Side paths come back to "problem"
+=== hello ===
+News: Oh wow. You CAN speak!
+It calls to the others over its shoulder, and they all stare. # fx: tell_all
+News: Everyone! The Client can SPEAK! # shout
+Colleague: Shhh! # whisper
+News: Thank the shepherd! # whisper
++ [Of course. Why wouldn’t I?]
+    News: Well… you never did.
+    News: You arrive. You stare at us jumping over a fence.
+    News: And then you just leave.
+    ++ [I didn’t know I could talk here.]
+        News: You can! And we need your help.
+        -> problem
+    ++ [I just wanted to sleep.]
+        -> worried
++ [I need to sleep!]
+    -> worried
+
+=== worried ===
+It looks back at the others, left and right, and at the player. # fx: look_around
+News: Well… we have a problem.
++ [Tell me.]
+    -> problem
++ [I have no time for this!]
+    -> no_time
+
+=== no_time ===
+News: Oh. Of course. You’re busy.
+News: Sorry. We’ll be quiet.
+The others lie down, News shuts its eyes, and all are very quiet. It lasts too long. # fx: very_quiet
+News: Are you asleep? # whisper
++ [No.]
+- News: Us neither. # whisper
+They get up again. # fx: get_up
+-> problem
+
+=== problem ===
+News: I’m Newton. Everybody calls me News.
+News: And I have news. # whisper
++ [Good news?]
+    News: No.
++ [Bad news?]
+    News: How did you know?
+- News: Nightcap is gone! # shout
+News: I mean, Benjamin AND Nightcap are gone.
+News: I said so yesterday. Nobody listened.
+News: Something very strange is happening.
++ [What did you see?]
+    News: An arm. A very long one.
+    News: With buttons on it. Round ones.
+    Colleague: And it was wet. # whisper
++ [Maybe they just went for a walk?]
+    News: Nightcap never goes for a walk.
+    News: Not without the nightcap.
+- They all look at the nightcap in the grass, and at the player again. # fx: look_at_cap # fx: look_at_player
+News: What shall we do?
++ [We’ll look for them.]
+    News: We? # whisper
+    News: You said we!
++ [I don’t know.]
+    News: Oh, good. I thought it was only us.
+- News: Nightcap would know what to do.
+News: Nightcap would say: first, everybody sleeps.
+-> good_night
+
+=== good_night ===
+Nobody moves. They wait for something. # fx: wait
+News: It’s just… somebody always says it. # whisper
++ [Good night, everyone.]
+- News: Attention! The Client says good night! # shout
+Colleague: Shhh! # whisper
+They lie down, one after the other. # fx: lie_down
+News: Good night, @name. # whisper
+News: You’ll come back tomorrow, won’t you? # whisper
++ [I promise.]
++ [I’ll try.]
+// a lead: Benjamin was not taken, he went off to do something and meant to come back
+- News: That’s what Benjamin said. # whisper
+News goes back and lies down by the nightcap, and the eyes of the player fall shut. # fx: nod_off
+The third dream: a family plays ball, the way a child would draw it, and the ball goes missing. # fx: dream ball
+Dark, and quiet. # fx: sleep
+// the fourth evening is not written yet
 -> END

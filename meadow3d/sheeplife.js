@@ -139,7 +139,7 @@ export class LivingSheep {
     this.stir = Math.max(0, (this.stir || 0) - dt);
     // the story (level/story.js) may tell it where to look (-1, 0, 1), to stare at the player, to lose heart, to open its eyes wide
     const told = this.look != null || this.stare,
-      down = this.bed && !this.stir && !told ? 1 : 0;
+      down = this.rest || (this.bed && !this.stir && !told) ? 1 : 0; // rest: the story tells it to lie down
     if (down || p.lie > 0) p.lie = Math.max(0, Math.min(1, p.lie + dt * (down ? 0.55 : -1.6)));
     if (down) {
       this.face = 0;
@@ -178,6 +178,7 @@ export class LivingSheep {
     if (p.lie > 0) p.shut = Math.max(p.shut, p.lie > 0.75 && !this.murmur ? 1 : p.lie > 0.2 ? 0.6 : 0);
     if (this.sad) p.shut = Math.max(p.shut, 0.6);
     if (this.down) p.shut = Math.max(p.shut, 0.6);
+    if (this.nod) p.shut = 1; // it only shuts its eyes
     if (this.stare || this.wide) p.shut = 0;
     p.bow = (p.bow || 0) + ((this.down ? 1 : 0) - (p.bow || 0)) * Math.min(1, dt * 6); // looks at the ground before it
     p.droop = (p.droop || 0) + ((this.sad || this.stare ? 0.42 : 0) - (p.droop || 0)) * Math.min(1, dt * 3);
@@ -186,7 +187,8 @@ export class LivingSheep {
       // a round sheep turns its body to where it goes (heading, 0 = to us) and its head to what it looks at
       const near = (k, to, v) => (p[k] = (p[k] || 0) + (to - (p[k] || 0)) * Math.min(1, dt * v));
       near('turn', this.heading || 0, 4.5);
-      near('gaze', Math.max(-1.15, Math.min(1.15, this.face * 0.95 - p.turn)), 5);
+      const far = this.tall ? 0.46 : 1.15; // right in front of the screen a small turn is enough, and the head stays in its picture
+      near('gaze', Math.max(-far, Math.min(far, this.face * 0.95 - p.turn)), 5);
     }
     // the hop: crouch, leap with wiggling legs, land and wobble (same timing and squash as the drawn jump)
     this.up = 0;

@@ -34,6 +34,69 @@ const geese = () => {
   M.birds.flock.forEach((o, i) => (o.f = i * 2.4));
   for (let t = 1; t < 2; t += 0.1) M.frame(t, 0.1);
 };
+// the first dream: all is calm, the chair waits
+const dream = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream();
+  for (let t = 0; t < 5; t += 0.1) M.frame(t, 0.1);
+};
+// the second dream: a thing from home, almost sharp; and the sheep in the mist
+const mist = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream('mist');
+  for (let t = 0; t < 3.7; t += 0.1) {
+    if (t > 2.6 && t < 2.7) M.dream.key();
+    M.frame(t, 0.1);
+  }
+};
+const stray = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream('mist');
+  for (let t = 0; t < 18.4; t += 0.1) M.frame(t, 0.1);
+};
+// the third dream: the ball is on its way to the player; and the arms round the moon
+const ball = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream('ball');
+  for (let t = 0; t < 4.3; t += 0.1) M.frame(t, 0.1);
+};
+const moon = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream('ball');
+  for (let t = 0; t < 40 && !(M.dream.T > M.dream.lost + 10.7); t += 0.1) M.frame(t, 0.1);
+};
+// the player has taken the chair
+const atWork = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream();
+  for (let t = 0; t < 7; t += 0.1) {
+    if (t > 3 && t < 3.1) M.dream.sit();
+    M.frame(t, 0.1);
+  }
+};
+// the last sheet has been stamped
+const later = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream();
+  for (let t = 0; t < 40 && !(M.dream.T > M.dream.put + 1.2); t += 0.1) {
+    if (t > 3 && t < 3.1) M.dream.sit();
+    M.frame(t, 0.1);
+  }
+};
 const VIEWS = {
   fence: ['view=fence'],
   pond: ['view=pond'],
@@ -55,6 +118,14 @@ const VIEWS = {
   air: ['view=top', WIDE, 'air'],
   geese: ['view=pond', WIDE, null, geese],
   sleepy: ['view=fence', WIDE, null, sleepy],
+  dream: ['view=fence', WIDE, null, dream],
+  'phone-dream': ['view=fence', PHONE, null, dream],
+  'dream-work': ['view=fence', WIDE, null, atWork],
+  'dream-later': ['view=fence', PHONE, null, later],
+  'dream-mist': ['view=fence', PHONE, null, mist],
+  'dream-stray': ['view=fence', WIDE, null, stray],
+  'dream-ball': ['view=fence', PHONE, null, ball],
+  'dream-moon': ['view=fence', WIDE, null, moon],
 };
 // a view may differ by this much, compared at a third of its size so that the compression of the stored pictures doesn't
 // count: mean difference per colour channel (0..255), and share of pixels that are clearly different

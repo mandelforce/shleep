@@ -29,6 +29,10 @@ export class Visits {
     if (this.story.round) {
       // nobody knows yet that there is more than this fence
       const l = this.story.over ? null : this.sheepAt(x, y);
+      if (this.story.gate && !this.story.over && !this.story.hold && !this.living.includes(l) && this.gate.hit(x, y)) {
+        hinge([x, y], this.gate.toggle());
+        return true;
+      }
       if (!l || !this.living.includes(l)) return false;
       l.q.hop();
       baa([x, y], l.s.seed, l.s.size);

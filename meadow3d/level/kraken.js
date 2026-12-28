@@ -243,7 +243,7 @@ const picFrag = /* glsl */ `uniform sampler2D map; uniform float uIl; varying ve
 // (boat units); to = the point it presses its suckers to
 const hull = (p) => [p[0], -45, 0],
   MX = WRECK.mast - WRECK.w / 2;
-const ARMS = [
+export const ARMS = [
   {
     at: [-156, -66],
     wid: 16,
@@ -418,7 +418,7 @@ const ARMS = [
   },
 ];
 // an idle shape: from under the water up the wave, ending in a curl
-const idle = (o, t, ph, q) => {
+export const idle = (o, t, ph, q) => {
   const [x0, z0] = o.at,
     n = o.wave.length,
     P = [

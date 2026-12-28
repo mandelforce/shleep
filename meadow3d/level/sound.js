@@ -423,11 +423,12 @@ const box = (A, to, f, t, v, d = 1.9) => {
   note(A, to, f * 5.4, t, 0.12, v * 0.05, { soft: 0.002 });
 };
 // the i-th of `need` sheep
-export const lullaby = now((A, t, i, need, s = 0) => {
+// off = how far it is out of tune, in half tones: only in dreams
+export const lullaby = now((A, t, i, need, s = 0, off = 0) => {
   const [root, ...notes] = LULLABY[barOf(i, need)],
     beat = lerp(0.92, 1.3, s),
     v = lerp(0.17, 0.1, s);
-  for (const [h, b, d] of notes) box(A, hall, pitch(h), t + b * beat, v * (b ? 0.8 : 1), 1.1 + d * beat);
+  for (const [h, b, d] of notes) box(A, hall, pitch(h - off * (b % 2 ? 1 : 0.4)), t + b * beat, v * (b ? 0.8 : 1), 1.1 + d * beat);
   // below it, hardly there: the chord
   for (const [h, k] of [
     [root - 24, 1],
@@ -589,4 +590,91 @@ export const murmur = now((A, t, seed) => {
   const q = dice(seed * 311 + 5);
   for (let i = 0; i < 4; i++)
     note(A, fx, 190 + 90 * q() + 30 * R(), t + i * 0.13 + 0.03 * R(), 0.1, 0.045, { type: 'triangle', bend: 170 + 80 * q(), soft: 0.02 });
+});
+
+// ---- the dream (dream.js). It is heard through a pillow: nothing in it may be loud enough to wake anybody
+let pillow = null;
+const deaf = (A) => (pillow ??= filter(A, 'lowpass', 1500, 0.4, hall));
+const from = (A, p, v = 1) => {
+  const g = A.createGain(),
+    s = A.createStereoPanner();
+  g.gain.value = v;
+  s.pan.value = clamp(p, -0.8, 0.8);
+  g.connect(s).connect(deaf(A));
+  return g;
+};
+// a chord that cannot decide, sinking all the time
+export const dreamHum = now((A, t, d = 36) => {
+  [-24, -17, -12.15, -9, -4.9].forEach((h, i) =>
+    note(A, deaf(A), pitch(h), t + 0.4 + i * 0.7, d, 0.11 / (1 + i * 0.3), { soft: 3.5, bend: pitch(h - 0.8), type: i ? 'sine' : 'triangle' }),
+  );
+});
+// a tower tips: it creaks, hangs, and the bundles come down
+export const tumble = now((A, t, p = 0, v = 1) => {
+  const g = from(A, p, 0.55 + 0.35 * v);
+  for (let i = 0; i < 6; i++) note(A, g, 170 - 9 * i + 20 * R(), t + 0.1 * i + 0.03 * R(), 0.06, 0.06, { type: 'triangle' });
+  for (let i = 0; i < 9; i++) {
+    const at = t + 0.95 + 0.085 * i + 0.05 * R();
+    puff(A, g, at, 0.14, 0.24 * (1 - i / 14), 260 + 180 * R(), { rise: 0.06, q: 0.7 });
+    note(A, g, 92 - 4 * i + 12 * R(), at, 0.1, 0.13, { bend: 52 });
+  }
+});
+// paper in the air
+export const rustle = now((A, t, p = 0, v = 1) => {
+  const g = from(A, p, 0.5 * v);
+  puff(A, g, t, 1.5, 0.22, 900, { bend: 420, rise: 0.25, q: 0.5 });
+  for (let i = 0; i < 16; i++) puff(A, g, t + 0.07 * i + 0.08 * R(), 0.06 + 0.05 * R(), 0.2 * (1 - i / 20), 1100 + 1300 * R(), { rise: 0.4, q: 1.2 });
+});
+export const stamp = now((A, t, v = 1) => {
+  const g = from(A, 0, 0.8 * v);
+  note(A, g, 118, t, 0.2, 0.42, { bend: 50 });
+  puff(A, g, t, 0.07, 0.3, 700, { rise: 0.05 });
+});
+// what a thing from home sounds like, through the wall (dreammist.js): small feet, a cup, a key in the door, a crayon
+export const trace = now((A, t, what, p = 0) => {
+  const g = from(A, p, 0.9);
+  if (what === 'shoe')
+    for (let i = 0; i < 9; i++) {
+      const at = t + 0.17 * i + 0.02 * R();
+      note(A, g, 128 + 14 * (i % 2), at, 0.09, 0.26 * (1 - i / 11), { bend: 70 });
+      puff(A, g, at, 0.05, 0.12 * (1 - i / 11), 500, { rise: 0.1 });
+    }
+  else if (what === 'cup') for (const [d, f, v] of [[0, 1240, 0.12], [0.16, 1390, 0.08], [0.55, 1180, 0.06]]) box(A, g, f, t + d, v, 0.8);
+  else if (what === 'key') {
+    for (let i = 0; i < 6; i++) box(A, g, 1050 + 420 * R(), t + 0.07 * i + 0.03 * R(), 0.05, 0.4);
+    note(A, g, 240, t + 0.75, 0.06, 0.26, { bend: 140 });
+    puff(A, g, t + 0.75, 0.03, 0.3, 1200, { rise: 0.05 });
+    note(A, g, 170, t + 0.98, 0.09, 0.26, { bend: 90 });
+  } else for (let i = 0; i < 9; i++) puff(A, g, t + 0.13 * i, 0.12, 0.3, i % 2 ? 1150 : 850, { rise: 0.4, q: 1.4 });
+});
+// the round glow, when it is touched: a soft tone, and each time a little nearer to the lullaby
+export const glow = now((A, t, i) => note(A, deaf(A), pitch([12, 7, 4, 0][i % 4]), t, 2.2, 0.12, { soft: 0.35 }));
+// a small bell on a sheep, somewhere in the mist
+export const jingle = now((A, t, v = 1) => {
+  const g = from(A, 0.1, v);
+  for (const [d, k] of [[0, 1], [0.21, 0.55], [0.5, 0.75], [0.7, 0.35]]) for (const [f, a] of [[1108, 0.13], [1662, 0.06], [2960, 0.02]]) note(A, g, f, t + d, 1.5, a * k, { soft: 0.003 });
+});
+// a phone, two rooms and forty years away
+export const ringing = now((A, t) => {
+  const g = from(A, 0.2, 0.32);
+  for (let i = 0; i < 18; i++) note(A, g, (i % 2 ? 932 : 740) * (1 - i * 0.0012), t + i * 0.05, 0.09, 0.09, { soft: 0.004 });
+});
+export const tock = now((A, t, i) => {
+  const g = from(A, 0.35, 0.5);
+  note(A, g, i % 2 ? 610 : 480, t, 0.05, 0.09, { type: 'triangle' });
+  puff(A, g, t, 0.02, 0.1, 1300, { rise: 0.1 });
+});
+// somebody sits down: leather, a spring, castors
+export const seat = now((A, t) => {
+  const g = from(A, 0, 0.8);
+  puff(A, g, t, 0.5, 0.25, 420, { bend: 200, rise: 0.2, q: 0.6 });
+  for (let i = 0; i < 7; i++) note(A, g, 330 - 18 * i + 14 * R(), t + 0.12 + 0.05 * i, 0.05, 0.05, { type: 'triangle' });
+  for (let i = 0; i < 12; i++) note(A, g, 150 + 20 * R(), t + 0.45 + 0.055 * i, 0.04, 0.05 * (1 - i / 15));
+  note(A, g, 96, t + 1.15, 0.18, 0.3, { bend: 58 });
+});
+// a mug that something has held with suckers
+export const squelch = now((A, t) => {
+  const g = from(A, -0.3, 0.8);
+  for (let i = 0; i < 4; i++) note(A, g, 210 + 40 * i + 30 * R(), t + 0.09 * i, 0.07, 0.13, { bend: 520 + 60 * i });
+  note(A, g, 880, t, 0.25, 0.04, { type: 'triangle' });
 });

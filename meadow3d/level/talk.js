@@ -19,7 +19,7 @@ const outline = (w, h, tx, tip, up) => {
 };
 
 // a shout: spikes all round, the longest one points to the speaker
-const burst = (w, h, tx, tip, up) => {
+const burst = (w, h, tx, tip, up = false) => {
   const n = 2 * Math.round((w + h) / 26),
     at = [];
   let far = 0,
