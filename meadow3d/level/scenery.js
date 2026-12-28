@@ -118,11 +118,11 @@ export class Scenery {
     tree('left', -1505, 34, 0.6, false);
     tuft('tuft', -1240, 650, 0.8);
     const lt = tree('left', 70, 22, 1.08, false);
-    tree('big', 800, 22, 1.14, false);
+    tree('big', 800, 24, 1.1, false);
     const rt = tree('right', 1310, 30, 1.05, false);
-    tuft('tuft', 905, 610, 0.9);
-    tuft('tuft', 1370, 650, 0.8, true);
-    tuft('tuft', 18, 652, 0.8, true);
+    tuft('tuft', 905, crest(905) + 30, 0.9);
+    tuft('tuft', 1370, crest(1370) + 32, 0.8, true);
+    tuft('tuft', 18, crest(18) + 26, 0.8, true);
     tree('left', 2240, 30, 0.62, true);
     tree('big', 2640, 28, 0.6, true);
     tree('right', 2935, 34, 0.66, true);
@@ -214,7 +214,7 @@ export class Scenery {
       [-2474, 858, 140, 31, 1, 8], // watches the others jump; the first one a phone shows
       [-420, 806, 150, 11, -1, 8],
       [440, 800, 196, 1, 1, 1],
-      [600, 612, 118, 8, 0, 8],
+      [560, 584, 118, 8, 0, 8],
       [rt[0] + 50, rt[1] - 326, 108, 3, -1, 3, 1],
       [2090, 716, 138, 13, 1, 3],
       [4150, 828, 122, 17, 1, 8],

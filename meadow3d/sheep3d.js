@@ -84,14 +84,14 @@ void main(){ ID
   c = mix(c, vec3(.086, .067, .055), 1. - smoothstep(.41 - aa, .41 + aa, d));
   c = mix(c, vec3(1.), 1. - smoothstep(.135 - aa, .135 + aa, g));
   float rim = length(n.xy); c = mix(c, vec3(.17, .12, .1), smoothstep(.95 - fwidth(rim), .95 + fwidth(rim), rim));       // the dark ring, also where the two eyes meet
-  // the lid: warm brown, lighter than the face, two flat tones; closed, its edge is a curve that hangs in the middle;
+  // the lid: clearly lighter than the face and the ears (in brown, two shut eyes looked like a second pair of ears), two flat tones; closed, its edge is a curve that hangs in the middle;
   // half shut, it arches and droops toward the outside (a level or hanging edge looks grumpy)
   float edge = mix(1.3, -.42, uShut) + mix(-.22 * p.x * p.x - .26 * p.x * uSide, .5 * p.x * p.x, smoothstep(.7, 1., uShut)) * smoothstep(0., .3, uShut), lid = smoothstep(edge - aa, edge + aa, p.y), full = smoothstep(.93, 1., uShut);
   vec3 L = mix(cC, cA, smoothstep(.56 - .02, .56 + .02, t));
   L = mix(L, vec3(.36, .25, .2), smoothstep(.93 - fwidth(rim), .93 + fwidth(rim), rim) * .8);
   c = mix(c, c * vec3(.78, .8, .86), (1. - smoothstep(.0, .16, edge - p.y)) * step(p.y, edge) * step(.05, uShut) * (1. - full));      // its soft shadow on the eye
   c = mix(c, L, max(lid, full));
-  float w = mix(.05, .062, full) * (1. - .55 * smoothstep(.45, .85, abs(p.x)));                                                      // the lash line thins out at both ends
+  float w = mix(.05, .085, full) * (1. - .55 * smoothstep(.45, .85, abs(p.x)));                                                      // the lash line thins out at both ends
   c = mix(c, vec3(.15, .1, .08), (1. - smoothstep(w, w + aa * 1.5, abs(p.y - edge))) * smoothstep(.05, .2, uShut) * (1. - smoothstep(.76, .84, abs(p.x)) * full) * step(.1, n.z));
   gl_FragColor = vec4(c, 1.); }`;
 
@@ -305,7 +305,7 @@ export class Sheep3D {
     const eg = new THREE.SphereGeometry(22, 40, 28);
     this.eyes = [];
     for (const s of [-1, 1]) {
-      const m = this.#mat(eyeFrag, { uPupil: new THREE.Vector3(0, 0, 1), uShut: 0, uSide: s, cA: '#96715a', cC: '#7d5b48' }),
+      const m = this.#mat(eyeFrag, { uPupil: new THREE.Vector3(0, 0, 1), uShut: 0, uSide: s, cA: '#ad8469', cC: '#926c55' }),
         e = this.#part(h, eg, m, 0.6, '#2c1f19', 2.6);
       e.position.set(s * 21, 38, 15);
       e.children[1].material.uniforms.uBack.value = -0.0072; // the ring lies as far forward as it can, so that the forehead does not cut into it
