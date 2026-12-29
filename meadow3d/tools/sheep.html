@@ -9,9 +9,9 @@
 <label><span>Head</span><input type="range" name="yaw" min="-1" max="1" step="1" value="0"></label><label><span>Lids</span><input type="range" name="shut" min="0" max="1" step=".5" value="0"></label>
 <label><span>Moon</span><input type="range" name="moon" min="0" max="3.14" step=".01" value="2.2"></label><label><span>Walk</span><input type="range" name="stride" min="0" max="1" step=".01" value="0"></label>
 <label><span>In the air</span><input type="range" name="air" min="0" max="1" step=".01" value="0"></label><label><span>Squash</span><input type="range" name="squash" min="-.2" max=".12" step=".01" value="0"></label>
-<label><span>Turn away</span><input type="range" name="back" min="0" max="1" step=".01" value="0"></label><label><span>Which</span><select name="look"><option value="0">the big one</option><option value="1">small and lively</option><option value="2">shy</option><option value="3">the hermit</option></select></label></form>
+<label><span>Says</span><input name="says" placeholder="Benjamin is missing!"></label><label><span>Turn away</span><input type="range" name="back" min="0" max="1" step=".01" value="0"></label><label><span>Which</span><select name="look"><option value="0">the big one</option><option value="1">small and lively</option><option value="2">shy</option><option value="3">the hermit</option></select></label></form>
 <script type="module">
-import * as THREE from 'three'; import { Sheep3D } from '../sheep3d.js'; import { Sheep2D, loadSheep } from '../sheep2d.js';
+import * as THREE from 'three'; import { Sheep3D } from '../sheep3d.js'; import { Sheep2D, loadSheep } from '../sheep2d.js'; import { speech } from '../level/speech.js';
 const LOOKS = [{}, { wide: 0.96, tall: 1.035, head: 0.97, eyes: [1.1, 1.1], ear: 0.3, earLen: 0.92, wool: [1, 0.975, 0.92], face: [1.1, 1.06, 1.02] }, { wide: 1.03, tall: 0.97, head: 1.03, eyes: [1.05, 0.95], ear: 0.78, earLen: 1.1, wool: [0.985, 0.99, 1.03], face: [0.84, 0.84, 0.88] }, { wide: 1.02, tall: 0.98, head: 1.06, eyes: [0.98, 0.98], ear: 0.95, earLen: 1.16, wool: [1.02, 1.08, 1.2], face: [0.98, 1, 1.06] }];
 const R = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); R.outputColorSpace = THREE.LinearSRGBColorSpace; R.setClearColor(0x1c7f78, 1); R.autoClear = false;
 const K = 1.6, SS = 3, PAD = 12, TK = 0.75, TN = 13, TMAX = Math.PI * 0.93, TILT = 0.07;       // pixels per unit, oversampling, free edge; the turning sheep: pixels per unit, how many, how far
@@ -76,10 +76,11 @@ window.bake = () => {
 };
 
 // ---- the two side by side
-let pair = null, look = -1; const cam = new THREE.OrthographicCamera(-300, 300, 440, -80, -2000, 2000);
+let pair = null, look = -1, line = '', words = null; const cam = new THREE.OrthographicCamera(-300, 300, 440, -80, -2000, 2000);
 window.show = (o) => {
   const l = +o.look || 0; if (l !== look) { look = l; pair = [new Sheep3D(LOOKS[l]), window.flat ? new Sheep2D(LOOKS[l]) : null].map((m) => m && { m, s: stage(m) }); }
-  const p = { ...REST, yaw: +o.yaw * 0.9 || 0, shut: +o.shut || 0, stride: +o.stride || 0, air: +o.air || 0, squash: +o.squash || 0, step: o.step ?? 1, t: o.t ?? 0.3 }, a = +(o.moon ?? 2.2); R.clear();
+  if ((o.says || '') !== line) { line = o.says || ''; words = line && speech(line); } // it says it over and over
+  const p = { ...REST, mouth: words ? words.at((o.t || 0) % (words.length + 0.8)) : null, far: 0, yaw: +o.yaw * 0.9 || 0, shut: +o.shut || 0, stride: +o.stride || 0, air: +o.air || 0, squash: +o.squash || 0, step: o.step ?? 1, t: o.t ?? 0.3 }, a = +(o.moon ?? 2.2); R.clear();
   pair.forEach((q, i) => { if (!q) return; const m = q.m; m.light(Math.cos(a) * 0.74, Math.sin(a) * 0.74, 0.67); if (+o.back > 0.02) { if (m.neckU) for (const n of m.neckU) n.w = 40; m.pose({ ...p, yaw: o.back * TMAX }); } else m.poseFlat(p); R.setViewport(i * 600, 0, 600, 520); R.render(q.s, cam); });
 };
 try { await loadSheep(); window.flat = true; } catch (e) { document.getElementById('msg').textContent = '(not baked yet)'; }

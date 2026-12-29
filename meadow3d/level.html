@@ -235,7 +235,7 @@ const pace = { n: -40, sum: 0, res: 1, last: 0, done: q.has('still') }; function
 }
 // nobody touching anything and nothing quick in view: half the pictures are enough, and the phone stays cool. Screens faster than 100 Hz get every second one.
 let stir = 0; for (const n of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(n, (e) => { if (n !== 'pointermove' || e.buttons) stir = performance.now(); }, { capture: true, passive: true });
-const calm = (now) => now - stir > 4000 && !to && !drag && !pinch && !glide && !glideY && !M.lift && !M.room && !M.busyIn && !M.running && !M.climb.walking && !M.landing && M.sleep.dawn < 0 && !M.dream && q.get('calm') !== '0';
+const calm = (now) => now - stir > 4000 && !to && !drag && !pinch && !glide && !glideY && !M.lift && !M.room && !M.busyIn && !M.running && !M.talk?.speaking && !M.climb.walking && !M.landing && M.sleep.dawn < 0 && !M.dream && q.get('calm') !== '0';
 function steer(dt) {
   if (M.room) { const l = M.light.on && M.light.scope ? 'Put it down' : M.air.on ? 'Back down' : 'Back outside'; if (backT.data !== l) backT.data = l; const t = M.light.on && M.light.top && !M.light.scope && M.light.t > 0.1; document.body.classList.toggle('attop', !!t); if (t) ['goL', 'goR'].forEach((id, i) => $(id).classList.toggle('off', M.light.ends[i])); return; } if (document.body.classList.contains('attop')) document.body.classList.remove('attop');
   if (M.story.round && !M.story.roam) { to = null; glide = glideY = 0; }

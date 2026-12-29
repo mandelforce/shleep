@@ -73,7 +73,7 @@ export class Flock {
       const before = q.hopT;
       q.update(t, dt);
       if (before >= 0 && before < 0.96 && (q.hopT < 0 || q.hopT >= 0.96)) hoof([s.x, s.y], s.up ? 1 : 0);
-      if (!was || !dt || q.hopT >= 0 || (s.seed & 1) === +this.odd) q.draw(this.renderer, [mx - s.x, s.y - s.size * 0.45 - my]);
+      if (!was || !dt || q.hopT >= 0 || q.speaking || (s.seed & 1) === +this.odd) q.draw(this.renderer, [mx - s.x, s.y - s.size * 0.45 - my]);
       m.position.y = -(s.y - q.h / 2 + q.foot) + q.up;
       m.rotation.z = q.tilt;
       if (sh) sh.a = 0.55 * (1 - 0.5 * clamp(q.up / (s.size * 0.3)));
@@ -186,6 +186,7 @@ export class Flock {
     this.sleep.sheep();
     this.story.counted(this.sleep.n);
     baa([j.m.position.x, -j.m.position.y], j.s.seed, j.s.size);
+    j.q.bleat();
     counted(j, { s: this.sleep.s, gloom: this.story.gloom });
     return true;
   }

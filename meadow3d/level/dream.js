@@ -800,6 +800,7 @@ export class Dream extends Slumber {
       it = on(V.copy(G.m.position));
     if (G.m.visible && Math.hypot(it.x - x, it.y - y) < 0.6 * it.k * G.size) {
       baa(null, 12, 132);
+      G.q.bleat();
       if (this.T < this.end) {
         G.side = 0;
         this.scare(0.35);

@@ -179,7 +179,7 @@ const VIEWS = {
 // count: mean difference per colour channel (0..255), and share of pixels that are clearly different
 const MEAN = 1.8,
   SHARE = 0.002;
-const BUDGET = { calls: 140, triangles: 25000, tileMB: 115, startRequests: 130, startMB: 7 },
+const BUDGET = { calls: 140, triangles: 25000, tileMB: 115, startRequests: 132, startMB: 7 },
   FREE = { all: ['calls', 'tileMB', 'startRequests', 'startMB'] };
 const TYPES = {
   '.html': 'text/html',

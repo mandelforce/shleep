@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { RoundSheep } from '../sheepround.js';
 import { giftCanvas } from './gifts.js';
+import { speech } from './speech.js';
 import { HATBOX } from './hats.js';
 import { baa, cloth, pop } from './sound.js';
 
@@ -18,6 +19,7 @@ const ROOM = 1.8, // the canvas is this much larger than its box (level.html: #t
   HAT = 2.5, // units of the head for one of the hat
   WAIT = 5; // seconds a hat hangs in the sky before it comes back by itself
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+  BAA = speech('Baa', { mood: 0.62 }), // it begins and ends with its smile
   smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v)),
   between = (a, b) => a + Math.random() * (b - a);
 
@@ -41,6 +43,7 @@ export class TitleSheep {
     this.box.onclick = () => {
       this.wiggle(1);
       baa(null, 3);
+      this.said = 0;
     };
     this.hat = document.createElement('div');
     this.hat.className = 'hat';
@@ -201,6 +204,8 @@ export class TitleSheep {
     p.headTip = this.head[1] * 0.26 - (this.lid > 0.7 ? (this.lid - 0.7) * 0.35 : 0) + sleeps * breath * 0.035;
     p.ears = Math.sin(t * 0.9) * 0.06 + sway * 0.7 + this.twitch * 0.45 - sleeps * 0.12;
     p.squash = squash;
+    this.said += dt;
+    p.mouth = this.said < BAA.length ? BAA.at(this.said) : null;
     const m = this.m;
     if (leaps) {
       // it floats in a leap to the right, the head turned to us

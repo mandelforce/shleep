@@ -265,6 +265,7 @@ export class Air extends Room {
       if (h.on && Math.hypot(x - h.x, y - h.y + SIZE * 0.45) < SIZE * 0.85) {
         h.q.hop();
         baa(null, h.q.o.seed, SIZE);
+        h.q.bleat();
         return;
       }
     if (y < 700 && this.shoot < 0) {

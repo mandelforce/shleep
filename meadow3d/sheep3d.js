@@ -2,6 +2,7 @@
 // no rim light, one soft cream-to-tan ramp from the moon's side, a thin brown outline, wool spirals lying on the fleece.
 // Units and colours are the kit's (fleece 410 wide). Origin = ground between the feet, faces +z, y up.
 import * as THREE from './vendor/three.module.js';
+import { MOUTH, mouthUniforms, setMouth, shape } from './sheepmouth.js';
 
 const FLEECE = [205, 165, 208],
   BODY_Y = 196; // fleece radii, height of its centre above the ground
@@ -42,8 +43,10 @@ function rng(s) {
 
 // uNeck: the wool swells toward the head wherever it turns, so the head grows out of the fleece instead of sitting on it
 const LID_RING = new THREE.Vector3(0.29, 0.2, 0.16); // the eye's outline softens as the lid comes down
-const vert = `uniform float uGrow, uBack; uniform vec4 uNeck; varying vec3 vN, vP; varying vec2 vUv;
+// uJaw: how far the chin goes down when the mouth opens
+const vert = `uniform float uGrow, uBack, uJaw; uniform vec4 uNeck; varying vec3 vN, vP; varying vec2 vUv;
 void main(){ vP = position; vUv = uv; vec3 p = position, n = normal;
+  if(uJaw > 0.){ p.y -= uJaw * smoothstep(-30., -64., p.y); vP = p; }
   if(uNeck.w > 0.){ vec3 d = normalize(position); float c = dot(d, uNeck.xyz), w = exp(-20. * (1. - c));
     p += uNeck.xyz * uNeck.w * w; n = normalize(n - (uNeck.xyz - d * c) * (20. * w * uNeck.w / 200.) * max(0., dot(uNeck.xyz, n))); }
   vN = normalize(normalMatrix * n);
@@ -52,7 +55,7 @@ const LIGHT = `uniform vec3 uL; uniform float uId; varying vec3 vN, vP; varying 
 vec3 night(vec3 c, float t){ return mix(c * vec3(.80, .85, 1.0), c, smoothstep(.12, .62, t)); }
 #define ID if(uId > 0.){ gl_FragColor = vec4(uId > .9, uId > .5 && uId < .9, uId < .5, 1.); return; }
 `;
-const paintFrag = `${LIGHT} uniform vec3 cA, cB, cC; uniform float uWool, uFace; uniform vec3 uHead;
+const paintFrag = `${LIGHT} ${MOUTH} uniform vec3 cA, cB, cC; uniform float uWool, uFace; uniform vec3 uHead;
 void main(){ ID
   vec3 n = normalize(vN); float t = dot(n, uL) * .5 + .5;
   if(uWool > 0.){                                   // soft shade where the wool tucks in behind the head and at the belly
@@ -68,6 +71,7 @@ void main(){ ID
     vec3 l = normalize(vec3(uL.xy, 1.9)); float d = dot(n, l), aa = fwidth(d) + .012;            // two flat tones with a clean edge between them, like the drawing
     c = mix(cC, mix(cB, cA, smoothstep(.6, 1., d)), smoothstep(-aa, aa, d - .6));
     c = mix(c, vec3(.165, .11, .088), smoothstep(.55, .05, n.z) * .6);
+    vec4 m = uMouth.w > .5 ? mouth(vP.xy + vec2(0., 48.)) : vec4(0.); c = mix(c, m.rgb, m.a * step(10., vP.z));
   }
   gl_FragColor = vec4(night(c, t), 1.); }`;
 const flatFrag = `${LIGHT} uniform vec3 cA; void main(){ ID gl_FragColor = vec4(cA, 1.); }`;
@@ -135,7 +139,9 @@ export class Sheep3D {
       uBack: { value: 0 },
       uNeck: { value: new THREE.Vector4(0, 0, 1, 0) },
       uId: { value: 0 },
+      uJaw: { value: 0 },
     };
+    if (frag === paintFrag) Object.assign(uniforms, mouthUniforms());
     for (const k in u) uniforms[k] = { value: typeof u[k] === 'string' ? rgb(u[k]) : u[k] };
     const m = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms, transparent: true, ...o });
     this.mats.push(m);
@@ -301,7 +307,7 @@ export class Sheep3D {
     g.computeVertexNormals();
     const FACE = { cA: '#7a5846', cB: '#614538', cC: '#4a342a', uWool: 0, uFace: 0, uHead: new THREE.Vector3() },
       INK = '#2f211b';
-    const face = this.#part(h, g, this.#mat(paintFrag, { ...FACE, uFace: 1 }), 0.6, INK, 2);
+    const face = (this.face = this.#part(h, g, this.#mat(paintFrag, { ...FACE, uFace: 1 }), 0.6, INK, 2));
     const eg = new THREE.SphereGeometry(22, 40, 28);
     this.eyes = [];
     for (const s of [-1, 1]) {
@@ -331,7 +337,7 @@ export class Sheep3D {
       const hit = ray.intersectObject(tmp)[0];
       if (hit) pts.push(hit.point);
     }
-    this.#part(h, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 1.5, 8), this.#mat(flatFrag, { cA: '#1d1410' }), 0.6);
+    this.smile = this.#part(h, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 1.5, 8), this.#mat(flatFrag, { cA: '#1d1410' }), 0.6);
   }
   #legs() {
     this.legs = [];
@@ -371,10 +377,18 @@ export class Sheep3D {
       this.legs.push({ hip, ph, front: z > 0 });
     }
   }
+  // m = the mouth of level/speech.js, or null: then it has its smile
+  #speak(m, far) {
+    const s = m ? shape(m, far) : null;
+    this.smile.visible = !s;
+    for (const q of this.face.children) q.material.uniforms.uJaw.value = s ? s.jaw : 0;
+    setMouth(this.face.children[0].material.uniforms, s);
+  }
   // p: yaw, tip (nose up/down), roll, squash, step (walk phase), stride 0..1, air 0..1 (legs reach out in a jump),
-  //    headYaw, headTip, look [x, y], shut 0..1, ears (flop), t (seconds)
+  //    headYaw, headTip, look [x, y], shut 0..1, ears (flop), t (seconds), mouth, far (sheepmouth.js)
   pose(p) {
     this.root.rotation.y = p.yaw;
+    this.#speak(p.mouth, p.far);
     const br = Math.sin(p.t * 1.5) * 0.008,
       q = p.squash + br;
     this.body.scale.set(1 - q * 0.5, 1 + q, 1 - q * 0.5);

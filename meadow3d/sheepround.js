@@ -1,9 +1,11 @@
 // Sheep that walk about and come close (level/story.js): here the 3D model itself is drawn. Each takes the place of a flat
 // sheep (LivingSheep.become) while nobody sees it, and is told what to do in the same way.
 // RoundSheep: p.turn = where its body faces (0 = to us, + = to the right), p.gaze = how far the head turns beyond that.
-// StandingSheep: also p.stand 0..1 (on its hind feet) and p.paw [left, right], how far each hoof is from the glass.
+// StandingSheep: also p.stand 0..1 (on its hind feet) and p.paw [left, right], how far each hoof is from the glass,
+// and p.arms { name of a pose in level/speech.js: its share }, so that one pose can turn into another.
 import * as THREE from 'three';
 import { Sheep3D } from './sheep3d.js';
+import { POSES } from './level/speech.js';
 
 const FLEECE = Sheep3D.fleece,
   NET = Sheep3D.net,
@@ -65,19 +67,22 @@ export class RoundSheep extends Sheep3D {
       bow = (p.bow || 0) + eat,
       v = this.v,
       k = Math.min(1, Math.abs(Math.sin(turn)) + Math.abs(Math.sin(gaze))), // seen quite from the front, the head stands free of the wool
-      shut = p.shut > 0.85 ? 1 : p.shut > 0.3 ? 0.62 : 0;
-    this.pose({ ...p, yaw: turn, tip: 0, roll: 0, headYaw: gaze, headTip: -0.3 * bow, ears: 0, look: [gaze * 0.25, -0.45 * bow], shut });
+      snap = (k) => (k > 0.85 ? 1 : k > 0.3 ? 0.62 : 0),
+      shut = snap(p.shut);
+    this.pose({ ...p, yaw: turn, tip: 0, roll: 0, headYaw: gaze, headTip: -0.3 * bow - 0.07 * (p.nod || 0), ears: 0, look: [gaze * 0.25, -0.45 * bow], shut });
+    this.headG.rotation.z += p.cock || 0;
     this.headG.position.z += 30 * (1 - k);
     // lying down: the fleece sinks to the ground, and the legs fold under it
     const low = 30 * (p.lie || 0);
     this.body.position.y -= low;
     for (const l of this.legs) l.hip.position.y += low;
-    this.headG.position.y -= 14 * bow + 50 * eat;
+    this.headG.position.y -= 14 * bow + 50 * eat + 3 * (p.nod || 0);
     for (const n of this.neckU) n.w = 40 * k;
     this.woolMat.uniforms.uHead.value.set(Math.sin(gaze) * 229, this.headG.position.y, Math.cos(gaze) * 229);
-    for (const e of this.ears) e.g.rotation.z = -e.s * (v.ear + (p.droop || 0));
+    for (const e of this.ears) e.g.rotation.z = -e.s * (v.ear + (p.droop || 0) - 0.1 * (p.nod || 0));
     this.eyes.forEach((e, i) => {
       const big = v.eyes[i] * (1 + (p.wide || 0));
+      if (p.lids) e.m.uniforms.uShut.value = Math.max(shut, snap(p.lids[i]));
       e.g.scale.setScalar(big);
       e.g.position.x = e.s * 22.15 * big; // side by side, not into each other: a thin dark line stays between them
     });
@@ -132,10 +137,33 @@ export class StandingSheep extends RoundSheep {
     this.lift.add(tufts);
     return { g, geo, foot, tube, tufts, at: [0, 1, 2].map(() => new THREE.Vector3()) };
   }
-  #reach({ g, geo, foot, tufts, at: [A, E, W] }, up, off, coat) {
+  // where elbow and hoof are: the poses it is in, each by its share. The hooves go along with the words a little
+  #hold(p, i, off) {
+    const arms = p.arms || { glass: 1 },
+      sum = Object.values(arms).reduce((a, b) => a + b, 0),
+      e = [0, 0, 0],
+      w = [0, 0, 0];
+    for (const name in arms) {
+      const { elbow, hoof, sway } = POSES[name][i],
+        k = arms[name] / sum,
+        glass = POSES[name][i] === POSES.glass[0];
+      for (let n = 0; n < 3; n++) {
+        e[n] += k * (elbow[n] + (glass ? [0, 4, 0][n] * off : 0));
+        w[n] += k * (hoof[n] + (glass ? [8, -24, -60][n] * off : 0));
+      }
+      if (sway) w[0] += k * sway[0] * Math.sin(p.t * sway[1]);
+      if (!glass) {
+        w[1] += k * (5 * (p.nod || 0) + 2 * Math.sin(p.t * 1.5));
+        w[0] += k * 3 * (p.shiver || 0) * Math.sin(p.t * 43 + i);
+      }
+    }
+    return [e, w];
+  }
+  #reach({ g, geo, foot, tufts, at: [A, E, W] }, up, off, coat, p0, i0) {
+    const [e, w] = this.#hold(p0, i0, off);
     A.set(g * mix(46, 84, up), mix(110, HEAD - 14, up), mix(92, 60, up));
-    E.set(g * mix(46, 158, up), mix(60, HEAD + 12 + 4 * off, up), mix(92, 190, up));
-    W.set(g * mix(46, 160 + 8 * off, up), mix(12, HEAD + 118 - 24 * off, up), mix(92, 285 - 60 * off, up));
+    E.set(g * mix(46, e[0], up), mix(60, e[1], up), mix(92, e[2], up));
+    W.set(g * mix(46, w[0], up), mix(12, w[1], up), mix(92, w[2], up));
     const P = geo.attributes.position,
       N = geo.attributes.normal,
       p = new THREE.Vector3(),
@@ -204,6 +232,6 @@ export class StandingSheep extends RoundSheep {
     for (const { hip, front } of this.legs) hip.visible = !front || !up;
     for (const a of this.arms) for (const q of [a.tube, a.foot, a.tufts]) q.visible = up > 0;
     const coat = [STOOD[0] * x, STOOD[1] * y, STOOD[2] * z, this.lift.position.y];
-    if (up) this.arms.forEach((a, i) => this.#reach(a, up, p.paw ? p.paw[i] : 0, coat));
+    if (up) this.arms.forEach((a, i) => this.#reach(a, up, p.paw ? p.paw[i] : 0, coat, p, i));
   }
 }

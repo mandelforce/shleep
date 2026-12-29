@@ -136,6 +136,7 @@ export class Gifts {
       chime(0, 3);
       l.q.hop();
       baa([l.m.position.x, -l.m.position.y], l.s.seed, l.s.size);
+      l.q.bleat();
     }, 380);
     this.onBag && this.onBag();
   }

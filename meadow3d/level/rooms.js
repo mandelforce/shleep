@@ -615,6 +615,7 @@ export class Mill extends Room {
     if (Math.abs(x - this.mx) < 118 && y > this.millerY - 262 && y < this.millerY + 20) {
       this.q.hop();
       baa(null, 53, 150);
+      this.q.bleat();
       return;
     }
     if (Math.abs(x - D.x) < D.w * 0.62 && y > D.y - D.h - 20 && y < D.y + 40) {
@@ -1165,6 +1166,7 @@ export class Lighthouse extends Room {
     if (Math.abs(x - this.kx) < 84 && y > this.ky - 190 && y < this.ky + 14) {
       const go = Math.abs(this.want - this.s) > 1;
       baa(null, 59, 150);
+      this.q.bleat();
       if (go || this.up) this.q.hop();
       else this.climb(true);
       return;
