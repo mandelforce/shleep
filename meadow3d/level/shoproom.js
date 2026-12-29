@@ -328,6 +328,7 @@ export class Shop extends Room {
     if (Math.abs(x - this.keeper.position.x) < 130 && y > 340 && y < 640) {
       this.q.hop();
       baa(null, 47, 150);
+      this.q.bleat();
       return;
     }
     if (Math.abs(x - SHOP.stove.x) < 90 && y > 440 && y < 740) {

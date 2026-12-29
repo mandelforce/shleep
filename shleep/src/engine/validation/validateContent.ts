@@ -7,6 +7,11 @@ import { isReadablePath } from '../state/paths';
 import { compileInk, type InkFileResult } from '../dialogue/inkCompiler';
 import { CharacterSchema, CountingNightSchema, EventSchema, FlagSchema, LocationSchema, ObjectSchema, PhaseGraphSchema } from './schemas';
 
+/** What `# mood:` may say. How each one looks: MOODS in meadow3d/level/speech.js (a test keeps the two in step). */
+export const MOODS = new Set(['happy', 'excited', 'calm', 'worried', 'sad', 'cross', 'skeptical', 'afraid']);
+/** What `# pose:` may say: POSES in the same file, and `auto`, which leaves it to the mood again. */
+export const POSES = new Set(['auto', 'glass', 'down', 'crossed', 'hip', 'hips', 'together', 'up', 'shrug', 'think', 'wave']);
+
 export interface ValidationIssue {
   level: 'error' | 'warning';
   where: string;
@@ -95,6 +100,9 @@ export function validateContent(content: GameContent, sources?: ContentSources, 
     for (const m of src.matchAll(/trigger_event\(\s*"([^"]+)"/g)) ref(`dialogue/${file}.ink`, 'event', m[1], events);
     // a timeout needs a #default choice somewhere after it
     const lines = src.split('\n');
+    lines.forEach((l, i) => {
+      for (const m of l.replace(/\/\/.*/, '').matchAll(/#\s*(mood|pose)\b\s*:?([^#\]]*)/g)) ref(`dialogue/${file}.ink:${i + 1}`, m[1], m[2].trim(), m[1] === 'mood' ? MOODS : POSES);
+    });
     lines.forEach((l, i) => {
       if (l.trim().startsWith('//') || !/#\s*timeout:/.test(l)) return;
       const rest = lines.slice(i + 1, i + 12).join('\n');

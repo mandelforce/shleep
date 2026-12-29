@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "check": "node tools/check.mjs",
-    "lint": "eslint level sheep2d.js sheeplife.js fx.js",
+    "lint": "eslint level sheep2d.js sheeplife.js sheepmouth.js fx.js",
     "build": "node tools/build.mjs"
   },
   "devDependencies": {

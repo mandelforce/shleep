@@ -7,12 +7,16 @@
 // turn.webp holds finished pictures of the sheep turning its back to us; the legs are added here.
 // Units are those of the 3D model: the fleece is 410 wide, the origin is the ground between the feet, y up.
 import * as THREE from 'three';
+import { MOUTH, mouthUniforms, setMouth, shape } from './sheepmouth.js';
 
 const TURN_STEP = 150,
   BODY_Y = 196,
   HIP_Y = 78,
   TILT = 0.07; // TILT: the camera looks down a little (LivingSheep's scene)
-const MAX = 12; // pictures in one sheep: 4 legs, body, 2 ears, skull, 2 eyes (and some spare)
+const MAX = 12; // pictures in one sheep: 4 legs, body, 2 ears, skull (in two pieces when it speaks), 2 eyes (and one spare)
+const LIPS = 77, // the middle of the smile
+  JAW = 74, // from here on down the skull is the jaw
+  HEAD_K = 1.5; // one unit of the head, as in sheep3d.js
 const at = (f) => new URL('./sheep/' + f, import.meta.url).href;
 const picture = async (url) => {
   const r = await fetch(url);
@@ -50,7 +54,7 @@ export function loadSheep() {
 const vert = /* glsl */ `attribute vec2 aAt; attribute vec3 aKind; attribute vec2 aRot; varying vec2 vUv, vAt; varying vec3 vKind; varying vec2 vRot;
 void main(){ vUv = uv; vAt = aAt; vKind = aKind; vRot = aRot; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 // the same paint as in sheep3d.js: keep the two in step
-const frag = /* glsl */ `uniform sampler2D uParts, uTurn; uniform vec3 uL, uWool, uFace; uniform float uHeadX; varying vec2 vUv, vAt; varying vec3 vKind; varying vec2 vRot;
+const frag = /* glsl */ `${MOUTH} uniform sampler2D uParts, uTurn; uniform vec3 uL, uWool, uFace; uniform float uHeadX; varying vec2 vUv, vAt; varying vec3 vKind; varying vec2 vRot;
 vec3 night(vec3 c, float t){ return mix(c * vec3(.80, .85, 1.), c, smoothstep(.12, .62, t)); }
 void main(){
   float kind = vKind.x;
@@ -74,7 +78,11 @@ void main(){
       float d = dot(n, normalize(vec3(uL.xy, 1.9))), aa = fwidth(d) + .012; c = mix(cC, mix(cB, cA, smoothstep(.6, 1., d)), smoothstep(-aa, aa, d - .6));
       c = night(mix(c, vec3(.165, .11, .088), smoothstep(.55, .05, n.z) * .6), t); line = vec3(.1843, .1294, .1059);
     }
+    // the smile is a part of the skull's outline: it goes when the sheep speaks
+    bool says = uMouth.w > .5 && kind > 1.5 && vKind.y < .5;
+    if (says && abs(vAt.x) < 20. && abs(vAt.y - 81.) < 9.) m.g = 0.;
     c = mix(c, line, min(1., m.g / max(m.r, .01)));
+    vec4 o = uMouth.w > .5 ? mouth((vAt - vec2(0., ${LIPS}.)) / ${HEAD_K}) : vec4(0.); if (says) c = mix(c, o.rgb, o.a);
   }
   gl_FragColor = vec4(c * m.r, m.r); }`;
 
@@ -129,6 +137,7 @@ export class Sheep2D {
         uWool: { value: new THREE.Vector3(...v.wool) },
         uFace: { value: new THREE.Vector3(...v.face) },
         uHeadX: { value: 0 },
+        ...mouthUniforms(),
       },
       transparent: true,
       depthTest: false,
@@ -176,6 +185,19 @@ export class Sheep2D {
       aRot.setXY(i + k, m[0] / l, m[1] / l);
     }
   }
+  // the skull; m = the mouth of level/speech.js. When it opens, the jaw below it goes down
+  skull(p, at, m, far) {
+    const s = m ? shape(m, far) : null;
+    setMouth(this.mat.uniforms, s);
+    if (!s) return this.put(p, at, 2);
+    const [x0, y0, x1, y1] = p.box,
+      [u0, v0, u1, v1] = p.uv,
+      v = v0 + ((v1 - v0) * (JAW - y0)) / (y1 - y0),
+      drop = s.jaw * HEAD_K;
+    this.put({ box: [x0, JAW, x1, y1], uv: [u0, v, u1, v1] }, at, 2);
+    this.put({ box: [x0, y0, x1, JAW], uv: [u0, v0, u1, v] }, scale(at, [0, JAW], 1, 1 + drop / (JAW - y0)), 2);
+    for (const k of [0, 1]) this.arr.aAt.setY(this.n * 4 - 4 + k, y0 - drop); // where it is now, for the mouth
+  }
   begin(p) {
     const q = p.squash + Math.sin(p.t * 1.5) * 0.008;
     this.n = 0;
@@ -197,7 +219,7 @@ export class Sheep2D {
       s = Math.sin(p.yaw),
       side = s < -0.35 ? 0 : s > 0.35 ? 2 : 1,
       x = [-0.3, 0, 0.45][side] * TURN_STEP,
-      lid = p.shut > 0.85 ? 2 : p.shut > 0.3 ? 1 : 0,
+      lid = [0, 1].map((e) => Math.max(p.shut, p.lids?.[e] || 0)).map((k) => (k > 0.85 ? 2 : k > 0.3 ? 1 : 0)),
       B = this.begin(p);
     this.mirror = null;
     for (const i of [2, 3, 0, 1]) {
@@ -211,14 +233,15 @@ export class Sheep2D {
     }
     const lift = scale(B, [0, BODY_Y], v.wide, v.tall);
     this.put(P.body, lift, 0);
-    const head = scale(move(lift, x, -14 * (p.bow || 0)), map.head, v.head, v.head);
+    const head = spin(scale(move(lift, x, -14 * (p.bow || 0) - 4 * (p.nod || 0)), map.head, v.head, v.head), map.head, p.cock || 0);
     for (const e of [0, 1])
-      this.put(P['ear' + e], scale(spin(head, map.ears[e], (e ? -1 : 1) * (v.ear + (p.droop || 0))), map.ears[e], v.earLen, 1), 2, 1);
-    this.put(P.skull, head, 2);
+      this.put(P['ear' + e], scale(spin(head, map.ears[e], (e ? -1 : 1) * (v.ear + (p.droop || 0) - 0.1 * (p.nod || 0))), map.ears[e], v.earLen, 1), 2, 1);
+    this.skull(P.skull, head, p.mouth, p.far);
     for (const e of side === 2 ? [1, 0] : [0, 1])
       // the nearer eye lies over the other
-      this.put(P[`eye${e}-${side}-${lid}`], scale(head, map.eyes[e], v.eyes[e] * (1 + (p.wide || 0)), v.eyes[e] * (1 + (p.wide || 0))), 3);
+      this.put(P[`eye${e}-${side}-${lid[e]}`], scale(head, map.eyes[e], v.eyes[e] * (1 + (p.wide || 0)), v.eyes[e] * (1 + (p.wide || 0))), 3);
     this.headG.position.x = x;
+    this.headG.rotation.z = p.cock || 0; // a hat leans with it
     this.mat.uniforms.uHeadX.value = x;
     this.end();
   }

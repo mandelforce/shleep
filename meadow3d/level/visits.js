@@ -22,7 +22,10 @@ export class Visits {
     for (const j of this.jumpers) {
       const r = j.s.size * (0.85 + 0.9 * this.sleep.s); // the sleepier, the more generous
       if (j.m.visible && Math.hypot(x - j.m.position.x, y + j.m.position.y) < r) {
-        if (!this.tell(j)) baa([x, y], j.s.seed, j.s.size);
+        if (!this.tell(j)) {
+          baa([x, y], j.s.seed, j.s.size);
+          j.q.bleat();
+        }
         this.touch(j);
         return true;
       }
@@ -37,6 +40,7 @@ export class Visits {
       if (!l || !this.living.includes(l)) return false;
       l.q.hop();
       baa([x, y], l.s.seed, l.s.size);
+      l.q.bleat();
       return true;
     }
     const deep = this.kraken.rise;
@@ -58,6 +62,7 @@ export class Visits {
       if (Math.hypot((x - s.x) / 0.55, (y - (s.y - s.size * 0.47)) / 0.5) < s.size) {
         l.q.hop();
         baa([x, y], s.seed, s.size);
+        l.q.bleat();
         this.touch(l);
         return true;
       }

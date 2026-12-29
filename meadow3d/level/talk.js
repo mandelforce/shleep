@@ -1,6 +1,7 @@
 // Words as in a comic: a sheep speaks in a bubble that points to it and goes where it goes. A whisper has a dashed outline, a shout a
 // jagged one. The bubble is one drawn line round the text, made to its size.
 import { clamp, smooth } from './util.js';
+import { speech } from './speech.js';
 
 const NS = 'http://www.w3.org/2000/svg',
   PAD = 30, // room round the text for outline and tail
@@ -78,9 +79,11 @@ export class Talk {
     document.body.append(box);
     document.body.classList.add('asking');
   }
-  // a sheep (l = one of M.living, M.jumpers ...) says something for `time` seconds
-  say(l, text, { time = 5, whisper = false, shout = false } = {}) {
+  // a sheep (l = one of M.living, M.jumpers ...) says something for `time` seconds. Its mouth is done after `within` seconds;
+  // mood: see speech.js
+  say(l, text, { time = 5, within = time, whisper = false, shout = false, mood } = {}) {
     this.hush();
+    l.q.speak(speech(text, { whisper, shout, mood, within: Math.max(0.4, within - 0.2), fill: !text, base: l.q.sad ? -0.5 : 0 }));
     const el = document.createElement('div'),
       svg = document.createElementNS(NS, 'svg'),
       path = document.createElementNS(NS, 'path'),
@@ -102,6 +105,10 @@ export class Talk {
     this.now = { l, el, path, w, h, t: 0, time, shape: shout ? burst : outline };
     this.place();
   }
+  // is a mouth moving?
+  get speaking() {
+    return !!this.now?.l.q.speaking;
+  }
   // what was said to stay may go now, unless a question follows
   release() {
     if (this.now?.time === Infinity) this.now.time = this.now.t + 1;
@@ -110,6 +117,7 @@ export class Talk {
     const b = this.now;
     this.now = null;
     if (!b) return;
+    b.l.q.speak(null);
     b.el.classList.add('off');
     setTimeout(() => b.el.remove(), 400);
   }

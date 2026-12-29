@@ -3,6 +3,7 @@
 // hops on the spot with wiggling legs; hop() makes it jump right away (a tap).
 import * as THREE from 'three';
 import { Sheep2D } from './sheep2d.js';
+import { speech, POSES } from './level/speech.js';
 export { loadSheep } from './sheep2d.js'; // await loadSheep before the first sheep is made
 
 const lerp = (a, b, k) => a + (b - a) * k,
@@ -129,7 +130,43 @@ export class LivingSheep {
       this.nap = -1;
     }
   }
+  // it says something: s = speech(...) of level/speech.js. Its face keeps the feeling until speak(null)
+  speak(s) {
+    this.says = s;
+    this.said = 0;
+  }
+  // name of one of the POSES, or anything else: the mood decides
+  hold(name) {
+    this.pose = name in POSES ? name : null;
+  }
+  get speaking() {
+    return !!this.says && this.said < this.says.length;
+  }
+  // only a sound. Whoever is speaking goes on speaking
+  bleat() {
+    if (!this.speaking) this.speak((LivingSheep.baa ??= speech('Baa')));
+  }
+  // the mouth follows the words and closes to its smile again after them
+  #talk(dt) {
+    const p = this.p,
+      s = this.says;
+    if (!s && !p.mouth) return;
+    const to = s ? s.at((this.said += dt)) : { open: 0, wide: 0, teeth: 0, tongue: 0, smile: 1, nod: 0, slant: 0 },
+      m = (p.mouth ??= { open: 0, wide: 0, teeth: 0, tongue: 0, smile: 1, nod: 0, slant: 0 }),
+      quick = 1 - Math.exp(-dt * 45),
+      slow = 1 - Math.exp(-dt * 9); // a feeling comes and goes more slowly than a sound
+    to.slant = s?.face?.slant || 0;
+    for (const k in m) m[k] += (to[k] - m[k]) * (k === 'smile' || k === 'slant' ? slow : quick);
+    p.nod = m.nod;
+    p.far = 1 - ease(Math.max(0, Math.min(1, (this.o.size * this.o.px - 200) / 500)));
+    if (s && s === LivingSheep.baa && !this.speaking) this.says = null;
+    if (!s && m.open + Math.abs(m.wide) + Math.abs(m.smile - 1) + Math.abs(m.nod) < 0.03) {
+      p.mouth = null;
+      p.nod = 0;
+    }
+  }
   update(t, dt) {
+    this.#talk(dt);
     const p = this.p,
       o = this.o,
       R = this.R;
@@ -180,10 +217,33 @@ export class LivingSheep {
     if (this.down) p.shut = Math.max(p.shut, 0.6);
     if (this.nod) p.shut = 1; // it only shuts its eyes
     if (this.stare || this.wide) p.shut = 0;
+    // a mood from the script (# mood) goes before how the scene has left its face; one guessed from the words moves only the ears a little
+    const mood = !down && this.says?.face,
+      guess = this.says && this.says !== LivingSheep.baa && p.mouth ? -0.18 * Math.max(-1, Math.min(1, (p.mouth.smile - 0.5) / 0.8)) : 0;
+    p.lids = null;
+    if (mood && !this.down && !this.nod) {
+      if (!(b > 0 && b < 1)) p.shut = 0;
+      p.lids = [mood.lids].flat();
+      if (p.lids.length < 2) p.lids.push(p.lids[0]);
+    }
+    const soft = (k, to, v) => (p[k] = (p[k] || 0) + (to - (p[k] || 0)) * Math.min(1, dt * v));
+    soft('shiver', mood?.shiver || 0, 6);
+    soft('lean', mood?.cock || 0, 6);
+    p.cock = p.lean + 0.014 * p.shiver * Math.sin(p.t * 41);
+    // the front legs, when it stands: a pose from the script stays until the next one; without one the mood brings its own
+    if (this.m.arms) {
+      const to = this.pose || mood?.pose || 'glass',
+        A = (p.arms ??= { glass: 1 });
+      A[to] ??= 0;
+      for (const n in A) {
+        A[n] += ((n === to ? 1 : 0) - A[n]) * Math.min(1, dt * 7);
+        if (n !== to && A[n] < 0.003) delete A[n];
+      }
+    }
     p.bow = (p.bow || 0) + ((this.down ? 1 : 0) - (p.bow || 0)) * Math.min(1, dt * 6); // looks at the ground before it
     p.graze = (p.graze || 0) + ((this.graze ? 1 + 0.12 * Math.sin(t * 9) * (Math.sin(t * 1.3) > -0.3) : 0) - (p.graze || 0)) * Math.min(1, dt * 7); // it eats
-    p.droop = (p.droop || 0) + ((this.sad || this.stare ? 0.42 : 0) - (p.droop || 0)) * Math.min(1, dt * 3);
-    p.wide = (p.wide || 0) + ((this.wide ? 0.16 : this.stare ? 0.1 : 0) - (p.wide || 0)) * Math.min(1, dt * 9);
+    p.droop = (p.droop || 0) + ((mood ? mood.ears : (this.sad || this.stare ? 0.42 : 0) + guess) - (p.droop || 0)) * Math.min(1, dt * 3);
+    p.wide = (p.wide || 0) + ((mood ? mood.wide : this.wide ? 0.16 : this.stare ? 0.1 : 0) - (p.wide || 0)) * Math.min(1, dt * 9);
     if (this.m.round) {
       // a round sheep turns its body to where it goes (heading, 0 = to us) and its head to what it looks at
       const near = (k, to, v) => (p[k] = (p[k] || 0) + (to - (p[k] || 0)) * Math.min(1, dt * v));
