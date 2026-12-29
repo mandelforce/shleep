@@ -34,6 +34,8 @@ The second one, `# fx: dream mist` (`dreammist.js`), is hardly a dream yet: `THI
 
 The third one, `# fx: dream ball` (`dreamball.js`), is the night after evening 3. There nobody counts: the player says good night, and `Sleep.fall()` shuts the eyes (`nodOff()` in `story.js`). The night after evening 4 has no dream yet, and the fifth evening is not written; until then evening 4 comes again (`LAST`). It is the child's drawing come alive: the three of them play ball. A tap when the ring closes round the ball catches it, otherwise it drops and is picked up; nobody can lose. `THROWS` is who throws to whom. The last throw does not come down again. In the dark the ball comes back, turns grey, turns into the moon, and the kraken's own arms (`Arm`, `ARMS`, `idle` in `kraken.js`) reach round it (`REACH`); the picture is cut off before they have it. `DARK … OVER` are the moments of that, in seconds after the ball has gone missing.
 
+The fourth one, `# fx: dream train` (`dreamtrain.js`), is the way home after evening 4. The same house comes past three times (`PASS`: when, and how near); what the display says and when is `SAYS` and `LINES`; what happens after the train has stopped is timed by `OPEN` … `OVER`. A tap on the STOP button (or the space bar) gets an answer, a tap on a sheep makes it look up, and nothing has to be done. `?dream=train` shows it.
+
 ## Gifts
 
 A gift is a name: `hat:ember`, `hat:plum:stars`, `scarf:moss` (what, cloth, pattern; cloths and patterns in `hats.js`). `gifts.js` makes the picture and hangs it on the sheep's head.

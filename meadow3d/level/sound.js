@@ -692,6 +692,28 @@ export const typing = now((A, t) => {
 });
 // the message
 export const ding = now((A, t) => [7, 12].forEach((h, i) => box(A, hall, pitch(h), t + i * 0.13, 0.07, 1.3)));
+// ---- the train of the fourth dream: two axles over a joint; it slows down; the window goes down, and there is the night
+export const rail = now((A, t, v = 1) => {
+  const g = from(A, -0.15, 0.7 * v);
+  for (const [d, k] of [[0, 1], [0.13, 0.8], [0.42, 0.6], [0.55, 0.5]]) {
+    note(A, g, 92, t + d, 0.1, 0.2 * k, { bend: 58 });
+    puff(A, g, t + d, 0.05, 0.11 * k, 560, { rise: 0.1 });
+  }
+  puff(A, g, t, 1.5, 0.1, 190, { rise: 0.5, q: 0.5 });
+});
+export const brake = now((A, t) => {
+  const g = from(A, 0.2, 0.5);
+  note(A, g, 1180, t + 0.6, 3.4, 0.012, { soft: 1.2, bend: 940 });
+  puff(A, g, t, 4.6, 0.12, 700, { bend: 240, rise: 0.4, q: 0.6 });
+  puff(A, g, t + 4.9, 0.9, 0.2, 2200, { bend: 900, rise: 0.08, q: 0.5 });
+});
+export const sash = now((A, t) => {
+  const g = from(A, 0, 0.7);
+  puff(A, g, t, 0.7, 0.2, 480, { bend: 260, rise: 0.4 });
+  note(A, g, 120, t + 0.74, 0.12, 0.25, { bend: 70 });
+  puff(A, g, t + 0.6, 7, 0.07, 1400, { bend: 900, rise: 0.3, q: 0.4 });
+  for (let i = 0; i < 16; i++) note(A, g, 4100 + 60 * (i % 2), t + 1.2 + 0.34 * i + (i % 4 > 1 ? 0.08 : 0), 0.05, 0.012, { soft: 0.01 });
+});
 // a phone, two rooms and forty years away
 export const ringing = now((A, t) => {
   const g = from(A, 0.2, 0.32);

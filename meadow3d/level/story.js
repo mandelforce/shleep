@@ -229,6 +229,7 @@ export class Story {
     this.due = this.gloom = 0;
     this.gloomy = false;
     if (round > 3) {
+      import('./dreamtrain.js').catch(() => {});
       import('./day.js').catch(() => {});
       return yield* this.empty();
     }

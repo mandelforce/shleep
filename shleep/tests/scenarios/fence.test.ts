@@ -28,7 +28,7 @@ describe('the evenings at the fence', () => {
       'look_at_cap', 'look_left', 'look_at_player', 'huddle', 'step_forward', 'come_close', 'knock', 'knock',
       'tell_all', 'look_at_cap', 'look_at_player', 'wait', 'lie_down', 'nod_off', 'dream ball', 'sleep',
       'evening 4 0', 'explore', 'news_comes', 'news_goes', 'report', 'to_pond', 'find_bell', 'gather_pond', 'wear_bell', 'wait', 'lie_down',
-      'koi_peeks', 'sleep',
+      'koi_peeks', 'dream train', 'sleep',
     ]);
     expect(h.lines()).toContain('Benjamin is missing!');
     expect(h.lines()).toContain('I mean… hello?');
@@ -61,7 +61,7 @@ describe('the evenings at the fence', () => {
       expect(h.lines()).toContain('That’s what Benjamin said.');
       const all = effects(h).join();
       expect(all).toContain('nod_off,dream ball,sleep,evening 4 0');
-      expect(all.endsWith('koi_peeks,sleep')).toBe(true);
+      expect(all.endsWith('koi_peeks,dream train,sleep')).toBe(true);
       expect(h.engine.debug.warnings()).toEqual([]);
     }
     expect(said).toEqual(offered); // every answer was given at least once
