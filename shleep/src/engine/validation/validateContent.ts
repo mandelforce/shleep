@@ -8,7 +8,7 @@ import { compileInk, type InkFileResult } from '../dialogue/inkCompiler';
 import { CharacterSchema, CountingNightSchema, EventSchema, FlagSchema, LocationSchema, ObjectSchema, PhaseGraphSchema } from './schemas';
 
 /** What `# mood:` may say. How each one looks: MOODS in meadow3d/level/speech.js (a test keeps the two in step). */
-export const MOODS = new Set(['happy', 'calm', 'worried', 'sad', 'cross']);
+export const MOODS = new Set(['happy', 'excited', 'calm', 'worried', 'sad', 'cross']);
 
 export interface ValidationIssue {
   level: 'error' | 'warning';

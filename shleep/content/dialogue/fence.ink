@@ -17,7 +17,7 @@
 //   # fx: name    the picture plays this scene first, then the line appears; several run one after the other
 //   # hold: 2     seconds a bubble stays before the story goes on (without it: as long as it takes to read)
 //   # shout, # whisper       the shape of the bubble
-//   # mood: happy, calm, worried, sad, cross      its face while it speaks: mouth, eyes, lids and ears. Without it the mouth
+//   # mood: happy, excited, calm, worried, sad, cross      its face while it speaks: mouth, eyes, lids and ears. Without it the mouth
 //                 follows the words (meadow3d/level/speech.js) and the eyes stay as the scene has left them. For moves there is # fx
 //   # as: head, fact, tip, small      what an App line is on its page (without it: plain text)
 //   # logo, # sheep: leap | lie | nap, # ask: name      the page shows the name of the game, which sheep, a field for the name
@@ -232,7 +232,7 @@ Dolly: Nightcap always leads.
 Colleague: Nightcap is gone. That’s WHY there is an expedition.
 Wooly: I could carry the snacks.
 News sees the player, comes running and stands up on its hind feet. # fx: news_comes
-News: You came back! # shout
+News: You came back! # shout # mood: excited
 News: Listen. We’re all in this together.
 News: We need to find Benjamin. And we won’t stop looking.
 News: Can you ask around? They tell me nothing. I’m too loud. # whisper
@@ -308,7 +308,7 @@ News: And? What did they say?
 - News: Damp… a stick… quiet…
 News: He is a very wet, very quiet tree?
 + [He goes fishing!]
-- News: FISHING! # shout
+- News: FISHING! # shout # mood: excited
 Colleague: Shhh! # whisper
 News: The pond! Come on! # whisper
 News: Over here! # shout # remind

@@ -37,7 +37,7 @@ Tags on a line:
 | `# address: player` | The sheep speaks straight to the player |
 | `# timeout: 20` | The next choice picks its `#default` option after 20 seconds of silence |
 | `# anim: earFlick` | Plays an animation on the speaker |
-| `# mood: worried` | The speaker's face during this line (evenings at the fence): `happy`, `calm`, `worried`, `sad`, `cross`. Anything else fails `npm test` |
+| `# mood: worried` | The speaker's face during this line (evenings at the fence): `happy`, `excited`, `calm`, `worried`, `sad`, `cross`. Anything else fails `npm test` |
 | `# fx: name`, `# glitch: 1`, `# skin: game` | Presentation effects |
 
 Mark the silent option with `#default` inside the choice brackets: `* [Keep tapping #default]`.

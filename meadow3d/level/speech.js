@@ -100,9 +100,10 @@ const FEEL = new Map(
   }).flatMap(([v, w]) => w.split(' ').map((k) => [k, +v])),
 );
 // # mood in the script: the whole face. feel: the mouth, -1 .. 1; ears: how much lower they hang; wide: how much larger the eyes are;
-// lids: how far they hang, 0 .. 1. The names are also in shleep/src/engine/validation/validateContent.ts, which finds misspelled ones
+// lids: how far they hang, 0 .. 1; lively: how much further than usual the mouth opens and the head nods. The names are also in shleep/src/engine/validation/validateContent.ts, which finds misspelled ones
 export const MOODS = {
   happy: { feel: 0.9, ears: -0.3, wide: 0.06, lids: 0 },
+  excited: { feel: 1, ears: -0.5, wide: 0.2, lids: 0, lively: 1.35 },
   calm: { feel: 0.15, ears: 0, wide: 0, lids: 0 },
   worried: { feel: -0.6, ears: 0.22, wide: 0.17, lids: 0 },
   sad: { feel: -0.9, ears: 0.5, wide: 0, lids: 0.6 },
@@ -139,7 +140,7 @@ export function speech(text, { whisper = false, shout = false, within = Infinity
   const told = typeof mood === 'number' ? mood : MOODS[mood]?.feel,
     keys = [], // { t, m: [open, wide, teeth, tongue], smile }
     nods = [], // [t, how strong]
-    volume = whisper ? 0.62 : shout ? 1.3 : 1;
+    volume = (whisper ? 0.62 : shout ? 1.3 : 1) * (MOODS[mood]?.lively ?? 1);
   let t = 0.06,
     last = base; // a feeling goes on a little into the next sentence
   const plain = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
