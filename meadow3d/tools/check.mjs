@@ -108,6 +108,26 @@ const search = async () => {
   M.cx = 560;
   for (let t = 1; t < 4; t += 0.1) M.frame(t, 0.1);
 };
+// the day between two evenings: the sun on its way; and late in the evening the app
+const noon = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.lift = 760;
+  M.sleep.deep = 9;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDay({ text: 'Your sheep are ready.', at: '10:47 pm' }, () => {});
+  for (let t = 0; t < 4.5; t += 0.1) M.frame(t, 0.1);
+};
+const push = async () => {
+  await document.fonts.load('600 60px Fredoka');
+  M.lift = 760;
+  M.sleep.deep = 9;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDay({ text: 'Your sheep are ready.', at: '10:47 pm' }, () => {});
+  document.head.insertAdjacentHTML('beforeend', '<style>#day *{animation:none!important}</style>');
+  for (let t = 0; t < 16; t += 0.1) M.frame(t, 0.1);
+  await Promise.all([...document.querySelectorAll('#day img')].map((i) => i.decode()));
+  M.frame(16, 0.01);
+};
 const VIEWS = {
   fence: ['view=fence'],
   pond: ['view=pond'],
@@ -138,6 +158,8 @@ const VIEWS = {
   'dream-stray': ['view=fence', WIDE, null, stray],
   'dream-ball': ['view=fence', PHONE, null, ball],
   'dream-moon': ['view=fence', WIDE, null, moon],
+  day: ['view=fence', WIDE, null, noon],
+  'phone-app': ['view=fence', PHONE, null, push],
 };
 // a view may differ by this much, compared at a third of its size so that the compression of the stored pictures doesn't
 // count: mean difference per colour channel (0..255), and share of pixels that are clearly different
@@ -151,6 +173,7 @@ const TYPES = {
   '.json': 'application/json',
   '.webp': 'image/webp',
   '.jpg': 'image/jpeg',
+  '.png': 'image/png',
   '.css': 'text/css',
 };
 

@@ -195,5 +195,6 @@ export function title(M, { open, close }) {
     void box.offsetWidth;
     box.style.animation = '';
   };
-  return { show, leave };
+  // wait() = the view goes up to the sky and stays there; moon(way) = the moon goes on from there
+  return { show, leave, wait: open, moon: (w) => (way = w) };
 }

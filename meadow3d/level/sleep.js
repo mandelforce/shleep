@@ -78,13 +78,20 @@ export class Sleep {
     this.onSleep && this.onSleep();
   }
   wake() {
-    if (!this.dark) return; // the eyes are just falling shut
+    if (!this.dark || this.held) return; // the eyes are just falling shut; or the story knows what comes next
     this.deep = -1;
     this.dawn = 0;
     this.goal = this.n = 0;
     this.blink = 0;
     morning();
     this.onWake && this.onWake();
+  }
+  // the night is over without the meadow being there again: a day comes in between (day.js)
+  rise() {
+    this.deep = this.dawn = this.jolt = -1;
+    this.goal = this.n = this.s = this.shut = this.blink = 0;
+    this.held = false;
+    this.onWake?.();
   }
   // something tears the player out of it, just before the eyes are shut
   startle() {

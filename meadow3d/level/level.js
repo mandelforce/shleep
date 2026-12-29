@@ -3,7 +3,7 @@
 // pond, water, mist, fireflies) stand on the main layer, sorted by where their feet are.
 import * as THREE from 'three';
 import { loadSheep } from '../sheeplife.js';
-import { VH, HORIZON, crest } from './bounds.js';
+import { VH, HORIZON, CALM, crest } from './bounds.js';
 import { loadTex, BUDGET, Feeder } from './feeder.js';
 import { strokeTexture, blankStroke } from './hand.js';
 import { PAR, POND, SEAT, MILL, VILLAGE_AT, midLine } from './plan.js';
@@ -42,6 +42,7 @@ export class Level {
     this.mw = { x: 0, y: 0, r: 100 };
     this.count = 0;
     this.sleep = new Sleep();
+    this.day = null; // the day between two evenings (day.js)
     this.dream = null; // from the moment the eyes fall shut until it is over (slumber.js)
     this.wind = 1;
     this.mist = 1;
@@ -207,12 +208,19 @@ export class Level {
       console.warn('a night without a dream:', e);
     }
   }
+  // the day between two evenings (day.js); say = { text, at }, open = the player opens the app again
+  async startDay(say, open) {
+    const { Day } = await import('./day.js');
+    this.sleep.rise();
+    this.day = new Day(this, say, open);
+  }
   frame(t, dt) {
     const Z = this.sleep;
     if (this.dream?.frame(dt)) return;
     Z.update(dt, !this.room && Math.abs(this.cx - SEAT.x) < this.view.w * 0.8 + 300);
     listen(this, dt, Z.s);
     if (Z.dark) {
+      this.story.step(dt);
       this.renderer.clear();
       Z.draw(this.renderer, t, this.asp);
       return;
@@ -349,6 +357,7 @@ export class Level {
     this.moveGifts(dt);
     this.renderer.render(this.scene, this.cam);
     Z.draw(this.renderer, t, this.asp);
+    this.day?.frame(CALM ? dt * 4 : dt); // who wants less motion has slower seconds (level.html), but a day is no longer for that
   }
 }
 // the level's methods are kept in files of their own, by subject

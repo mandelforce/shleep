@@ -20,6 +20,7 @@
 //   # as: head, fact, tip, small      what an App line is on its page (without it: plain text)
 //   # logo, # sheep: leap | lie | nap, # ask: name      the page shows the name of the game, which sheep, a field for the name
 //   # pop         App lines on a card over the meadow, not on the start screen
+//   # push        not said now: the message on the phone at the end of the next day; # at: 10:47 pm is the time on it
 //   # remind      not said now: the next scene says it if the player does nothing for a while
 // Scenes:
 //   evening 2 10  the second evening begins; it takes 10 sheep to fall asleep
@@ -27,7 +28,8 @@
 //   dream         right before sleep: once the eyes are shut, the dream about work (meadow3d/level/dream.js), about 30 seconds
 //   dream mist    the second dream (dreammist.js), about 22 seconds
 //   dream ball    the third (dreamball.js), about 27 seconds: the family plays ball, the ball goes missing, the moon, the arms.
-//   sleep         the player sleeps, until a tap       gate_open, colleague, all_look, back_to_work
+//   sleep         the player sleeps; then a day goes by (meadow3d/level/day.js), and the app waits to be opened
+//   gate_open, colleague, all_look, back_to_work
 //   arm, pull, nightcap_falls, five_come, look_at_cap, look_left, look_at_player, huddle, step_forward, come_close, knock
 //   tell_all, look_around, very_quiet, get_up, wait, lie_down       News talks to the player, and the four behind it
 //   evening 4 0   an empty fence; nothing is counted. Its scenes are in meadow3d/level/search.js: explore (until the player has found
@@ -68,8 +70,7 @@ App: {&Sleep awaits.|The sheep are already lining up.|Put the day down. The mead
 Everything works. # fx: evening 1 10 # fx: count 10
 Nightcap: Good night, @name. # whisper # hold: 0
 The first dream is about work. All is calm until the player takes the chair; then the sheep bring papers, and every tap is a stamp: DONE. The last one is a child's drawing, and it gets LATER. # fx: dream
-Dark, and quiet. # fx: sleep
--> evening_2
+-> day_1
 
 === evening_2 ===
 App: Good evening, @name. # as: head # logo
@@ -90,8 +91,7 @@ Nightcap: Never break character. # whisper
 The gate stays open, unless the player shuts it. They go on jumping next to it. # fx: back_to_work # fx: count 5
 Nightcap: Good night, @name. # whisper # hold: 0
 The second dream: clouds, and small things from home that never get quite sharp. A round glow comes back again and again. Then a sheep in the mist, seen from behind. A bell, and it walks on. # fx: dream mist
-Dark, and quiet. # fx: sleep
--> evening_3
+-> day_2
 
 === evening_3 ===
 App: Good evening, @name. # as: head # logo
@@ -200,8 +200,7 @@ News: You’ll come back tomorrow, won’t you? # whisper
 - News: That’s what Benjamin said. # whisper
 News goes back and lies down by the nightcap, and the eyes of the player fall shut. # fx: nod_off
 The third dream: a family plays ball, the way a child would draw it, and the ball goes missing. # fx: dream ball
-Dark, and quiet. # fx: sleep
--> evening_4
+-> day_3
 
 // ---- the fourth evening: the App opens the view to the right, as far as the pond and the big oak
 VAR wooly_met = false
@@ -336,6 +335,27 @@ They wait. This time nobody has to explain why. # fx: wait
 - They lie down round the pond. # fx: lie_down
 News: Good night, @name. # whisper
 The eyes grow heavy. The koi puts its head out of the water, looks at the bell and at the player, and is gone. The last sound is the bell. # fx: koi_peeks
-Dark, and quiet. # fx: sleep
-// the dream of this night (a train) and the fifth evening are not written yet
+-> day_4
+
+// ---- the days between the evenings. Sun, moon, and late in the evening the message of the App (# push, # at: the time on it): it wants to be opened.
+// The player taps it, and the start screen of the next evening is there. All messages stand here.
+=== day_1 ===
+App: Your sheep are ready. # push # at: 10:47 pm
+Night, then a day goes by. # fx: sleep
+-> evening_2
+
+=== day_2 ===
+App: Your sheep are ready. # push # at: 10:47 pm
+Night, then a day goes by. # fx: sleep
+-> evening_3
+
+=== day_3 ===
+App: Your sheep are ready. # push # at: 10:47 pm
+Night, then a day goes by. # fx: sleep
+-> evening_4
+
+=== day_4 ===
+App: Your sheep are ready. # push # at: 10:47 pm
+Night, then a day goes by. # fx: sleep
+// the dream of this night (a train) and the fifth evening are not written yet: the app opens with the fourth once more
 -> END

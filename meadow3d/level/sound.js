@@ -212,7 +212,7 @@ export function listen(M, dt, s = 0) {
     near: lerp(0.4, 1, smooth(3000, 800, v.h)),
     room,
   };
-  const out = room === 'deep' ? 0 : 1, // the deep wood has sounds of its own
+  const out = room === 'deep' ? 0 : M.day ? smooth(9.8, 12.5, M.day.T) : 1, // by day (day.js) the meadow is not heard; the deep wood has sounds of its own
     house = room && out,
     high = smooth(100, -1900, ear.y),
     ground = (1 - high) ** 2,
@@ -257,7 +257,7 @@ export function listen(M, dt, s = 0) {
   bed(A, 'breath', smooth(0.35, 0.9, s) * 0.2, 0, 1.5);
   if (beds.breath?.src) beds.breath.src.playbackRate.setTargetAtTime(lerp(1.05, 0.8, s), T, 1);
   // now and then somebody calls
-  if (!room && s < 0.8) {
+  if (!room && s < 0.8 && out === 1) {
     if ((owl -= 0.12) < 0) {
       owl = 24 + R() * 40;
       if (ground > 0.6 && x > -1500 && x < 8000) hoot();
@@ -654,6 +654,44 @@ export const jingle = now((A, t, v = 1) => {
   const g = from(A, 0.1, v);
   for (const [d, k] of [[0, 1], [0.21, 0.55], [0.5, 0.75], [0.7, 0.35]]) for (const [f, a] of [[1108, 0.13], [1662, 0.06], [2960, 0.02]]) note(A, g, f, t + d, 1.5, a * k, { soft: 0.003 });
 });
+// ---- the day (day.js): what is heard of it with half an ear
+export const birds = now((A, t) => {
+  for (const [d, f, n, p] of [
+    [0, 2500, 4, -0.5],
+    [0.9, 3100, 3, 0.45],
+    [1.7, 2650, 5, -0.2],
+    [2.9, 3300, 3, 0.6],
+    [3.6, 2500, 4, -0.6],
+  ]) {
+    const s = A.createStereoPanner();
+    s.pan.value = p;
+    s.connect(hall);
+    for (let i = 0; i < n; i++) note(A, s, f * (1 + 0.06 * (i % 2)), t + d + 0.13 * i, 0.08, 0.022, { bend: f * (i % 2 ? 0.86 : 1.2), soft: 0.02 });
+  }
+});
+// wheels over the joints of the rails: near, and gone
+export const train = now((A, t) => {
+  for (let i = 0; i < 7; i++) {
+    const v = Math.sin((Math.PI * (i + 0.7)) / 7.6),
+      g = from(A, -0.7 + 0.2 * i, 0.75 * v);
+    for (const d of [0, 0.13, 0.3, 0.43]) {
+      note(A, g, 96, t + i * 0.62 + d, 0.09, 0.2, { bend: 62 });
+      puff(A, g, t + i * 0.62 + d, 0.05, 0.12, 620, { rise: 0.1 });
+    }
+  }
+  puff(A, from(A, 0, 0.6), t, 4.4, 0.14, 210, { rise: 0.5, q: 0.6 });
+});
+export const cup = () => trace('cup', 0.3);
+export const typing = now((A, t) => {
+  const g = from(A, -0.2, 0.7);
+  for (let i = 0, d = 0; i < 26; i++) {
+    d += 0.07 + 0.07 * R() + (i % 8 === 7 ? 0.22 : 0);
+    puff(A, g, t + d, 0.03, 0.16 * (0.6 + 0.4 * R()), 1000 + 500 * R(), { rise: 0.05, q: 1.4 });
+    note(A, g, 210 + 40 * R(), t + d, 0.03, 0.04);
+  }
+});
+// the message
+export const ding = now((A, t) => [7, 12].forEach((h, i) => box(A, hall, pitch(h), t + i * 0.13, 0.07, 1.3)));
 // a phone, two rooms and forty years away
 export const ringing = now((A, t) => {
   const g = from(A, 0.2, 0.32);
