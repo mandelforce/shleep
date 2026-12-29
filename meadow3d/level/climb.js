@@ -311,6 +311,7 @@ export class Climb {
     if (Math.hypot((x - sx) / 60, (y - sy + 54) / 66) < 1) {
       if (this.walking || this.where === 'top') this.l.q.hop();
       baa([x, y], this.l.s.seed, this.l.s.size);
+      this.l.q.bleat();
       this.L.touch(this.l);
       this.go();
       return true;

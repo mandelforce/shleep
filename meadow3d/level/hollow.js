@@ -846,6 +846,7 @@ export class Hollow {
     if (Math.abs(x - hx) < 130 && y > hy - 250 && y < hy + 20) {
       this.hello = 3.4;
       baa(null, 67, 190);
+      this.q.bleat();
     }
   }
   frame(t, dt, asp, W, H, dpr) {

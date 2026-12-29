@@ -305,6 +305,7 @@ export class Search {
     q.wide = true;
     q.hop();
     baa([news.act.x, 800], news.s.seed, 86);
+    q.bleat();
     yield 1;
     for (const i of [2, 0, 3, 1]) {
       this.five[i].q.look = 0;
@@ -362,6 +363,7 @@ export class Search {
     if (two) this.met.add(dolly).add(mary);
     l.q.hop();
     baa([l.act.x, 800], l.s.seed, l.s.size);
+    l.q.bleat();
     if (again) l.q.look = 0;
     this.asked = false;
     const mid = two && !again ? (dolly.act.x + mary.act.x) / 2 : l.act.x;
@@ -374,16 +376,19 @@ export class Search {
       [, dolly, mary] = this.five;
     if (who === 'wooly') {
       q.graze = false;
-      this.moves.add(this.later(2.6, () => (q.graze = !this.bell)));
+      // it eats on, but not while it speaks
+      let t = 2.6;
+      this.moves.add((dt) => {
+        if ((t -= dt) > 0 || q.speaking) return false;
+        q.graze = !this.bell;
+        return true;
+      });
     } else if (who === 'dolly' || who === 'mary') {
       dolly.q.look = 0.9;
       mary.q.look = -0.9;
       if (this.asked) q.look = 0;
     } else if (l !== this.five[4]) q.look = 0;
     if (who === 'sheep') q.stare = true;
-  }
-  later(time, f) {
-    return (dt) => (time -= dt) <= 0 && (f(), true);
   }
   // a tap in the meadow
   touch(x, y) {

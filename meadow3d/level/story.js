@@ -202,13 +202,19 @@ export class Story {
     }
   }
   // how long it takes to read, unless the script knows better
-  say(who, text, { hold, shout, whisper }) {
+  say(who, text, { hold, shout, whisper, mood }) {
     const [, dolly, mary, wooly] = this.five || [],
       l = { nightcap: this.front, news: this.extra[0], colleague: this.extra[1], dolly, mary, wooly, sheep: this.last }[who],
       time = hold == null ? Math.max(1.3, 1.05 + 0.052 * text.length) : +hold;
     if (shout != null && l === this.extra[0] && !(l.act?.sc > 2)) l.q.hop(); // not right in front of the screen
     if (this.round > 3) this.turnTo(who, l);
-    this.talk.say(l, text, { time: hold == null ? Infinity : time || 9, shout: shout != null, whisper: whisper != null });
+    this.talk.say(l, text, {
+      time: hold == null ? Infinity : time || 9,
+      within: time || 9,
+      shout: shout != null,
+      whisper: whisper != null,
+      mood,
+    });
     if (time) baa([l.act ? l.act.x : l.s.x, 800], l.s.seed, shout != null ? 86 : 150);
     return time + 0.1;
   }

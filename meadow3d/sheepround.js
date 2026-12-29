@@ -66,16 +66,16 @@ export class RoundSheep extends Sheep3D {
       v = this.v,
       k = Math.min(1, Math.abs(Math.sin(turn)) + Math.abs(Math.sin(gaze))), // seen quite from the front, the head stands free of the wool
       shut = p.shut > 0.85 ? 1 : p.shut > 0.3 ? 0.62 : 0;
-    this.pose({ ...p, yaw: turn, tip: 0, roll: 0, headYaw: gaze, headTip: -0.3 * bow, ears: 0, look: [gaze * 0.25, -0.45 * bow], shut });
+    this.pose({ ...p, yaw: turn, tip: 0, roll: 0, headYaw: gaze, headTip: -0.3 * bow - 0.07 * (p.nod || 0), ears: 0, look: [gaze * 0.25, -0.45 * bow], shut });
     this.headG.position.z += 30 * (1 - k);
     // lying down: the fleece sinks to the ground, and the legs fold under it
     const low = 30 * (p.lie || 0);
     this.body.position.y -= low;
     for (const l of this.legs) l.hip.position.y += low;
-    this.headG.position.y -= 14 * bow + 50 * eat;
+    this.headG.position.y -= 14 * bow + 50 * eat + 3 * (p.nod || 0);
     for (const n of this.neckU) n.w = 40 * k;
     this.woolMat.uniforms.uHead.value.set(Math.sin(gaze) * 229, this.headG.position.y, Math.cos(gaze) * 229);
-    for (const e of this.ears) e.g.rotation.z = -e.s * (v.ear + (p.droop || 0));
+    for (const e of this.ears) e.g.rotation.z = -e.s * (v.ear + (p.droop || 0) - 0.1 * (p.nod || 0));
     this.eyes.forEach((e, i) => {
       const big = v.eyes[i] * (1 + (p.wide || 0));
       e.g.scale.setScalar(big);

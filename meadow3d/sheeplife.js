@@ -3,6 +3,7 @@
 // hops on the spot with wiggling legs; hop() makes it jump right away (a tap).
 import * as THREE from 'three';
 import { Sheep2D } from './sheep2d.js';
+import { speech } from './level/speech.js';
 export { loadSheep } from './sheep2d.js'; // await loadSheep before the first sheep is made
 
 const lerp = (a, b, k) => a + (b - a) * k,
@@ -129,7 +130,38 @@ export class LivingSheep {
       this.nap = -1;
     }
   }
+  // it says something: s = speech(...) of level/speech.js. Its lips keep the feeling until speak(null)
+  speak(s) {
+    this.says = s;
+    this.said = 0;
+  }
+  get speaking() {
+    return !!this.says && this.said < this.says.length;
+  }
+  // only a sound. Whoever is speaking goes on speaking
+  bleat() {
+    if (!this.speaking) this.speak((LivingSheep.baa ??= speech('Baa')));
+  }
+  // the mouth follows the words and closes to its smile again after them
+  #talk(dt) {
+    const p = this.p,
+      s = this.says;
+    if (!s && !p.mouth) return;
+    const to = s ? s.at((this.said += dt)) : { open: 0, wide: 0, teeth: 0, tongue: 0, smile: 1, nod: 0 },
+      m = (p.mouth ??= { open: 0, wide: 0, teeth: 0, tongue: 0, smile: 1, nod: 0 }),
+      quick = 1 - Math.exp(-dt * 45),
+      slow = 1 - Math.exp(-dt * 9); // a feeling comes and goes more slowly than a sound
+    for (const k in m) m[k] += (to[k] - m[k]) * (k === 'smile' ? slow : quick);
+    p.nod = m.nod;
+    p.far = 1 - ease(Math.max(0, Math.min(1, (this.o.size * this.o.px - 200) / 500)));
+    if (s && s === LivingSheep.baa && !this.speaking) this.says = null;
+    if (!s && m.open + Math.abs(m.wide) + Math.abs(m.smile - 1) + Math.abs(m.nod) < 0.03) {
+      p.mouth = null;
+      p.nod = 0;
+    }
+  }
   update(t, dt) {
+    this.#talk(dt);
     const p = this.p,
       o = this.o,
       R = this.R;
