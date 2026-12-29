@@ -1,39 +1,42 @@
 // The fourth dream, for the night after the search for Benjamin: the way home. The player sits in a train, opposite a bench of sheep that all look
 // at their phones. Only one looks out of the window. It is damp, and has a fishing rod. "Next stop: Home." There it is, a lit window, and two who
 // wave; and the train goes past. Then the same house comes again, nearer. There is a button for those who want to get off: "Your wish is important
-// to us." The third time a bell rings, and the train does stop. The doors stay shut. The damp sheep opens the window and is gone. In the house
-// somebody small draws a sheep on the pane. Nobody says who is who. Whoever does nothing sees it all the same. `# fx: dream train`.
+// to us." The third time a bell rings, and the train does stop. The doors stay shut. The damp sheep opens the window and is gone. It looks back once:
+// is anybody coming? The night comes in. In the house somebody small draws a sheep on the pane. Nobody says who is who. Whoever does nothing sees it all the same. `# fx: dream train`.
 import * as THREE from 'three';
 import { Slumber, canvas, texture, FONT } from './slumber.js';
 import { LivingSheep } from '../sheeplife.js';
 import { RoundSheep } from '../sheepround.js';
 import { clamp, lerp, smooth } from './util.js';
-import { rail, brake, sash, ding, jingle, leap, squelch, tock } from './sound.js';
+import { rail, brake, sash, ding, jingle, leap, squelch, tock, lullaby } from './sound.js';
+import { keep } from './keep.js';
 
 // what the display over the window says
 const SAYS = {
   home: 'Next stop: Home.',
-  thanks: 'Thank you for your patience.',
+  thanks: 'Thank you for your patience, @name.',
   wish: 'Your wish is important to us.',
   again: 'Your wish is still important to us.',
   window: 'Please do not use the window.',
   soon: 'Doors open soon.',
+  when: 'Soon.',
 };
+const words = (what) => SAYS[what].replace(', @name', keep.name ? ', ' + keep.name : '');
 // the picture is 1000 units high, its middle is 0, 0; y goes up. The same house comes three times: when, and how near
 const PASS = [
-    { at: 4.6, k: 0.66 },
-    { at: 13, k: 0.86 },
-    { at: 21.4, k: 1.16 },
+    { at: 4.4, k: 0.66 },
+    { at: 11.8, k: 0.84 },
+    { at: 19.2, k: 1.08 },
   ],
   CROSS = 4.6, // seconds from one side of the window to the other
-  LINES = [[3, 'home'], [9.8, 'thanks'], [12.2, 'home'], [18, 'thanks'], [20.6, 'home']];
+  LINES = [[2.9, 'home'], [8.8, 'thanks'], [11.4, 'home'], [16.2, 'thanks'], [18.8, 'home']];
 // after the train has stopped, in seconds: the window goes down, the leap, the display, the drawing, the last words, the end
 const OPEN = 0.9,
   LEAP = 2.3,
   RULE = 4.6,
-  DRAW = 6.4,
-  SOON = 10.6,
-  OVER = 14.4;
+  DRAW = 7.6,
+  SOON = 12,
+  OVER = 16;
 const AWAY = 2.2, // the way it looks: half its back to us, and one ear
   PANE = [-20, 96, 230, 196], // the lit window of the house: middle, size
   BEAT = 1.24; // of the wheels
@@ -268,6 +271,21 @@ export class Dream extends Slumber {
     this.rod = pic(9.4, paint(240, 420, rod));
     this.hook = pic(9.45, paint(60, 220, hook));
     this.drops = [0, 1, 2].map(() => pic(9.6, paint(12, 18, (x) => ((x.fillStyle = '#bfe0ff'), x.beginPath(), x.moveTo(6, 0), x.quadraticCurveTo(15, 17, 6, 17), x.quadraticCurveTo(-3, 17, 6, 0), x.fill()))));
+    // straps to hold on to. They hang from the ceiling and show what the train does
+    const strap = paint(80, 220, (x) => {
+      box(x, 33, 0, 14, 150, 0, '#1f1c50');
+      box(x, 36, 0, 8, 150, 0, '#d7a4c6');
+      for (const [col, w] of [['#1f1c50', 19], ['#f2b95c', 11]]) {
+        x.strokeStyle = col;
+        x.lineWidth = w;
+        x.beginPath();
+        x.arc(40, 178, 27, 0, 7);
+        x.stroke();
+      }
+    });
+    this.straps = [-0.88, -0.63, 0.88].map((at) => ({ at, m: pic(7.5, strap) }));
+    // glow-worms, once the window is open
+    this.flies = Array.from({ length: 7 }, (_, i) => ({ i, m: put(12.5, glowFrag, { uC: { value: new THREE.Vector3(0.85, 1, 0.45) }, uA: { value: 0 } }) }));
     this.say('');
     this.resize();
     for (const o of this.five) {
@@ -292,9 +310,6 @@ export class Dream extends Slumber {
       W = Math.min(w * lerp(0.83, 0.75, f), 760),
       low = lerp(-70, -95, f),
       high = lerp(270, 262, f);
-    this.cam.left = -w;
-    this.cam.right = w;
-    this.cam.updateProjectionMatrix();
     this.W = W;
     this.box = [-W, low, 2 * W, high - low];
     this.win.value.set(...this.box);
@@ -317,7 +332,17 @@ export class Dream extends Slumber {
     size(this.moon, W * lerp(0.5, 0.62, f), high - lerp(74, 92, f), r * 4.6 * 0.9, r * 4.6 * 0.9);
     this.signAt = [0, high + lerp(76, 88, f), Math.min(2 * W * 0.98, 540)];
     size(this.sign, this.signAt[0], this.signAt[1], this.signAt[2], (this.signAt[2] * 224) / 1024);
+    for (const o of this.straps) o.m.visible = f > 0.75;
     this.inside();
+  }
+  // nearer to the window, in the end: k 0..1
+  lean(k) {
+    const { w, f, cam } = this,
+      z = lerp(1, lerp(1.05, 1.13, f), k),
+      x = lerp(0, 0.02, f) * this.W * k,
+      y = lerp(30, 48, f) * k;
+    Object.assign(cam, { left: x - w / z, right: x + w / z, top: y + 500 / z, bottom: y - 500 / z });
+    cam.updateProjectionMatrix();
   }
   // the carriage: a wall with a hole in it, and the bench. Painted anew for each shape of the screen
   inside() {
@@ -436,7 +461,7 @@ export class Dream extends Slumber {
       lines = half ? [words.slice(0, half).join(' '), words.slice(half).join(' ')] : [text],
       size = half ? 92 : 112;
     x.font = `600 ${size}px ${FONT}`;
-    const k = Math.min(1, 950 / Math.max(1, ...lines.map((l) => x.measureText(l).width)));
+    const k = Math.min(1, (this.f < 0.5 ? 850 : 950) / Math.max(1, ...lines.map((l) => x.measureText(l).width)));
     x.font = `600 ${size * k}px ${FONT}`;
     lines.forEach((l, i) => x.fillText(l, 512, 118 + (i - (lines.length - 1) / 2) * 96));
     x.globalCompositeOperation = 'destination-out';
@@ -450,7 +475,7 @@ export class Dream extends Slumber {
     this.sign.material.uniforms.uMap.value.needsUpdate = true;
   }
   tell(what) {
-    this.line = SAYS[what];
+    this.line = words(what);
     ding();
   }
   // ---- who is at home: a tall one and a small one, seen against the light. draw 0..1 = how much of the sheep is on the pane
@@ -547,9 +572,9 @@ export class Dream extends Slumber {
   }
   // ---- what the player may do
   touch(px, py) {
-    const k = 1000 / this.L.H,
-      x = px * k - this.w,
-      y = 500 - py * k,
+    const { cam } = this,
+      x = lerp(cam.left, cam.right, px / this.L.W),
+      y = lerp(cam.top, cam.bottom, py / this.L.H),
       [a, b, r] = this.at;
     if (this.T < 1.5) return;
     if (Math.hypot(x - a, y - b) < r * 1.9) return this.wish();
@@ -564,6 +589,14 @@ export class Dream extends Slumber {
         o.look = this.T + 1.7; // it looks up, and down again
         tock(1);
       }
+      return;
+    }
+    // out of the window, too? One gets a little nearer, and is told
+    if (this.T > this.stop + RULE + 1 && y > this.box[1] && y < this.signAt[1]) {
+      this.wished = this.T;
+      this.aside = SAYS.window;
+      this.want = 1;
+      ding();
     }
   }
   key() {
@@ -573,8 +606,9 @@ export class Dream extends Slumber {
   wish() {
     if (this.T - this.wished < 1.2) return;
     this.wished = this.T;
-    if (this.T > this.stop + RULE - 1.5) return tock(0);
-    this.aside = SAYS[this.wishes++ ? 'again' : 'wish'];
+    const s = this.T - this.stop;
+    if (s > OPEN && s < RULE + 1.5) return tock(0);
+    this.aside = SAYS[s > SOON ? 'when' : this.wishes++ ? 'again' : 'wish'];
     ding();
   }
   // ---- what happens
@@ -625,7 +659,7 @@ export class Dream extends Slumber {
     if (!show) return;
     const x = this.goal - this.X,
       { k } = this,
-      foot = this.box[1] + this.box[3] * lerp(0.2, 0.1, smooth(0.6, 1.2, k));
+      foot = this.box[1] + this.box[3] * lerp(0.2, 0.06, smooth(0.6, 1.1, k));
     this.house.position.set(x, foot + 280 * k, 0);
     this.house.scale.set(600 * k, 560 * k, 1);
     this.pane.position.set(x + PANE[0] * k, foot + PANE_Y * k, 0);
@@ -645,13 +679,16 @@ export class Dream extends Slumber {
       { big, seat } = this,
       unit = big / 132,
       jolt = (this.jolt ? Math.exp(-(T - this.jolt) * 7) * Math.sin((T - this.jolt) * 26) : 0) * 3.4 * this.still,
-      sway = Math.sin(T * 1.7) * 1.6 * this.still * this.v;
+      sway = Math.sin(T * 1.7) * 1.6 * this.still * this.v,
+      // it slows down: everybody leans, and swings back when it stands
+      pull = (s > 0 ? Math.exp(-s * 2.2) * Math.cos(s * 7) : this.pass === 2 ? smooth(0.2, 1.6, T - PASS[2].at) : 0) * this.still;
+    this.pull = pull;
     this.five.forEach((o, i) => {
       if (!o.on || o.damp) return;
       const { q } = o,
         // one of them notices, in the end, that the air is different
-        up = o.look > T || (i === 3 && s > DRAW + 3.4);
-      q.look = i === 3 && s > DRAW + 3.4 ? -0.55 : 0;
+        up = o.look > T || (i === 3 && s > DRAW + 3.6);
+      q.look = i === 3 && s > DRAW + 3.6 ? -0.55 : 0;
       q.down = !up;
       q.stare = o.look > T;
       q.update(T, dt);
@@ -664,14 +701,40 @@ export class Dream extends Slumber {
         n = 0.5 + 0.5 * Math.sin((this.beat / BEAT) * 12.566 + i * 0.4), // all scroll with the wheels
         U = o.glow.material.uniforms;
       o.m.scale.set(q.w * unit, q.h * unit, 1);
-      o.m.position.set(o.x + sway, y + (q.h / 2 - q.foot) * unit, 0);
+      o.m.position.set(o.x + sway - 9 * pull * (big / 200), y + (q.h / 2 - q.foot) * unit, 0);
+      o.m.rotation.z = 0.055 * pull;
       o.phone.scale.setScalar(big * 0.36);
       o.phone.position.set(o.x + sway, y + big * (0.035 - 0.03 * o.lift) + 2.5 * n, 0);
       o.glow.scale.setScalar(big * 0.85);
       o.glow.position.set(o.x + sway, y + big * 0.24, 0);
       U.uA.value = (0.24 + 0.09 * n + 0.05 * Math.sin(T * 9 + i * 7) * Math.sin(T * 2.3 + i)) * (1 - 0.6 * o.lift);
     });
+    for (const { at, m } of this.straps) {
+      const a = (0.05 * Math.sin(T * 2.1 + at) * this.v + 0.012 * jolt) * this.still + 0.32 * pull,
+        h = 250;
+      m.scale.set(91, h, 1);
+      m.rotation.z = a;
+      m.position.set(at * this.W + Math.sin(a) * h * 0.5, 545 - Math.cos(a) * h * 0.5, 0);
+    }
+    this.night(T, s);
     this.leave(T, dt, s, unit, jolt, sway);
+  }
+  // what comes in at the open window. One of them goes to the sheep that then looks up
+  night(T, s) {
+    const { box: B, big, seat } = this;
+    this.flies.forEach(({ i, m }) => {
+      const t = s - DRAW + 3 - i * 0.55,
+        k = 1 - Math.exp(-Math.max(0, t) * 0.42),
+        a = i * 2.4,
+        from = [(0.36 + 0.07 * i) * this.W, B[1] + B[3] * (0.16 + 0.07 * (i % 4))],
+        to = i === 0 ? [this.five[3].x - big * 0.52, seat + big * 0.68] : [(((i * 5) % 7) / 3.4 - 0.98) * this.W, seat + big * (0.42 + 0.19 * (i % 3))];
+      m.visible = t > 0;
+      if (!m.visible) return;
+      const wide = (i ? 34 : 14) * this.still;
+      m.position.set(lerp(from[0], to[0], k) + wide * Math.sin(T * 0.9 + a), lerp(from[1], to[1], k) + 24 * Math.sin(Math.PI * k) + wide * 0.7 * Math.sin(T * 1.3 + a * 2), 0);
+      m.scale.setScalar(lerp(34, 56, k) * lerp(0.72, 1, this.f));
+      m.material.uniforms.uA.value = smooth(0, 0.8, t) * (0.72 + 0.28 * Math.sin(T * 2.6 + a));
+    });
   }
   // the one that looks out: hears the bell, opens the window, and goes
   leave(T, dt, s, unit, jolt, sway) {
@@ -682,7 +745,7 @@ export class Dream extends Slumber {
       fly = clamp(j / 0.95),
       g = Math.max(0, j - 1.25), // and so long it walks
       go = smooth(0, 0.5, g),
-      far = clamp(g / 6.2),
+      far = clamp(g / 7),
       heard = this.pass === 2 ? smooth(PASS[2].at + 0.6, PASS[2].at + 0.9, T) : 0,
       shake = this.shake != null && T - this.shake < 0.7 ? Math.sin((T - this.shake) * 42) * (1 - (T - this.shake) / 0.7) : 0,
       open = smooth(OPEN, OPEN + 0.8, s);
@@ -703,11 +766,14 @@ export class Dream extends Slumber {
       leap();
     }
     q.update(T, dt);
-    q.p.turn = AWAY + 0.05 * Math.sin(T * 0.7) + 0.2 * go;
-    // it pricks up its ears; and once more, out there, it turns its head: is anybody coming?
-    q.p.gaze = 0.45 * heard * (1 - smooth(-0.4, 0, j)) - 0.95 * smooth(2.1, 2.5, g) * (1 - smooth(3.7, 4.1, g));
+    // out there it stops once more and turns round to the player: is anybody coming?
+    const back = smooth(1.15, 1.75, g) * (1 - smooth(3.5, 4.1, g));
+    q.p.turn = lerp(AWAY + 0.05 * Math.sin(T * 0.7) + 0.2 * go, 0.5, back);
+    for (const e of q.m.eyes) e.g.visible = q.p.turn < 1.5;
+    q.p.shut = Math.abs(g - 2.75) < 0.09 ? 1 : 0;
+    q.p.gaze = 0.45 * heard * (1 - smooth(-0.4, 0, j)) - 0.5 * back; // it pricks up its ears at the bell
     q.p.lie = 0; // it stands on the bench, to see better
-    const pause = smooth(1.9, 2.2, g) * (1 - smooth(3.9, 4.2, g)),
+    const pause = smooth(1, 1.25, g) * (1 - smooth(3.9, 4.2, g)),
       walk = go * (1 - pause);
     this.gait = (this.gait || 0) + dt * 7 * walk;
     this.walked = (this.walked || 0) + dt * walk;
@@ -720,7 +786,7 @@ export class Dream extends Slumber {
       w = clamp(this.walked / 4.4),
       ease = 1 - (1 - w) ** 1.5,
       home = seat + 12 + jolt,
-      x = j < 0 ? o.x + sway + 3 * shake : lerp(o.x, o.x + 0.1 * this.W, fly) + ease * (lerp(0.8, 0.86, f) * this.W - o.x),
+      x = j < 0 ? o.x + sway + 3 * shake : lerp(o.x, o.x + 0.1 * this.W, fly) + ease * (lerp(0.8, 0.88, f) * this.W - o.x),
       y = j < 0 ? home : fly < 1 ? lerp(home, out, fly) + 4 * lerp(120, 150, f) * fly * (1 - fly) : lerp(out, B[1] + B[3] * 0.3, ease),
       z = lerp(1, 0.74, fly) * lerp(1, lerp(0.42, 0.3, f), ease),
       u = unit * z;
@@ -772,6 +838,10 @@ export class Dream extends Slumber {
       return false;
     }
     this.bench(T, dt);
+    this.want = Math.max(0, (this.want || 0) - dt * 0.4);
+    this.lean(smooth(DRAW - 1.6, DRAW + 3.4, s) + 0.35 * smooth(0, 1, this.want) * smooth(0, 0.3, T - this.wished));
+    // from the house, or from very long ago: the lullaby
+    if (s > DRAW + 0.1 + 2.76 * (this.bars ?? 0) && (this.bars ?? 0) < 3) lullaby((this.bars = (this.bars ?? 0) + 1) - 1, 17);
     if (s > RULE && !this.ruled) {
       this.ruled = true;
       this.tell('window');
