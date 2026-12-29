@@ -97,6 +97,18 @@ const later = async () => {
     M.frame(t, 0.1);
   }
 };
+// the fourth dream: the house goes by; and the drawing on the pane, after the damp sheep has gone
+const ride = async (upTo) => {
+  await document.fonts.load('600 60px Fredoka');
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream('train');
+  const D = M.dream;
+  D.show = () => true; // only the last picture is needed
+  for (let t = 0; t < 60 && !(upTo ? D.T > upTo : D.T > D.stop + 9.6); t += 0.05) M.frame(t, 0.05);
+  delete D.show;
+  M.frame(60, 0.01);
+};
 // the fourth evening: the five under the oak, each doing what it does best
 const search = async () => {
   const S = M.story;
@@ -158,6 +170,8 @@ const VIEWS = {
   'dream-stray': ['view=fence', WIDE, null, stray],
   'dream-ball': ['view=fence', PHONE, null, ball],
   'dream-moon': ['view=fence', WIDE, null, moon],
+  'dream-train': ['view=fence', WIDE, null, ride, 15],
+  'dream-window': ['view=fence', PHONE, null, ride],
   day: ['view=fence', WIDE, null, noon],
   'phone-app': ['view=fence', PHONE, null, push],
 };
@@ -209,7 +223,7 @@ await mkdir(OUT, { recursive: true });
 let bad = 0;
 
 async function look(name) {
-  const [query, size = WIDE, room, act] = VIEWS[name],
+  const [query, size = WIDE, room, act, more] = VIEWS[name],
     p = await b.newPage({ viewport: size }),
     errors = [];
   let requests = 0,
@@ -244,7 +258,7 @@ async function look(name) {
         for (let t = 0; t < 3; t += 0.1) M.frame(20 + t, 0.1);
         document.body.classList.add('incave');
       }, room);
-    if (act) await p.evaluate(act);
+    if (act) await p.evaluate(act, more);
     await p.waitForTimeout(500);
     const now = await p.evaluate(() => ({
       calls: M.renderer.info.render.calls,

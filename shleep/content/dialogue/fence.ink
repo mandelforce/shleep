@@ -28,6 +28,7 @@
 //   dream         right before sleep: once the eyes are shut, the dream about work (meadow3d/level/dream.js), about 30 seconds
 //   dream mist    the second dream (dreammist.js), about 22 seconds
 //   dream ball    the third (dreamball.js), about 27 seconds: the family plays ball, the ball goes missing, the moon, the arms.
+//   dream train   the fourth (dreamtrain.js), about 40 seconds: the way home, the house goes by, the damp sheep leaves through the window
 //   sleep         the player sleeps; then a day goes by (meadow3d/level/day.js), and the app waits to be opened
 //   gate_open, colleague, all_look, back_to_work
 //   arm, pull, nightcap_falls, five_come, look_at_cap, look_left, look_at_player, huddle, step_forward, come_close, knock
@@ -335,6 +336,7 @@ They wait. This time nobody has to explain why. # fx: wait
 - They lie down round the pond. # fx: lie_down
 News: Good night, @name. # whisper
 The eyes grow heavy. The koi puts its head out of the water, looks at the bell and at the player, and is gone. The last sound is the bell. # fx: koi_peeks
+The train home. Next stop: Home, says the display, and the lit window goes past, twice. A bell; the train stops, the doors stay shut. A damp sheep with a fishing rod leaves through the window. Somebody small draws a sheep on the pane. # fx: dream train
 -> day_4
 
 // ---- the days between the evenings. Sun, moon, and late in the evening the message of the App (# push, # at: the time on it): it wants to be opened.
@@ -357,5 +359,5 @@ Night, then a day goes by. # fx: sleep
 === day_4 ===
 App: Your sheep are ready. # push # at: 10:47 pm
 Night, then a day goes by. # fx: sleep
-// the dream of this night (a train) and the fifth evening are not written yet: the app opens with the fourth once more
+// the fifth evening is not written yet: the app opens with the fourth once more
 -> END
