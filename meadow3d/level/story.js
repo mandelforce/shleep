@@ -202,12 +202,13 @@ export class Story {
     }
   }
   // how long it takes to read, unless the script knows better
-  say(who, text, { hold, shout, whisper, mood }) {
+  say(who, text, { hold, shout, whisper, mood, pose }) {
     const [, dolly, mary, wooly] = this.five || [],
       l = { nightcap: this.front, news: this.extra[0], colleague: this.extra[1], dolly, mary, wooly, sheep: this.last }[who],
       time = hold == null ? Math.max(1.3, 1.05 + 0.052 * text.length) : +hold;
     if (shout != null && l === this.extra[0] && !(l.act?.sc > 2)) l.q.hop(); // not right in front of the screen
     if (this.round > 3) this.turnTo(who, l);
+    if (pose != null) l.q.hold(pose);
     this.talk.say(l, text, {
       time: hold == null ? Infinity : time || 9,
       within: time || 9,
@@ -698,11 +699,11 @@ export class Story {
       l = this.five[4],
       { q, act: a } = l,
       N = this.way;
-    q.widen(1.12);
+    q.widen(1.3); // room for its elbows
     // its picture gets as many pixels as the screen can show
     q.grow();
     this.cut(l);
-    const fine = (sc) => q.detail(Math.min((sc * L.W * L.dpr) / L.view.w, 1536 / q.w));
+    const fine = (sc) => q.detail(Math.min((sc * L.W * L.dpr) / L.view.w, 1780 / q.w));
     fine(2.6);
     yield this.near(l, Math.min(2.6, N.s1 * 0.55), 1.9);
     yield 0.35;
@@ -819,6 +820,7 @@ export class Story {
     let t = 0;
     q.stare = false;
     q.look = 0;
+    q.hold(null);
     this.moves.add((dt) => {
       t += dt;
       q.p.paw = [0, 1].map((i) => Math.max(q.p.paw[i], smooth(0, 0.3, t)));

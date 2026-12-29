@@ -219,7 +219,7 @@ export class Sheep2D {
       s = Math.sin(p.yaw),
       side = s < -0.35 ? 0 : s > 0.35 ? 2 : 1,
       x = [-0.3, 0, 0.45][side] * TURN_STEP,
-      lid = p.shut > 0.85 ? 2 : p.shut > 0.3 ? 1 : 0,
+      lid = [0, 1].map((e) => Math.max(p.shut, p.lids?.[e] || 0)).map((k) => (k > 0.85 ? 2 : k > 0.3 ? 1 : 0)),
       B = this.begin(p);
     this.mirror = null;
     for (const i of [2, 3, 0, 1]) {
@@ -233,14 +233,15 @@ export class Sheep2D {
     }
     const lift = scale(B, [0, BODY_Y], v.wide, v.tall);
     this.put(P.body, lift, 0);
-    const head = scale(move(lift, x, -14 * (p.bow || 0) - 4 * (p.nod || 0)), map.head, v.head, v.head);
+    const head = spin(scale(move(lift, x, -14 * (p.bow || 0) - 4 * (p.nod || 0)), map.head, v.head, v.head), map.head, p.cock || 0);
     for (const e of [0, 1])
       this.put(P['ear' + e], scale(spin(head, map.ears[e], (e ? -1 : 1) * (v.ear + (p.droop || 0) - 0.1 * (p.nod || 0))), map.ears[e], v.earLen, 1), 2, 1);
     this.skull(P.skull, head, p.mouth, p.far);
     for (const e of side === 2 ? [1, 0] : [0, 1])
       // the nearer eye lies over the other
-      this.put(P[`eye${e}-${side}-${lid}`], scale(head, map.eyes[e], v.eyes[e] * (1 + (p.wide || 0)), v.eyes[e] * (1 + (p.wide || 0))), 3);
+      this.put(P[`eye${e}-${side}-${lid[e]}`], scale(head, map.eyes[e], v.eyes[e] * (1 + (p.wide || 0)), v.eyes[e] * (1 + (p.wide || 0))), 3);
     this.headG.position.x = x;
+    this.headG.rotation.z = p.cock || 0; // a hat leans with it
     this.mat.uniforms.uHeadX.value = x;
     this.end();
   }

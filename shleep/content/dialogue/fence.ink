@@ -17,8 +17,12 @@
 //   # fx: name    the picture plays this scene first, then the line appears; several run one after the other
 //   # hold: 2     seconds a bubble stays before the story goes on (without it: as long as it takes to read)
 //   # shout, # whisper       the shape of the bubble
-//   # mood: happy, excited, calm, worried, sad, cross      its face while it speaks: mouth, eyes, lids and ears. Without it the mouth
+//   # mood: happy, excited, calm, worried, sad, cross, skeptical, afraid      its face while it speaks: mouth, eyes, lids and ears. Without it the mouth
 //                 follows the words (meadow3d/level/speech.js) and the eyes stay as the scene has left them. For moves there is # fx
+//   # pose: crossed             the front legs of a sheep that stands on its hind feet (so far only News, right in front of the screen):
+//                 glass (hooves on the screen), down, crossed, hip (one), hips (both), together (in front of the chest), up, shrug, think
+//                 (hoof at the chin), wave. It stays until the next # pose; # pose: auto leaves it to the mood again, which brings its own:
+//                 skeptical crossed, afraid together, excited up, cross hips, sad down, the others glass
 //   # as: head, fact, tip, small      what an App line is on its page (without it: plain text)
 //   # logo, # sheep: leap | lie | nap, # ask: name      the page shows the name of the game, which sheep, a field for the name
 //   # pop         App lines on a card over the meadow, not on the start screen
@@ -164,11 +168,11 @@ News: And I have news. # whisper
 + [Good news?]
     News: No.
 + [Bad news?]
-    News: How did you know?
+    News: How did you know? # mood: skeptical
 - News: Nightcap is gone! # shout
 News: I mean, Benjamin AND Nightcap are gone.
 News: I said so yesterday. Nobody listened.
-News: Something very strange is happening.
+News: Something very strange is happening. # mood: afraid
 + [What did you see?]
     News: An arm. A very long one. # mood: worried
     News: With buttons on it. Round ones.
@@ -177,12 +181,12 @@ News: Something very strange is happening.
     News: Nightcap never goes for a walk.
     News: Not without the nightcap.
 - They all look at the nightcap in the grass, and at the player again. # fx: look_at_cap # fx: look_at_player
-News: What shall we do?
+News: What shall we do? # pose: shrug
 + [We’ll look for them.]
-    News: We? # whisper
+    News: We? # whisper # pose: auto
     News: You said we!
 + [I don’t know.]
-    News: Oh, good. I thought it was only us.
+    News: Oh, good. I thought it was only us. # pose: auto
 - News: Nightcap would know what to do.
 News: Nightcap would say: first, everybody sleeps.
 -> good_night
@@ -194,12 +198,12 @@ News: It’s just… somebody always says it. # whisper
 - News: Attention! The Client says good night! # shout
 Colleague: Shhh! # whisper
 They lie down, one after the other. # fx: lie_down
-News: Good night, @name. # whisper
-News: You’ll come back tomorrow, won’t you? # whisper # mood: worried
+News: Good night, @name. # whisper # pose: wave
+News: You’ll come back tomorrow, won’t you? # whisper # mood: worried # pose: together
 + [I promise.]
 + [I’ll try.]
 // a lead: Benjamin was not taken, he went off to do something and meant to come back
-- News: That’s what Benjamin said. # whisper # mood: sad
+- News: That’s what Benjamin said. # whisper # mood: sad # pose: auto
 News goes back and lies down by the nightcap, and the eyes of the player fall shut. # fx: nod_off
 The third dream: a family plays ball, the way a child would draw it, and the ball goes missing. # fx: dream ball
 -> day_3
@@ -238,7 +242,7 @@ News: We need to find Benjamin. And we won’t stop looking.
 News: Can you ask around? They tell me nothing. I’m too loud. # whisper
 + [I’ll ask them.]
 + [Who is who?]
-    News: What do you mean? You can SEE who is who.
+    News: What do you mean? You can SEE who is who. # mood: skeptical
 - News goes back, and everybody does what they do best. # fx: news_goes
 -> ask
 

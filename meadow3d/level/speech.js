@@ -100,14 +100,51 @@ const FEEL = new Map(
   }).flatMap(([v, w]) => w.split(' ').map((k) => [k, +v])),
 );
 // # mood in the script: the whole face. feel: the mouth, -1 .. 1; ears: how much lower they hang; wide: how much larger the eyes are;
-// lids: how far they hang, 0 .. 1; lively: how much further than usual the mouth opens and the head nods. The names are also in shleep/src/engine/validation/validateContent.ts, which finds misspelled ones
+// lids: how far they hang, 0 .. 1, also one by one [left, right]; cock: the head leans to the side; slant: so does the mouth; shiver: it
+// trembles; pose: what the front legs do meanwhile, if the sheep stands on its hind feet (POSES); lively: how much further than usual the mouth opens and the head nods. The names are also in shleep/src/engine/validation/validateContent.ts, which finds misspelled ones
 export const MOODS = {
   happy: { feel: 0.9, ears: -0.3, wide: 0.06, lids: 0 },
-  excited: { feel: 1, ears: -0.5, wide: 0.2, lids: 0, lively: 1.35 },
+  excited: { feel: 1, ears: -0.5, wide: 0.2, lids: 0, lively: 1.35, pose: 'up' },
   calm: { feel: 0.15, ears: 0, wide: 0, lids: 0 },
   worried: { feel: -0.6, ears: 0.22, wide: 0.17, lids: 0 },
-  sad: { feel: -0.9, ears: 0.5, wide: 0, lids: 0.6 },
-  cross: { feel: -0.75, ears: -0.15, wide: 0, lids: 0.6 },
+  sad: { feel: -0.9, ears: 0.5, wide: 0, lids: 0.6, pose: 'down' },
+  cross: { feel: -0.75, ears: -0.15, wide: 0, lids: 0.6, pose: 'hips' },
+  skeptical: { feel: -0.45, ears: 0.05, wide: 0.05, lids: [0.6, 0], cock: 0.09, slant: 0.2, pose: 'crossed' },
+  afraid: { feel: -1, ears: 0.62, wide: 0.24, lids: 0, shiver: 1, lively: 0.85, pose: 'together' },
+};
+// # pose in the script: the front legs of a sheep that stands on its hind feet (StandingSheep in sheepround.js), as [left, right] on the
+// screen. Each is the elbow and the hoof, [outward, up, toward us] in units of the sheep; the shoulder stays where it is. The coat reaches
+// 160 to the side and 180 forward at the height of 246, the chin is at 250. On an upright phone the right one is often outside the picture:
+// whatever only one leg does is done by the left. sway: it swings [how far, how fast]
+const GLASS = { elbow: [158, 212, 190], hoof: [160, 318, 285] }, // both hooves on the screen, as it has come
+  HANGS = { elbow: [215, 175, 110], hoof: [142, 92, 125] },
+  HIP = { elbow: [282, 208, 60], hoof: [140, 134, 122] };
+export const POSES = {
+  glass: [GLASS, GLASS],
+  down: [HANGS, HANGS],
+  crossed: [
+    { elbow: [205, 142, 250], hoof: [-78, 216, 244] },
+    { elbow: [205, 150, 220], hoof: [-70, 188, 212] },
+  ],
+  hip: [HIP, HANGS],
+  hips: [HIP, HIP],
+  together: [
+    { elbow: [205, 115, 235], hoof: [19, 226, 275] },
+    { elbow: [205, 115, 235], hoof: [19, 226, 275] },
+  ],
+  up: [
+    { elbow: [218, 200, 150], hoof: [176, 392, 200] },
+    { elbow: [218, 200, 150], hoof: [176, 392, 200] },
+  ],
+  shrug: [
+    { elbow: [195, 90, 200], hoof: [218, 212, 235] },
+    { elbow: [195, 90, 200], hoof: [218, 212, 235] },
+  ],
+  think: [
+    { elbow: [195, 70, 270], hoof: [30, 248, 300] },
+    { elbow: [205, 132, 220], hoof: [-70, 166, 208] },
+  ],
+  wave: [{ elbow: [212, 200, 170], hoof: [176, 345, 235], sway: [22, 10] }, GLASS],
 };
 const NOT = /^(not|no|never|nobody|nothing|isnt|dont|wont|cant)$/;
 
