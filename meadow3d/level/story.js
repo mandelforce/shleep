@@ -117,11 +117,20 @@ export class Story {
   open(engine, start, page) {
     this.engine = engine;
     this.page = page; // the start screen (title.js)
-    this.round = +start || 1;
+    this.round = +String(start).replace('day_', '') || 1;
     if (this.round > 3) this.fetch();
     engine.subscribe((c) => this.hear(c));
     engine.dispatch({ type: 'leaveConversation' }); // whatever was going on when the page was closed
-    this.run = this.tell(this.beat({ type: 'goTo', location: `fence_${start}` }));
+    this.run = this.all(start);
+  }
+  *all(start) {
+    yield* this.tell(this.beat({ type: 'goTo', location: `fence_${start}` }));
+    // the script is over: the app is opened anew, with the last evening
+    const u = new URL(location);
+    u.searchParams.delete('day');
+    if (u.href === location.href) location.reload();
+    else location.replace(u);
+    yield () => false;
   }
   // the fourth evening has a file of its own (search.js)
   fetch() {
@@ -139,7 +148,7 @@ export class Story {
       b.line = {
         who: c.speaker,
         text: this.fill(c.text),
-        tags: Object.fromEntries(c.tags.map((t) => [...t.split(/:\s*/), '']) /* a tag without a value is still a tag */),
+        tags: Object.fromEntries(c.tags.map((t) => [...t.split(/:\s*(.*)/), '']) /* a tag without a value is still a tag */),
       };
     if (c.type === 'showChoices') b.choices = c.choices.map((q) => ({ ...q, text: this.fill(q.text) }));
     if (c.type === 'actionRejected') console.warn('The story did not go on:', c.reason);
@@ -182,7 +191,8 @@ export class Story {
         continue;
       }
       const { who, text, tags } = b.line;
-      if (tags.remind != null) this.reminder = b.line; // a scene may need it
+      if (tags.push != null) this.push = { text, at: tags.at }; // it comes at the end of the day
+      else if (tags.remind != null) this.reminder = b.line; // a scene may need it
       else if (who === 'app') page.push(b.line);
       else if (who !== 'narrator') {
         yield this.say(who, text, tags);
@@ -211,9 +221,13 @@ export class Story {
     save();
     this.due = this.gloom = 0;
     this.gloomy = false;
-    if (round > 3) return yield* this.empty();
+    if (round > 3) {
+      import('./day.js').catch(() => {});
+      return yield* this.empty();
+    }
     if (round === 3) this.fetch();
     this.hold = false;
+    import('./day.js').catch(() => {});
     [null, () => import('./dream.js'), () => import('./dreammist.js'), () => import('./dreamball.js')][round]().catch(() => {}); // it will be needed soon
     this.gate = false; // may the player swing the gate? Only on the second evening, once News has flung it open
     if (round === 3) this.mould();
@@ -248,12 +262,33 @@ export class Story {
   }
   // it waits until the eyes are shut, then it has the screen (Level.frame); the script goes on when the player wakes up
   *dream(which) {
-    this.L.startDream(which);
+    this.night = this.L.startDream(which);
   }
   *sleep() {
     keep.round = Math.min(LAST, this.round + 1); // whoever sleeps on goes on with the next evening
     save();
-    yield () => !this.L.sleep.asleep;
+    const { L } = this,
+      Z = L.sleep;
+    if (!Z.asleep) {
+      // straight to the day (?day=1)
+      Z.deep = 9;
+      Z.shut = Z.s = Z.goal = 1;
+      Z.onSleep();
+    }
+    Z.held = true;
+    let dreamt = false,
+      way = -1;
+    Promise.resolve(this.night).then(() => (dreamt = true));
+    yield () => dreamt && !L.dream && Z.dark;
+    yield 1.4;
+    this.page.wait(); // the view is up in the sky, as on the start screen
+    L.startDay(this.push, (w) => (way = w)).catch((e) => {
+      console.warn('a night without a day after it:', e);
+      Z.rise();
+      way = 0.36;
+    });
+    yield () => way >= 0;
+    this.page.moon(way);
   }
   *loseHeart() {
     this.gloomy = true;
@@ -264,6 +299,16 @@ export class Story {
     if (!this.gloomy) return;
     this.gloom = clamp(0.35 + n / 12);
     if (n === 4) this.front.q.stare = true;
+  }
+  // the script goes on, also while the player sleeps
+  step(dt) {
+    if (!this.run) return;
+    const w = this.wait;
+    if (typeof w === 'function' ? w() : (this.wait -= dt) <= 0) {
+      const n = this.run.next();
+      if (n.done) this.run = null;
+      else this.wait = n.value ?? 0;
+    }
   }
   update(t, dt, inView, cast, mx, my) {
     if (!this.round) return;
@@ -278,14 +323,7 @@ export class Story {
       L.cy += (E.cy - L.cy) * k;
     }
     if (this.hold) this.L.sleep.since = this.L.sleep.blink = 0; // nobody wakes up because of a scene, and nobody misses it
-    if (this.run) {
-      const w = this.wait;
-      if (typeof w === 'function' ? w() : (this.wait -= dt) <= 0) {
-        const n = this.run.next();
-        if (n.done) this.run = null;
-        else this.wait = n.value ?? 0;
-      }
-    }
+    this.step(dt);
     for (const m of this.moves) if (m(dt)) this.moves.delete(m);
     for (const j of this.L.jumpers) {
       j.q.sad = this.gloom > 0;
