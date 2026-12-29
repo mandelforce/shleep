@@ -99,7 +99,15 @@ const FEEL = new Map(
     '-0.9': 'missing gone lost sorry worried problem sad afraid cry bad hurt dark',
   }).flatMap(([v, w]) => w.split(' ').map((k) => [k, +v])),
 );
-const MOODS = { happy: 0.9, calm: 0.15, worried: -0.6, sad: -0.9, cross: -0.75 };
+// # mood in the script: the whole face. feel: the mouth, -1 .. 1; ears: how much lower they hang; wide: how much larger the eyes are;
+// lids: how far they hang, 0 .. 1. The names are also in shleep/src/engine/validation/validateContent.ts, which finds misspelled ones
+export const MOODS = {
+  happy: { feel: 0.9, ears: -0.3, wide: 0.06, lids: 0 },
+  calm: { feel: 0.15, ears: 0, wide: 0, lids: 0 },
+  worried: { feel: -0.6, ears: 0.22, wide: 0.17, lids: 0 },
+  sad: { feel: -0.9, ears: 0.5, wide: 0, lids: 0.6 },
+  cross: { feel: -0.75, ears: -0.15, wide: 0, lids: 0.6 },
+};
 const NOT = /^(not|no|never|nobody|nothing|isnt|dont|wont|cant)$/;
 
 export function sounds(word) {
@@ -125,10 +133,10 @@ export function sounds(word) {
 // which vowel of a word is stressed
 const stressed = (word, n) => (n > 1 && /^(a(?=[bglrsw][a-z]{3})|be(?=[a-mo-z])|re(?=[a-z]{4})|to(?=[dmn][a-z]{2})|hel|ex|un)/.test(word) ? 1 : 0);
 
-// within: seconds there are for it. fill: it must last as long as that, not only fit in. mood: a word of MOODS, or a number, when it is
+// within: seconds there are for it. fill: it must last as long as that, not only fit in. mood: a word of MOODS, or a number (only for the mouth), when it is
 // known better than the words can tell. base: how the sheep feels anyway, -1 .. 1
 export function speech(text, { whisper = false, shout = false, within = Infinity, fill = false, mood = null, base = 0 } = {}) {
-  const told = typeof mood === 'number' ? mood : MOODS[mood],
+  const told = typeof mood === 'number' ? mood : MOODS[mood]?.feel,
     keys = [], // { t, m: [open, wide, teeth, tongue], smile }
     nods = [], // [t, how strong]
     volume = whisper ? 0.62 : shout ? 1.3 : 1;
@@ -210,6 +218,7 @@ export function speech(text, { whisper = false, shout = false, within = Infinity
   keys.push({ ...still, t: length, smile: keys.at(-1).smile });
   return {
     length,
+    face: MOODS[mood] || null,
     keys,
     at(time) {
       let i = 1;

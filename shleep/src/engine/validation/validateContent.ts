@@ -7,6 +7,9 @@ import { isReadablePath } from '../state/paths';
 import { compileInk, type InkFileResult } from '../dialogue/inkCompiler';
 import { CharacterSchema, CountingNightSchema, EventSchema, FlagSchema, LocationSchema, ObjectSchema, PhaseGraphSchema } from './schemas';
 
+/** What `# mood:` may say. How each one looks: MOODS in meadow3d/level/speech.js (a test keeps the two in step). */
+export const MOODS = new Set(['happy', 'calm', 'worried', 'sad', 'cross']);
+
 export interface ValidationIssue {
   level: 'error' | 'warning';
   where: string;
@@ -95,6 +98,9 @@ export function validateContent(content: GameContent, sources?: ContentSources, 
     for (const m of src.matchAll(/trigger_event\(\s*"([^"]+)"/g)) ref(`dialogue/${file}.ink`, 'event', m[1], events);
     // a timeout needs a #default choice somewhere after it
     const lines = src.split('\n');
+    lines.forEach((l, i) => {
+      for (const m of l.replace(/\/\/.*/, '').matchAll(/#\s*mood\b\s*:?([^#\]]*)/g)) ref(`dialogue/${file}.ink:${i + 1}`, 'mood', m[1].trim(), MOODS);
+    });
     lines.forEach((l, i) => {
       if (l.trim().startsWith('//') || !/#\s*timeout:/.test(l)) return;
       const rest = lines.slice(i + 1, i + 12).join('\n');

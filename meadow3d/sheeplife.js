@@ -130,7 +130,7 @@ export class LivingSheep {
       this.nap = -1;
     }
   }
-  // it says something: s = speech(...) of level/speech.js. Its lips keep the feeling until speak(null)
+  // it says something: s = speech(...) of level/speech.js. Its face keeps the feeling until speak(null)
   speak(s) {
     this.says = s;
     this.said = 0;
@@ -212,10 +212,14 @@ export class LivingSheep {
     if (this.down) p.shut = Math.max(p.shut, 0.6);
     if (this.nod) p.shut = 1; // it only shuts its eyes
     if (this.stare || this.wide) p.shut = 0;
+    // a mood from the script (# mood) goes before how the scene has left its face; one guessed from the words moves only the ears a little
+    const mood = !down && this.says?.face,
+      guess = this.says && this.says !== LivingSheep.baa && p.mouth ? -0.18 * Math.max(-1, Math.min(1, (p.mouth.smile - 0.5) / 0.8)) : 0;
+    if (mood && !this.down && !this.nod) p.shut = Math.max(b > 0 && b < 1 ? p.shut : 0, mood.lids);
     p.bow = (p.bow || 0) + ((this.down ? 1 : 0) - (p.bow || 0)) * Math.min(1, dt * 6); // looks at the ground before it
     p.graze = (p.graze || 0) + ((this.graze ? 1 + 0.12 * Math.sin(t * 9) * (Math.sin(t * 1.3) > -0.3) : 0) - (p.graze || 0)) * Math.min(1, dt * 7); // it eats
-    p.droop = (p.droop || 0) + ((this.sad || this.stare ? 0.42 : 0) - (p.droop || 0)) * Math.min(1, dt * 3);
-    p.wide = (p.wide || 0) + ((this.wide ? 0.16 : this.stare ? 0.1 : 0) - (p.wide || 0)) * Math.min(1, dt * 9);
+    p.droop = (p.droop || 0) + ((mood ? mood.ears : (this.sad || this.stare ? 0.42 : 0) + guess) - (p.droop || 0)) * Math.min(1, dt * 3);
+    p.wide = (p.wide || 0) + ((mood ? mood.wide : this.wide ? 0.16 : this.stare ? 0.1 : 0) - (p.wide || 0)) * Math.min(1, dt * 9);
     if (this.m.round) {
       // a round sheep turns its body to where it goes (heading, 0 = to us) and its head to what it looks at
       const near = (k, to, v) => (p[k] = (p[k] || 0) + (to - (p[k] || 0)) * Math.min(1, dt * v));

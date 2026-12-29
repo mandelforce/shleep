@@ -17,7 +17,8 @@
 //   # fx: name    the picture plays this scene first, then the line appears; several run one after the other
 //   # hold: 2     seconds a bubble stays before the story goes on (without it: as long as it takes to read)
 //   # shout, # whisper       the shape of the bubble
-//   # mood: happy, calm, worried, sad, cross      how the mouth looks while it speaks (without it: meadow3d/level/speech.js guesses from the words)
+//   # mood: happy, calm, worried, sad, cross      its face while it speaks: mouth, eyes, lids and ears. Without it the mouth
+//                 follows the words (meadow3d/level/speech.js) and the eyes stay as the scene has left them. For moves there is # fx
 //   # as: head, fact, tip, small      what an App line is on its page (without it: plain text)
 //   # logo, # sheep: leap | lie | nap, # ask: name      the page shows the name of the game, which sheep, a field for the name
 //   # pop         App lines on a card over the meadow, not on the start screen

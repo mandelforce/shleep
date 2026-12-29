@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { bundled } from '../../src/engine/content/bundled';
 import { assembleContent, formatReport, validateContent } from '../../src/engine';
+import { MOODS } from '../../src/engine/validation/validateContent';
 
 describe('content validation', () => {
   it('accepts the shipped content without errors', () => {
     const r = validateContent(bundled.content, bundled.sources);
     if (!r.ok) console.log(formatReport(r));
     expect(r.errors).toEqual([]);
+  });
+
+  it('knows the same moods as the sheep in the meadow', async () => {
+    const speech = new URL('../../../meadow3d/level/speech.js', import.meta.url).href; // plain JavaScript, not part of this project's types
+    expect([...MOODS].sort()).toEqual(Object.keys((await import(/* @vite-ignore */ speech)).MOODS).sort());
   });
 
   it('reports each kind of broken content with a clear message', () => {
@@ -26,7 +32,7 @@ describe('content validation', () => {
           { id: 'dup', type: 'ambient', description: 'b', triggers: ['countBeat'], location: 'village_wel', conditions: [{ type: 'flag', key: 'strik', operator: 'equals', value: true }], priority: 1, content: { kind: 'none' }, effects: [] },
         ],
       },
-      { '/content/dialogue/talk.ink': '=== hello ===\nSage: hi\n~ set_flag("nope", true)\n~ bogus()\n-> END\n' },
+      { '/content/dialogue/talk.ink': '=== hello ===\n// # mood: anything\nSage: hi # mood: woried # hold: 2\n~ set_flag("nope", true)\n~ bogus()\n-> END\n' },
     );
     const r = validateContent(content, sources);
     const text = r.errors.map((e) => `${e.where}: ${e.message}`).join('\n');
@@ -37,6 +43,8 @@ describe('content validation', () => {
     expect(text).toMatch(/flag "strik" does not exist \(did you mean "strike"\?\)/);
     expect(text).toMatch(/dialogue file "missing.ink" is missing/);
     expect(text).toMatch(/dialogue\/talk.ink: .*bogus/);
+    expect(text.match(/mood "/g)).toHaveLength(1);
+    expect(text).toMatch(/talk.ink:3: mood "woried" does not exist \(did you mean "worried"\?\)/);
     expect(text).toMatch(/EXPLORE -> DREAM skips sleep/);
   });
 });
