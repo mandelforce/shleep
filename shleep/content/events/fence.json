@@ -75,6 +75,21 @@
     "meta": { "status": "review" }
   },
   {
+    "id": "fence_evening_5",
+    "type": "conditional_story",
+    "description": "The fifth evening: what the koi saw",
+    "triggers": ["arrive"],
+    "location": "fence_5",
+    "conditions": [],
+    "priority": 50,
+    "characters": ["news"],
+    "content": { "kind": "ink", "knot": "fence#evening_5" },
+    "effects": [],
+    "leavable": true,
+    "repeat": {},
+    "meta": { "status": "review" }
+  },
+  {
     "id": "fence_day_1",
     "type": "conditional_story",
     "description": "The day after evening 1: sun, moon, and the app wants to be opened",
@@ -129,6 +144,21 @@
     "priority": 50,
     "characters": ["nightcap"],
     "content": { "kind": "ink", "knot": "fence#day_4" },
+    "effects": [],
+    "leavable": true,
+    "repeat": {},
+    "meta": { "status": "review" }
+  },
+  {
+    "id": "fence_day_5",
+    "type": "conditional_story",
+    "description": "The day after evening 5: sun, moon, and the app wants to be opened",
+    "triggers": ["arrive"],
+    "location": "fence_day_5",
+    "conditions": [],
+    "priority": 50,
+    "characters": ["nightcap"],
+    "content": { "kind": "ink", "knot": "fence#day_5" },
     "effects": [],
     "leavable": true,
     "repeat": {},

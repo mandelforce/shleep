@@ -120,6 +120,35 @@ const search = async () => {
   M.cx = 560;
   for (let t = 1; t < 4; t += 0.1) M.frame(t, 0.1);
 };
+// the fifth evening: the koi and its last bubble; and Wooly on its way over the fence
+const pushed = async (atPond = false) => {
+  const S = M.story,
+    { render } = M.renderer;
+  S.round = 5;
+  S.fetch();
+  await S.more;
+  S.due = 0;
+  let t = 1;
+  const play = (scene, until = () => false) => {
+    S.run = scene;
+    S.wait = 0;
+    for (let i = 0; i < 900 && S.run && !until(); i++) M.frame((t += 0.05), 0.05);
+  };
+  M.renderer.render = () => {}; // only the last picture is needed
+  play(S.atPond(10));
+  if (atPond) {
+    play(S.hearPond());
+    play(S.bellOff());
+    play(S.goQuiet());
+    play(S.bubble('dark'));
+  } else {
+    play(S.toFence());
+    M.gate.toggle();
+    play(S.pushWooly(), () => S.five[3].act.up > 150);
+  }
+  M.renderer.render = render;
+  M.frame(t, 0.01);
+};
 // the day between two evenings: the sun on its way; and late in the evening the app
 const noon = async () => {
   await document.fonts.load('600 60px Fredoka');
@@ -162,6 +191,8 @@ const VIEWS = {
   geese: ['view=pond', WIDE, null, geese],
   sleepy: ['view=fence', WIDE, null, sleepy],
   search: ['view=fence', WIDE, null, search],
+  koi: ['view=pond', PHONE, null, pushed, true],
+  pushed: ['view=fence', WIDE, null, pushed],
   dream: ['view=fence', WIDE, null, dream],
   'phone-dream': ['view=fence', PHONE, null, dream],
   'dream-work': ['view=fence', WIDE, null, atWork],

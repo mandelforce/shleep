@@ -32,7 +32,7 @@ const CLOSER = [
   [-2300, 822],
 ];
 
-const LAST = 4; // the last evening that is written; whoever has slept after it gets it once more
+const LAST = 5; // the last evening that is written; whoever has slept after it gets it once more
 
 // name of a scene in the script -> the method that plays it
 const SCENES = {
@@ -73,6 +73,21 @@ const SCENES = {
   gather_pond: 'gatherPond',
   wear_bell: 'wearBell',
   koi_peeks: 'koiPeeks',
+  hear_pond: 'hearPond', // from here on: bubbles.js
+  koi_dives: 'koiDives',
+  bell_off: 'bellOff',
+  go_quiet: 'goQuiet',
+  bubble: 'bubble',
+  koi_nods: 'koiNods',
+  koi_shakes: 'koiShakes',
+  silence: 'silence',
+  look_hill: 'lookHill',
+  wooly_sleeps: 'woolySleeps',
+  shake_heads: 'shakeHeads',
+  to_fence: 'toFence',
+  count_laps: 'countLaps',
+  push_wooly: 'pushWooly',
+  last_lap: 'lastLap',
 };
 // something that happens a little later, while the story goes on
 const after = (time, f) => (dt) => (time -= dt) <= 0 && (f(), true);
@@ -132,11 +147,15 @@ export class Story {
     else location.replace(u);
     yield () => false;
   }
-  // the fourth evening has a file of its own (search.js)
+  // the fourth evening has a file of its own (search.js), and the fifth, which builds on it (bubbles.js)
   fetch() {
-    this.more ??= import('./search.js').then(({ Search }) => {
-      const { constructor, ...own } = Object.getOwnPropertyDescriptors(Search.prototype);
+    const take = (C) => {
+      const { constructor, ...own } = Object.getOwnPropertyDescriptors(C.prototype);
       Object.defineProperties(Story.prototype, own);
+    };
+    this.more ??= Promise.all([import('./search.js'), import('./bubbles.js')]).then(([{ Search }, { Bubbles }]) => {
+      take(Search);
+      take(Bubbles);
       this.ready = true;
     });
   }
@@ -154,7 +173,7 @@ export class Story {
     if (c.type === 'actionRejected') console.warn('The story did not go on:', c.reason);
   }
   fill(text) {
-    return text.replaceAll('@name', keep.name);
+    return text.replaceAll('@name', keep.name).replaceAll('@n…', keep.name.slice(0, Math.ceil(keep.name.length / 2)) + '…');
   }
   // one step of the script: scenes, then a line or a question
   beat(action) {
@@ -207,7 +226,8 @@ export class Story {
       l = { nightcap: this.front, news: this.extra[0], colleague: this.extra[1], dolly, mary, wooly, sheep: this.last }[who],
       time = hold == null ? Math.max(1.3, 1.05 + 0.052 * text.length) : +hold;
     if (shout != null && l === this.extra[0] && !(l.act?.sc > 2)) l.q.hop(); // not right in front of the screen
-    if (this.round > 3) this.turnTo(who, l);
+    if (this.round > 4) this.address(who, l);
+    else if (this.round > 3) this.turnTo(who, l);
     if (pose != null) l.q.hold(pose);
     this.talk.say(l, text, {
       time: hold == null ? Infinity : time || 9,
@@ -229,8 +249,9 @@ export class Story {
     this.due = this.gloom = 0;
     this.gloomy = false;
     if (round > 3) {
-      import('./dreamtrain.js').catch(() => {});
       import('./day.js').catch(() => {});
+      if (round > 4) return yield* this.atPond(need);
+      import('./dreamtrain.js').catch(() => {});
       return yield* this.empty();
     }
     if (round === 3) this.fetch();
@@ -362,7 +383,8 @@ export class Story {
     q.p.stride = a.go;
     q.p.step = a.step;
     q.update(t, dt);
-    if (a.plain && !this.inView(a.x, s.size * sc)) {
+    if (a.air) q.p.air = 1; // the legs kick
+    if ((a.plain || a.lap) && !this.inView(a.x, s.size * sc)) {
       m.visible = sh.m.visible = false;
       return;
     }
@@ -374,7 +396,7 @@ export class Story {
     m.position.set(a.x, -(a.y - up - (q.h / 2 - q.foot) * sc), 0);
     m.rotation.z = a.tilt + q.tilt;
     // all in front of the fence; whoever is still beyond the gate, behind its near post
-    m.renderOrder = a.plain && sc < 1.7 ? 50.02 + a.y / 100 : l === this.front ? 58.6 : a.sc > 1.3 ? 70 : a.gate && a.x > GATE.x - 40 ? 58.15 : 58.32 + (a.y - 740) / 600;
+    m.renderOrder = a.order ?? (a.plain && sc < 1.7 ? 50.02 + a.y / 100 : l === this.front ? 58.6 : a.sc > 1.3 ? 70 : a.gate && a.x > GATE.x - 40 ? 58.15 : 58.32 + (a.y - 740) / 600);
     cast({ ...sh, y: a.y - 1, rx: sh.rx * sc, ry: sh.ry * sc }, a.x, 1 - 0.7 * clamp(up / 120));
     if (a.go > 0.3 && Math.floor(a.step / Math.PI) !== a.foot) {
       a.foot = Math.floor(a.step / Math.PI);

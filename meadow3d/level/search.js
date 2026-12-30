@@ -29,8 +29,9 @@ const RIGHT = 1500, // so far the view goes: past the big oak
     [-528, 773, 1.1],
   ],
   NEWS = [-374, 846, 1.2];
+export { BANK, NEWS, KOI, BIG };
 
-const paper = (w, h, draw) => {
+export const paper = (w, h, draw) => {
   const c = document.createElement('canvas'),
     k = 3;
   c.width = w * k;
@@ -50,7 +51,7 @@ const paper = (w, h, draw) => {
 };
 const INK = '#2a1a16';
 // a small brass bell on a blue ribbon. lies: the ribbon is folded neatly beside it; otherwise it goes round a neck
-const bell = (x, lies = true) => {
+export const bell = (x, lies = true) => {
   const blue = (w) => {
     x.strokeStyle = INK;
     x.lineWidth = w + 4;
@@ -105,8 +106,8 @@ const bell = (x, lies = true) => {
   x.stroke();
   x.restore();
 };
-// the koi as far as the water: look -1..1 to the side, shut = it blinks
-const koi = (x, look = 0, shut = false) => {
+// the koi as far as the water: look -1..1 to the side, shut = it blinks, blow 0..1 = a round mouth
+export const koi = (x, look = 0, shut = false, blow = 0) => {
   x.lineJoin = x.lineCap = 'round';
   x.strokeStyle = INK;
   x.lineWidth = 2.6;
@@ -151,18 +152,18 @@ const koi = (x, look = 0, shut = false) => {
   }
   x.fillStyle = '#c4572a';
   x.beginPath();
-  x.ellipse(50, 60, 6, 4.2, 0, 0, 7);
+  x.ellipse(50, 60 - blow, 6 + 1.5 * blow, 4.2 + 4 * blow, 0, 0, 7);
   x.fill();
   x.stroke();
 };
-const PIC = 'uniform sampler2D map; uniform float uA, uCut; varying vec2 vUv; void main(){ gl_FragColor = vUv.y < uCut ? vec4(0.) : texture2D(map, vUv) * uA; }',
+export const PIC = 'uniform sampler2D map; uniform float uA, uCut; varying vec2 vUv; void main(){ gl_FragColor = vUv.y < uCut ? vec4(0.) : texture2D(map, vUv) * uA; }',
   GLINT = `uniform float uA; varying vec2 vUv; void main(){ vec2 p = abs(vUv * 2. - 1.); float d = p.x + p.y;
     float a = clamp(.035 / (p.x * p.y * 6. + .012) * (1. - max(p.x, p.y)) * .5, 0., 1.) * smoothstep(1., .2, d) + .55 * smoothstep(.5, 0., length(p));
     a = min(1., a) * uA; gl_FragColor = vec4(vec3(1., .95, .72) * a, a); }`;
 
 export class Search {
   // ---- the start: an empty fence
-  *empty() {
+  *empty(places = OAK) {
     const L = this.L,
       S = this;
     S.hold = S.over = true; // nobody jumps tonight
@@ -185,7 +186,7 @@ export class Search {
     S.five.forEach((l, i) => {
       if (l.act) S.dismiss(l);
       const { q } = l,
-        [x, y, sc] = OAK[i];
+        [x, y, sc] = places[i];
       S.take(l, x, y);
       Object.assign(l.act, { sc, plain: true });
       q.become(S.round3[i]);
@@ -558,21 +559,7 @@ export class Search {
     });
     yield 0.8;
     m.visible = false;
-    // round its neck, right under the face, where it goes with the head
-    const on = new THREE.Mesh(
-      new THREE.PlaneGeometry(96, 66),
-      premult(
-        new THREE.ShaderMaterial({
-          vertexShader: plainVert,
-          fragmentShader: PIC,
-          uniforms: { map: { value: paper(96, 66, (x) => bell(x, false)) }, uA: { value: 1 }, uCut: { value: 0 } },
-        }),
-      ),
-    );
-    on.position.set(0, -84, 82);
-    on.scale.setScalar(1.15);
-    on.renderOrder = 9;
-    q.m.headG.add(on);
+    const on = this.neck();
     jingle();
     q.look = 0;
     yield 0.9;
@@ -588,6 +575,25 @@ export class Search {
     q.heading = 0;
     q.look = 0;
     this.five[0].q.stare = true;
+  }
+  // the bell round the neck of News, right under the face, where it goes with the head
+  neck() {
+    if (this.worn) return this.worn;
+    const on = new THREE.Mesh(
+      new THREE.PlaneGeometry(96, 66),
+      premult(
+        new THREE.ShaderMaterial({
+          vertexShader: plainVert,
+          fragmentShader: PIC,
+          uniforms: { map: { value: paper(96, 66, (x) => bell(x, false)) }, uA: { value: 1 }, uCut: { value: 0 } },
+        }),
+      ),
+    );
+    on.position.set(0, -84, 82);
+    on.scale.setScalar(1.15);
+    on.renderOrder = 9;
+    this.five[4].q.m.headG.add(on);
+    return (this.worn = on);
   }
   swing(m) {
     let t = 0;

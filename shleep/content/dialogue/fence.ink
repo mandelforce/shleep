@@ -12,7 +12,7 @@
 //   Dolly, Mary:  twins
 //   Sheep:        whoever was tapped last
 //   + [(Name)]    not a bubble: the player taps this sheep in the meadow
-// @name is the player's name. It is always evening here: whoever opens the app wants to sleep.
+// @name is the player's name, @n… its first half: whoever says it falls asleep over it. It is always evening here: whoever opens the app wants to sleep.
 // Tags:
 //   # fx: name    the picture plays this scene first, then the line appears; several run one after the other
 //   # hold: 2     seconds a bubble stays before the story goes on (without it: as long as it takes to read)
@@ -41,6 +41,10 @@
 //   tell_all, look_around, very_quiet, get_up, wait, lie_down       News talks to the player, and the four behind it
 //   evening 4 0   an empty fence; nothing is counted. Its scenes are in meadow3d/level/search.js: explore (until the player has found
 //                 the five), news_comes, news_goes, report, to_pond, find_bell, gather_pond, wear_bell, koi_peeks (and falls asleep)
+//   evening 5 10  the five at the pond, News with the bell. Its scenes are in meadow3d/level/bubbles.js: hear_pond (until the player looks there),
+//                 koi_dives, bell_off, go_quiet, koi_nods, koi_shakes, silence, look_hill, wooly_sleeps, shake_heads, to_fence, last_lap
+//   bubble rod    the koi blows a bubble with a picture: rod, line, light, dark; with a 1 after it, a bigger one
+//   count_laps 5  until 5 more sheep are counted, while they walk back through the gate; push_wooly counts for 2
 //   begin_anew    somebody else plays: the page starts again
 //   nod_off       News lies down too, and the player falls asleep without counting
 
@@ -345,6 +349,76 @@ The eyes grow heavy. The koi puts its head out of the water, looks at the bell a
 The train home. Next stop: Home, says the display, and the lit window goes past, twice. A bell; the train stops, the doors stay shut. A damp sheep with a fishing rod leaves through the window. Somebody small draws a sheep on the pane. # fx: dream train
 -> day_4
 
+// ---- the fifth evening: the koi saw everything. It does not speak, it blows bubbles with pictures in them, and only when it is quiet.
+// A bubble that is tapped bursts; the koi blows it again. The App says nothing here
+=== evening_5 ===
+App: Good evening, @name. # as: head # logo
+App: Last night you walked a long way and counted 0 sheep. That’s okay. Let’s try again.
+App: Goldfish can remember things for months. # as: fact
++ [Let’s count]
++ [Not @name?]
+    Everything begins anew, for somebody else. # fx: begin_anew
+    -> name
+- The fence is empty. A bell rings, on the right: all five stand round the pond. # fx: evening 5 10 # fx: hear_pond
+Wooly: I offered it grass. It doesn’t like grass.
+News: It looked at us last night! It KNOWS something! # shout
+The bell rings, and the koi is gone. # fx: koi_dives
+Colleague: SHHH! # shout
++ [News, your bell.]
+- News: Oh. # whisper
+It takes the bell off, folds the ribbon and lays it in the grass. # fx: bell_off
+News: That’s how he did it. # whisper
+It gets quiet. The koi comes up and blows a bubble: a sheep with a long stick. # fx: go_quiet # fx: bubble rod
+Dolly: That’s me!
+Mary: That’s ME!
++ [Benjamin!]
++ [A sheep with a very thin tree.]
+    The same once more, only bigger. # fx: bubble rod 1
+    News: Benjamin! # whisper
+- The koi nods. Then the end of a fishing line, with nothing on it. # fx: koi_nods # fx: bubble line
+Wooly: He forgot the hook!
++ [Poor Benjamin.]
+    The koi shakes its head, and blows it again, bigger. # fx: koi_shakes # fx: bubble line 1
+    Colleague: He never forgets anything. # whisper
++ [Maybe he didn’t want to catch anything.]
+- News: Then why did he go fishing?
+Wooly: It’s nice and quiet here. # whisper
+The koi nods. For a moment nobody says anything. Then something tall, with light on top. # fx: koi_nods # fx: silence # fx: bubble light
+Wooly: A carrot!
+Colleague: A guard. A very tall one. # whisper
++ [A birthday cake?]
+    Wooly: For whom? # whisper
+    The same once more, only bigger. # fx: bubble light 1
++ [A lighthouse.]
+- News: The lighthouse! On the hill! # shout # mood: excited
+The lighthouse again, but dark, and a small sheep on its way there. Nobody guesses. They all look to the left. # fx: koi_nods # fx: bubble dark # fx: look_hill
+News: The light is out. # whisper # mood: worried
+News: He went to see why. # whisper # mood: worried
++ [Let’s go right now!]
+    News: Yes! # shout # mood: excited
+    Nobody moves. Wooly is asleep on its feet, with its eyes open. # fx: wooly_sleeps
++ [Tomorrow. I have an early meeting.]
+    News: What’s a meeting?
+    ++ [Many people sit together, and nobody may leave.]
+        Wooly: We have that. It’s called a flock.
+- News: We’re a bit tired. We can’t sleep until you do.
++ [But you lay down every night!]
+- News: We just lie there with our eyes closed. # whisper
++ [I do that, too.]
++ [Then I’d better count.]
++ [I’ve already paid for this month.]
+    Wooly: Paid whom? # whisper
+    ++ [Are you guys getting paid for this?]
+        They all look round at each other. Then they shake their heads. # fx: shake_heads
+- News: No hurry. # whisper
+Wooly: I’m somebody else. # whisper # remind
+Back at the fence. They jump, and walk back through the gate on tiptoe, to jump once more. Whoever is tapped on the way back says the line above. # fx: to_fence # fx: count_laps 5
+Wooly stops in front of the fence, asleep. The twins push it over. # fx: push_wooly
+Dolly: That counts double.
+The last ones. Then News lies down in the gateway. # fx: count_laps 3 # fx: last_lap
+News: Good night, @n… # whisper # hold: 2.4
+-> day_5
+
 // ---- the days between the evenings. Sun, moon, and late in the evening the message of the App (# push, # at: the time on it): it wants to be opened.
 // The player taps it, and the start screen of the next evening is there. All messages stand here.
 === day_1 ===
@@ -365,5 +439,10 @@ Night, then a day goes by. # fx: sleep
 === day_4 ===
 App: Your sheep are ready. # push # at: 10:47 pm
 Night, then a day goes by. # fx: sleep
-// the fifth evening is not written yet: the app opens with the fourth once more
+-> evening_5
+
+=== day_5 ===
+App: Your sheep are ready. # push # at: 10:47 pm
+Night, then a day goes by. # fx: sleep
+// the sixth evening is not written yet: the app opens with the fifth once more
 -> END

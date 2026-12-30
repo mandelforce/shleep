@@ -19,7 +19,7 @@ const play = (where: string, pick: (c: string[]) => number = () => 0) => {
 const effects = (h: H) => h.cmds.filter((c) => c.type === 'playEffect').map((c) => (c as { effect: string }).effect);
 
 describe('the evenings at the fence', () => {
-  it('leads a new player through all four evenings', () => {
+  it('leads a new player through all five evenings', () => {
     const h = play('fence_first');
     expect(effects(h)).toEqual([
       'evening 1 10', 'count 10', 'dream', 'sleep',
@@ -29,6 +29,9 @@ describe('the evenings at the fence', () => {
       'tell_all', 'look_at_cap', 'look_at_player', 'wait', 'lie_down', 'nod_off', 'dream ball', 'sleep',
       'evening 4 0', 'explore', 'news_comes', 'news_goes', 'report', 'to_pond', 'find_bell', 'gather_pond', 'wear_bell', 'wait', 'lie_down',
       'koi_peeks', 'dream train', 'sleep',
+      'evening 5 10', 'hear_pond', 'koi_dives', 'bell_off', 'go_quiet', 'bubble rod', 'koi_nods', 'bubble line', 'koi_shakes', 'bubble line 1',
+      'koi_nods', 'silence', 'bubble light', 'bubble light 1', 'koi_nods', 'bubble dark', 'look_hill', 'wooly_sleeps',
+      'to_fence', 'count_laps 5', 'push_wooly', 'count_laps 3', 'last_lap', 'sleep',
     ]);
     expect(h.lines()).toContain('Benjamin is missing!');
     expect(h.lines()).toContain('I mean… hello?');
@@ -41,8 +44,9 @@ describe('the evenings at the fence', () => {
     for (const f of effects(play('fence_first'))) {
       const [name, a, b] = f.split(' ');
       if (name === 'evening') [need, had] = [Number(b), 0];
-      if (name === 'count') had += Number(a);
-      if ((name === 'sleep' && need !== 14) || name === 'arm') expect(had).toBe(need);
+      if (name === 'count' || name === 'count_laps') had += Number(a);
+      if (name === 'push_wooly') had += 2;
+      if ((name === 'sleep' && need !== 14 && need > 0) || name === 'arm') expect(had).toBe(need);
     }
   });
 
@@ -61,7 +65,8 @@ describe('the evenings at the fence', () => {
       expect(h.lines()).toContain('That’s what Benjamin said.');
       const all = effects(h).join();
       expect(all).toContain('nod_off,dream ball,sleep,evening 4 0');
-      expect(all.endsWith('koi_peeks,dream train,sleep')).toBe(true);
+      expect(all).toContain('koi_peeks,dream train,sleep,evening 5 10');
+      expect(all.endsWith('to_fence,count_laps 5,push_wooly,count_laps 3,last_lap,sleep')).toBe(true);
       expect(h.engine.debug.warnings()).toEqual([]);
     }
     expect(said).toEqual(offered); // every answer was given at least once

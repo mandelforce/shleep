@@ -18,6 +18,7 @@ export class Visits {
         return true;
       }
     }
+    if (this.story.poke && this.story.round > 4) return this.story.poke(x, y); // the fifth evening (bubbles.js)
     if (this.story.roam) return this.story.touch(x, y); // the search (search.js)
     for (const j of this.jumpers) {
       const r = j.s.size * (0.85 + 0.9 * this.sleep.s); // the sleepier, the more generous
