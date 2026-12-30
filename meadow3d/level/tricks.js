@@ -1,17 +1,19 @@
 // What a sheep does when it is counted (flock.js). It always says baa and wiggles; often it shows a trick as well, and which one depends on
 // where it is just then:
 //   on its way to the fence   something big, begun at the take-off. Counted well ahead: a double somersault, a flight. Far ahead: maybe a roll at once
-//   right at the take-off     the perfect moment: always a flight with a cape
+//   right at the take-off     the perfect moment: always a double somersault, or a flight with a cape once that is unlocked
 //   on its way up             a somersault, forward or backward
 //   at the top                a flight, a run on nothing, a twirl
 //   on its way down           all fours out, and flat on the belly
 //   after it has landed       a roll, a pirouette, little bounces, a moonwalk
+// The flight with the cape (superman) is locked: nobody sees it until keep.cape is true. Nothing in the story sets that yet.
 // Now and then one runs along looking back to where it came from. Such a sheep nearly always shows something, counted or not.
 // The sleepier the player, the calmer the sheep; when they lose heart (story.js) nobody is in the mood.
 import * as THREE from 'three';
 import { CALM } from './bounds.js';
 import { clamp, smooth } from './util.js';
 import { cloth, land } from './sound.js';
+import { keep } from './keep.js';
 
 const TAU = Math.PI * 2;
 const ease = (u) => u * u * (3 - 2 * u),
@@ -113,7 +115,7 @@ const TRICKS = {
 const LEN = { roll: 0.95, pirouette: 0.85, bounce: 1.25, moonwalk: 1.5 };
 
 const pick = (j, names) => {
-  const l = names.filter((n) => n !== j.last);
+  const l = names.filter((n) => n !== j.last && (n !== 'superman' || keep.cape));
   return (j.last = l[Math.floor(Math.random() * l.length)]);
 };
 const begin = (j, name) => {
@@ -140,9 +142,9 @@ export function counted(j, { s, gloom }) {
   if (j.trick) j.encore = true; // it is busy: one more after the landing
   else if (j.walking) landed(j, s);
   else if (perfect) {
-    j.last = 'superman';
-    if (k > 0) begin(j, 'superman');
-    else j.plan = 'superman';
+    j.last = keep.cape ? 'superman' : 'double';
+    if (k > 0) begin(j, j.last);
+    else j.plan = j.last;
   } else if (k < 0) {
     if (k < -0.75 && Math.random() < 0.4) begin(j, pick(j, ['roll', 'pirouette']));
     else j.plan = pick(j, k < -0.3 && s < 0.7 ? ['double', 'superman', 'coyote'] : ['flip', 'backflip', 'twirl', 'superman']);
