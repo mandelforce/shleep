@@ -541,6 +541,27 @@ export const rise = now((A, t) => {
   puff(A, fx, t, 2.4, 0.3, 260, { bend: 1300, rise: 0.6, q: 0.6 });
   [0, 7, 12, 16, 19].forEach((h, i) => note(A, hall, pitch(h), t + 0.25 * i, 1.8, 0.04, { soft: 0.35 }));
 });
+// a goose takes off (geese.js): soft beats of its wings, quick at first, then calmer and further away
+export const flutter = now((A, t, where) => {
+  const g = spot(A, where),
+    k = 0.9 + 0.2 * R();
+  for (let i = 0, at = t; i < 9; i++) {
+    const v = 0.17 * (1 - i / 9.5);
+    puff(A, g, at, 0.13, v, 430 * k, { bend: 240, rise: 0.35, q: 0.7 });
+    puff(A, g, at + 0.02, 0.07, v * 0.3, 1700 * k, { rise: 0.4, q: 0.8 });
+    at += 0.1 + 0.011 * i + 0.012 * R();
+  }
+});
+// and says so, not loudly: a low half that breaks into a higher one, through the nose
+export const honk = now((A, t, where, seed = 1) => {
+  const g = spot(A, where),
+    q = dice(seed * 733 + 5),
+    f = 265 + 60 * q(),
+    nose = filter(A, 'bandpass', 820 + 120 * q(), 1.1, g);
+  note(A, nose, f, t, 0.1, 0.13, { type: 'sawtooth', bend: f * 1.12, soft: 0.02 });
+  note(A, nose, f * 1.48, t + 0.09, 0.26, 0.17, { type: 'sawtooth', bend: f * 1.26, soft: 0.025 });
+  note(A, g, f * 1.48, t + 0.09, 0.22, 0.035, { bend: f * 1.26, soft: 0.03 });
+});
 // a duck says so (balloons.js)
 export const quack = now((A, t) => {
   for (const d of [0, 0.24]) {

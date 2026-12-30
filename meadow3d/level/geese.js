@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth, premult } from './util.js';
 import { POND } from './plan.js';
+import { flutter, honk } from './sound.js';
 import { tileFrag } from './paints.js';
 
 const COLS = 6,
@@ -616,7 +617,10 @@ export class PondGeese {
     if (this.alarm >= 0) return;
     this.alarm = 0;
     this.away = x > POND.x + (x > this.last ? -120 : 120) ? -1 : 1;
-    [...this.flock].sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x)).forEach((o, n) => (o.start = 0.75 + n * 0.17 + (n % 3) * 0.06));
+    [...this.flock].sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x)).forEach((o, n) => {
+      o.start = 0.75 + n * 0.17 + (n % 3) * 0.06;
+      o.calls = n === 0 || n === 4; // two of them say something
+    });
   }
   hit(x, y) {
     return this.flock.some((o) => o.up < 0 && Math.abs(x - o.x) < 75 * o.px && y < o.y + 8 && y > o.y - 165 * o.px);
@@ -639,6 +643,8 @@ export class PondGeese {
         o.look = this.away;
         o.sh.jump = true; // no shadow any more
         o.sh.m.visible = false;
+        flutter([o.x, o.y]);
+        if (o.calls) honk([o.x, o.y], o.i + 1);
       }
       if (o.up < 0) {
         // each does something else for a while; when somebody comes, all look up, and duck a little before they jump
