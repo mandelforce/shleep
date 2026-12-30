@@ -38,7 +38,7 @@ export function harness(opts: EngineOptions = {}): Harness {
     talk(pick) {
       const seen: string[] = [];
       let guard = 0;
-      while (open > 0 && guard++ < 200) {
+      while (open > 0 && guard++ < 400) {
         const ch = lastChoices();
         if (ch) {
           const texts = ch.choices.map((c) => c.text);

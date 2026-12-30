@@ -10,8 +10,10 @@
   { "id": "fence_2", "name": "The fence, second evening", "asset": "loc_fence", "unlockedByDefault": true, "adjacent": [], "anytime": true },
   { "id": "fence_3", "name": "The fence, third evening", "asset": "loc_fence", "unlockedByDefault": true, "adjacent": [], "anytime": true },
   { "id": "fence_4", "name": "The fence, fourth evening", "asset": "loc_fence", "unlockedByDefault": true, "adjacent": [], "anytime": true },
+  { "id": "fence_5", "name": "The fence, fifth evening", "asset": "loc_fence", "unlockedByDefault": true, "adjacent": [], "anytime": true },
   { "id": "fence_day_1", "name": "The day after evening 1", "asset": "loc_fence", "unlockedByDefault": true, "adjacent": [], "anytime": true },
   { "id": "fence_day_2", "name": "The day after evening 2", "asset": "loc_fence", "unlockedByDefault": true, "adjacent": [], "anytime": true },
   { "id": "fence_day_3", "name": "The day after evening 3", "asset": "loc_fence", "unlockedByDefault": true, "adjacent": [], "anytime": true },
-  { "id": "fence_day_4", "name": "The day after evening 4", "asset": "loc_fence", "unlockedByDefault": true, "adjacent": [], "anytime": true }
+  { "id": "fence_day_4", "name": "The day after evening 4", "asset": "loc_fence", "unlockedByDefault": true, "adjacent": [], "anytime": true },
+  { "id": "fence_day_5", "name": "The day after evening 5", "asset": "loc_fence", "unlockedByDefault": true, "adjacent": [], "anytime": true }
 ]
