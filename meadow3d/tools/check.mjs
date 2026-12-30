@@ -161,6 +161,7 @@ const pushed = async (atPond = false) => {
   } else {
     play(S.toFence());
     M.gate.toggle();
+    document.head.insertAdjacentHTML('beforeend', '<style>.tok{display:none!important}</style>'); // the z goes by real time, not by frames
     play(S.pushWooly(), () => S.five[3].act.up > 150);
   }
   M.renderer.render = render;

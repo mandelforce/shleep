@@ -2050,12 +2050,12 @@ export function streamMask(X0) {
 // ------------------------------------------------------------------ the moving parts -----------------------------------------
 // sea: a glittering road under the moon, slow swell, and surf rolling up the beach
 export const seaFrag = /* glsl */ `
-uniform sampler2D uMask; uniform float uCam; uniform vec2 uMoon; uniform float uTime; varying vec2 vUv; varying vec2 vW;
+uniform sampler2D uMask; uniform float uCam; uniform vec2 uMoon; uniform float uTime, uUp; varying vec2 vUv; varying vec2 vW;
 ${NOISE_GLSL}
 void main(){
   float d0 = clamp((-vW.y - 430.) / 511., .02, 1.); vec4 mk = texture2D(uMask, vUv + vec2(uCam * d0, 0.)); if (mk.r < .02 || -vW.y < ${SEA + 1}.) discard;
   float dy = max(0., -vW.y - ${SEA}.), p = dy / ${DH - SEA}.;
-  float w = 30. + dy * .42, near = exp(-pow((vW.x - uMoon.x) / w, 2.)), wide = exp(-pow((vW.x - uMoon.x) / (w * 3.2), 2.));
+  float w = 30. + dy * .42, near = exp(-pow((vW.x - uMoon.x) / w, 2.)) * uUp, wide = exp(-pow((vW.x - uMoon.x) / (w * 3.2), 2.)) * uUp;
   float k = 1. / (.05 + p);                                                   // ripples shrink toward the horizon
   float n = 0.; if (wide > .006) n = vnoise(vec2(vW.x * .012 * k, log(dy + 6.) * 30. - uTime * .55)) * .6 + vnoise(vec2(vW.x * .03 * k + 9., log(dy + 6.) * 52. + uTime * .4)) * .4;
   float a = smoothstep(.5, .72, n) * near * .95 + smoothstep(.62, .8, n) * wide * .4 + near * .1;
@@ -2098,14 +2098,14 @@ void main(){
 }`;
 // moonbeams falling through the gap in the leaves: they fan out from the moon's side of the sky
 export const beamFrag = /* glsl */ `
-uniform vec2 uMoon, uAt; uniform float uTime, uK; varying vec2 vUv; varying vec2 vW;
+uniform vec2 uMoon, uAt; uniform float uTime, uK, uUp; varying vec2 vUv; varying vec2 vW;
 ${NOISE_GLSL}
 void main(){
   vec2 o = vec2(uAt.x + clamp(uMoon.x - uAt.x, -500., 500.) * .55, 330.), d = vW - o; float a = d.x / -d.y;
   float b = smoothstep(.42, .85, vnoise(vec2(a * 15. + 40., uTime * .05))) * .7 + smoothstep(.5, .9, vnoise(vec2(a * 38. + 11., uTime * .08 + 5.))) * .35;
   float x = (vW.x - uAt.x) / 520.; float y = -vW.y;
   float f = exp(-x * x * 2.2) * smoothstep(170., 420., y) * smoothstep(880., 520., y);
-  a = b * f * uK; gl_FragColor = vec4(vec3(.72, .92, 1.) * a, a * .25);
+  a = b * f * uK * uUp; gl_FragColor = vec4(vec3(.72, .92, 1.) * a, a * .25);
 }`;
 // lighthouse: two soft beams turning slowly
 // the lamp as seen from the side: two soft arms of light swing round, long when they point left or right, short toward and away from

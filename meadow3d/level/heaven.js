@@ -7,6 +7,24 @@ import { MILL } from './plan.js';
 import { clamp, lerp, smooth, premult } from './util.js';
 import { seaFrag, streamFrag, beamFrag, lampFrag, LIGHT, CX, DW } from './wilds.js';
 
+// The way of the moon, for the title and for the meadow: over the sky, a short dark with nothing but stars, and in again from the left.
+// Everything lit by the moon is told where it stands, so it must not leap from right to left while it shines: its light goes out while
+// it sets, runs back over the same arch unseen, and only then comes up again.
+const FADE = 5, // seconds the light takes to go out, and to come back
+  DARK = 4; // seconds without a moon
+
+// way: 0..1 over the sky, a little more than 1 in the dark; period: seconds for the way over the sky
+export const onward = (way, dt, period) => (way + dt / period) % (1 + DARK / period);
+// at = where on the arch the light stands, up = how strongly it shines (0..1), dark = no moon to be seen
+export const moonAt = (way, period) => {
+  const dark = way > 1;
+  return {
+    at: dark ? 1 - smooth(0, DARK / period, way - 1) : way,
+    up: dark ? 0 : smooth(0, FADE / period, Math.min(way, 1 - way)),
+    dark,
+  };
+};
+
 const rnd = (s) => () => {
   s = (s * 1664525 + 1013904223) >>> 0;
   return s / 4294967296;
@@ -89,6 +107,7 @@ export class Heaven {
           uA: { value: 0.92 },
           uMoon: S.uMoon,
           uIl: S.uIl,
+          uUp: S.uUp,
           uR: S.uR,
           uK: { value: k },
           ...this.brush(i * 700, 0, w, h, 0.6),
@@ -109,6 +128,7 @@ export class Heaven {
             uA: { value: 0.95 },
             uMoon: S.uMoon,
             uIl: S.uIl,
+            uUp: S.uUp,
             uR: S.uR,
             uK: { value: 1 },
             ...this.brush(i * 700, 0, w, h, 0.6),
@@ -126,6 +146,7 @@ export class Heaven {
         uA: { value: 1 },
         uMoon: S.uMoon,
         uIl: S.uIl,
+        uUp: S.uUp,
         uR: S.uR,
         uK: { value: 0.3 },
         ...this.brush(0, 0, MILL.h * 1.36, MILL.h * 1.36, 0.2),
@@ -140,7 +161,7 @@ export class Heaven {
       X = this.X;
     // water, light beams
     const over = (frag, x, y, w, h, u, o) => {
-      const m = this.mesh(w, h, frag, { uTime: S.uTime, uMoon: S.uMoon, uCam: S.uCam, ...u }, o);
+      const m = this.mesh(w, h, frag, { uTime: S.uTime, uMoon: S.uMoon, uUp: S.uUp, uCam: S.uCam, ...u }, o);
       m.position.set(x, -y, 0);
       return m;
     };
@@ -185,23 +206,33 @@ export class Heaven {
       hor = clamp((HORIZON - 40 - v.y0) / v.h, 0.3, 1.2),
       Rp = Math.min(0.125 * this.H, 0.2 * this.W) * Math.pow(VH / this.vh, 0.3),
       rs = Rp / this.H;
+    const was = this.ms;
+    let up = 1; // how strongly it shines: it has gone out before it starts again from the left (moonAt)
     if (this.moonS) {
       this.ms = { ...this.moonS };
+      up = this.moonS.up ?? 1;
     } else {
-      if (A.on) A.p = (A.p + dt / A.period) % 1;
-      const p = A.p,
+      if (A.on) A.p = onward(A.p, dt, A.period);
+      const way = moonAt(A.p, A.period),
+        p = way.at,
         tx = lerp(-0.04, 1.04, p),
         ty = lerp(hor + rs * 1.2, Math.max(rs + 0.045, 0.13), Math.pow(Math.sin(Math.PI * p), 0.62));
-      if (!this.ms || !dt || Math.abs(this.ms.x - tx) > 0.9) this.ms = { x: tx, y: ty };
+      if (!this.ms || !dt) this.ms = { x: tx, y: ty };
+      this.ms.dark = way.dark;
+      up = way.up;
       const k = Math.min(1, dt * 1.6);
       this.ms.x += (tx - this.ms.x) * (this.settled ? 1 : k);
       this.ms.y += (ty - this.ms.y) * (this.settled ? 1 : k);
       if (Math.hypot(this.ms.x - tx, this.ms.y - ty) < 0.002) this.settled = true;
     }
+    // whoever takes the moon away or brings it back (a finger, the title, the day): its light never comes or goes in one leap
+    if (was && dt) up = clamp(up, was.up - dt / 1.5, was.up + dt / 1.5);
+    this.ms.up = S.uUp.value = up;
     const mx = v.x0 + this.ms.x * v.w,
       my = v.y0 + this.ms.y * v.h,
       mr = rs * v.h;
-    this.mw = { x: mx, y: my, r: mr };
+    this.mw = { x: mx, y: this.ms.dark ? 1e9 : my, r: mr }; // in the dark there is nothing to take hold of
+    this.moon.visible = !this.ms.dark;
     S.uMoon.value.set(mx, -my);
     S.uR.value = mr;
     this.moon.position.set(mx, -my, 0);
@@ -233,9 +264,9 @@ export class Heaven {
       c.m.scale.setScalar(cs);
       cover = Math.max(cover, Math.max(0, 1 - Math.abs(mx - x) / hw) * Math.max(0, 1 - Math.abs(my - y) / (c.h * cs * 0.6)));
     }
-    S.uIl.value +=
-      ((1 - 0.5 * Math.min(1, cover * 1.6)) * smooth(hor + 0.12, hor - 0.25, this.ms.y) * 0.8 + 0.2 - S.uIl.value) *
-      Math.min(1, dt * 2 + (dt ? 0 : 1));
+    const sheen = (1 - 0.5 * Math.min(1, cover * 1.6)) * smooth(hor + 0.12, hor - 0.25, this.ms.y) * 0.8 + 0.2;
+    this.sheen += (sheen - this.sheen) * Math.min(1, dt * 2 + (dt ? 0 : 1));
+    S.uIl.value = this.sheen * up;
     return [mx, my];
   }
 }

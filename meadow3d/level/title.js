@@ -4,6 +4,7 @@
 import { keep, save } from './keep.js';
 import { mark } from './story.js';
 import { TitleSheep } from './titlesheep.js';
+import { onward, moonAt } from './heaven.js';
 
 const LOGO = new URL(import.meta.url.includes('/level/title.js') ? '../logo/' : './logo/', import.meta.url).href;
 const pic = (n) => `${LOGO}title-${n}.webp`;
@@ -40,10 +41,11 @@ export function title(M, { open, close }) {
     last = now;
     at = at ? { x: at.x + (to.x - at.x) * k, y: at.y + (to.y - at.y) * k } : to;
     if (still.matches) way = 0.5;
-    else way = (way + dt / ARC) % 1;
-    const u = way * 2 - 1, // -1 left, 0 behind the sheep, 1 right
+    else way = onward(way, dt, ARC);
+    const { at: here, up, dark } = moonAt(way, ARC),
+      u = here * 2 - 1, // -1 left, 0 behind the sheep, 1 right
       out = 0.53 + (M.mw.r / M.view.w) * 1.15; // just past the edge of the screen
-    M.moonS = { x: at.x + u * out, y: at.y + u * u * 0.42 };
+    M.moonS = { x: at.x + u * out, y: at.y + u * u * 0.42, up, dark };
     if (live?.box.isConnected) live.frame(still.matches ? dt * 0.4 : dt, M.moonS.x * innerWidth, M.moonS.y * innerHeight);
     requestAnimationFrame(moon);
   };
@@ -104,6 +106,10 @@ export function title(M, { open, close }) {
     vv?.removeEventListener('resize', fit);
     vv?.removeEventListener('scroll', fit);
     document.body.classList.remove('titled');
+    if (moonAt(way, ARC).dark) {
+      M.arc.p = 0; // it is just about to rise
+      M.ms = null;
+    }
     M.moonS = null;
     M.settled = false; // it glides to its place over the meadow
     setTimeout(() => {

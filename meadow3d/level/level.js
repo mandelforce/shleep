@@ -40,6 +40,7 @@ export class Level {
     this.moonS = null; // moonS = where a finger holds the moon (0..1 of the screen)
     this.arc = { on: true, p: 0.27, period: 90 };
     this.mw = { x: 0, y: 0, r: 100 };
+    this.sheen = 1; // its light, less behind a cloud and near the horizon
     this.count = 0;
     this.sleep = new Sleep();
     this.day = null; // the day between two evenings (day.js)
@@ -52,6 +53,7 @@ export class Level {
       uMoon: { value: new THREE.Vector2() },
       uWind: { value: 1 },
       uIl: { value: 1 },
+      uUp: { value: 1 }, // 0 while there is no moon (moonAt in heaven.js); part of uIl already, for what shines without uIl
       uR: { value: 100 },
       uCam: { value: 0 },
       uHand: { value: 0 },
@@ -291,7 +293,7 @@ export class Level {
       m.scale.x = v.w;
       m.material.uniforms.uDen.value = m.userData.d * this.mist;
     }
-    const side = (x) => clamp((mx - x) / 620, -1, 1),
+    const side = (x) => clamp((mx - x) / 620, -1, 1) * S.uUp.value, // without a moon the shadows lie right below
       high = clamp((HORIZON - my) / 480);
     for (const s of this.sprites) {
       const q = side(s.x);
@@ -334,6 +336,7 @@ export class Level {
       if (on) this.pond.update(t, dt, () => 0);
     }
     this.birds.update(t, dt, v);
+    this.geese.update(t, dt, this.cx, v);
     this.grass.m.visible = v.x0 < 3100 && v.x0 + v.w > -3500 && this.vh < 2600;
     {
       const d = this.deer,

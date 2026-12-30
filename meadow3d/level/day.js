@@ -232,7 +232,7 @@ export class Day {
     this.at = m;
     if (!this.done) {
       const [x, y] = arc(m, r);
-      L.moonS = CALM || T > MOON - 0.5 ? { x, y } : { x: -1, y: 0.5 };
+      L.moonS = CALM || T > MOON - 0.5 ? { x, y, up: CALM ? 1 : smooth(-1, -0.6, m) } : { x: -1, y: 0.5, up: 0 };
     }
     const day = 1 - smooth(9.6, 13, T);
     if (day > 0) {

@@ -51,6 +51,10 @@ export class Visits {
       return true;
     }
     if (this.house('light', this.keeper, x, y) || this.fall.tap(x, y)) return true;
+    if (this.geese.hit(x, y)) {
+      this.geese.flee(x);
+      return true;
+    }
     if (this.deer.tap(x, y)) {
       cloth();
       return true;

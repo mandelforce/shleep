@@ -49,6 +49,7 @@ export class Tiles {
                   uA: { value: 1 },
                   uMoon: S.uMoon,
                   uIl: S.uIl,
+                  uUp: S.uUp,
                   uR: S.uR,
                   uK: { value: silver || 0 },
                   ...this.brush(t.x - m, -(t.y + t.h) - m, W + 2 * m, t.h + 2 * m, fine),
