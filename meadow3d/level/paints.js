@@ -15,9 +15,9 @@ export const paintFrag = /* glsl */ `uniform sampler2D map; varying vec2 vUv;
 ${HAND}
 void main(){ float k; vec4 c = painted(map, vUv, k); gl_FragColor = vec4(min(c.rgb * k, vec3(c.a)), c.a); }`;
 // the distance takes the moonlight: silver on whatever hangs near the moon, blue dusk away from it
-export const farFrag = /* glsl */ `uniform sampler2D map; uniform vec2 uMoon; uniform float uIl, uR, uK, uSide, uDual, uA; varying vec2 vUv; varying vec2 vW;
+export const farFrag = /* glsl */ `uniform sampler2D map; uniform vec2 uMoon; uniform float uIl, uUp, uR, uK, uSide, uDual, uA; varying vec2 vUv; varying vec2 vW;
 ${HAND}
-void main(){ float dab; vec4 c = painted(map, vUv, dab); if (c.a < .004) discard; c.rgb = min(c.rgb * dab, vec3(c.a)); float d = length((vW - uMoon) * vec2(1., 1.3)) / uR, g = exp(-d * .42), w = exp(-d * .16), l = dot(c.rgb, vec3(.2, .5, .3)) / c.a;
+void main(){ float dab; vec4 c = painted(map, vUv, dab); if (c.a < .004) discard; c.rgb = min(c.rgb * dab, vec3(c.a)); float d = length((vW - uMoon) * vec2(1., 1.3)) / uR, g = exp(-d * .42), w = exp(-d * .16) * uUp, l = dot(c.rgb, vec3(.2, .5, .3)) / c.a;
   vec3 k = c.rgb * mix(1. - .30 * uK, 1.06, w); k += (vec3(.72, .78, .92) * smoothstep(.22, .8, l) * g * 1.25 + vec3(.10, .17, .28) * g) * uK * uIl * c.a; gl_FragColor = vec4(min(k, vec3(c.a)), c.a) * uA; }`;
 // the painted cloud banks breathe: every place in them wanders a little round the spot where it was painted, slowly and out of step
 // with its neighbours, the two rows in opposite ways. It is a function of the place in the painting, so tiles never part and

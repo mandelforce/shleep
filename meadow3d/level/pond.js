@@ -15,7 +15,7 @@ void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xy; gl_
 const SQ = 3.2; // the pond is seen at a low angle: across-the-pond distances are this much shorter on screen
 
 const waterFrag = /* glsl */ `
-uniform float uTime, uIl; uniform vec2 uMoon; uniform vec3 uTop, uHor;
+uniform float uTime, uIl, uUp; uniform vec2 uMoon; uniform vec3 uTop, uHor;
 uniform vec3 uRip[3];        // ring centres (world) and start time
 uniform vec4 uFish;          // underwater koi: x, y (world), heading, visibility
 varying vec2 vUv; varying vec2 vW;
@@ -42,7 +42,7 @@ void main(){
   float rip = smoothstep(.3, .75, n2), dx = vW.x - uMoon.x + ring * 6. + (n - .5) * 40., wide = 16. + (1. - far) * 20.;
   float in0 = clamp((uMoon.x - (vW.x - p.x * 330.)) / 330., -1.25, 1.25);                                      // the moon's path shines while it hangs over the pond
   float streak = exp(-dx * dx / (wide * wide)) * (.3 + .9 * rip) * smoothstep(1.25, .9, abs(in0));
-  col += vec3(1., .96, .82) * streak * (.25 + .75 * uIl) * .95; col += vec3(.5, .66, .95) * exp(-dx * dx / (wide * wide * 14.)) * .16 * uIl;
+  col += vec3(1., .96, .82) * streak * (.25 * uUp + .75 * uIl) * .95; col += vec3(.5, .66, .95) * exp(-dx * dx / (wide * wide * 14.)) * .16 * uIl;
   col += vec3(.75, .85, 1.) * max(ring, 0.) * .3;
   // the koi under the surface: a soft orange-and-white shape, blurred by the water
   if (uFish.w > 0.) {
@@ -323,6 +323,7 @@ export class Pond {
           uniforms: {
             uTime: S.uTime,
             uIl: S.uIl,
+            uUp: S.uUp,
             uMoon: S.uMoon,
             uTop: S.uTopC,
             uHor: S.uHazeC,
