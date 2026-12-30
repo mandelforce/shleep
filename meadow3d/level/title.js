@@ -59,7 +59,7 @@ export function title(M, { open, close }) {
   };
   // the keys belong to this screen, not to the meadow under it
   const hold = (e) => {
-    if (e.key === 'Tab' || el.contains(e.target)) return;
+    if (e.key === 'Tab' || el.contains(e.target) || e.target.closest?.('#dev')) return; // #dev: the dev menu
     e.stopImmediatePropagation();
     if (e.key === 'Enter' || e.key === ' ') box.querySelector('.go')?.focus();
     e.preventDefault();

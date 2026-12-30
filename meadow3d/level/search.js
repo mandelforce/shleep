@@ -330,7 +330,8 @@ export class Search {
     this.five[3].q.graze = true;
   }
   // ---- asking: the choices are the sheep themselves
-  *pick(choices) {
+  // known = the answer is given already, on the way to a line of the script (dev/jump.js)
+  *pick(choices, known) {
     const L = this.L,
       [colleague, dolly, mary, wooly, news] = this.five,
       who = { Colleague: [colleague], Twins: [dolly, mary], Wooly: [wooly], News: [news] },
@@ -347,6 +348,10 @@ export class Search {
       this.last = l;
       n = at.get(l);
     };
+    if (known != null) {
+      this.picking([...at.keys()].find((l) => at.get(l) === known));
+      this.picking = null; // nobody else may tap now
+    }
     yield () => {
       // whoever has not been asked yet hops now and then
       if ((t += this.dt) > 9 && n < 0) {

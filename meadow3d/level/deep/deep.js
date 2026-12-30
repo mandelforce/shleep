@@ -8,6 +8,8 @@ import { THREE, W, H, HOR, F, clamp, lerp, smooth, art, load, unload, track } fr
 import { World, STEP, HINT, LAKE, HOUSE, pathX } from './world.js';
 import { Booth, HQ } from './stage.js';
 import * as snd from './sound.js';
+import { now, at as heard } from '../story.js';
+import { tale } from '../dev/tale.js';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PAGE = `<div id="veil"></div><div id="cap" role="status"></div><section id="panel" hidden aria-live="polite"><h2>Helpy, your Sleep Success Friend</h2><p id="say"></p><div id="picks"></div></section>`;
 const root = document.createElement('div');
@@ -553,7 +555,7 @@ function hear(c) {
       const t = c.tags.find((s) => s.startsWith(key + ':'));
       return t && Number(t.slice(key.length + 1));
     };
-    got.line = { who: c.speaker, text: c.text, hold: n('hold'), gap: n('gap') };
+    got.line = { who: c.speaker, text: c.text, hold: n('hold'), gap: n('gap'), ln: n('ln') };
   }
   if (c.type === 'showChoices') got.choices = c;
   if (c.type === 'actionRejected') console.warn('The story did not go on:', c.reason);
@@ -578,11 +580,12 @@ function* play(b) {
     for (const scene of b.cues) yield* scene();
     if (!b.line && !b.choices) break;
     if (!b.line) {
-      b = yield* choose('', b.choices);
+      b = yield* choose(b.asked ?? '', b.choices);
       continue;
     }
-    const { who, text, hold, gap } = b.line,
-      next = beat(NEXT),
+    const { who, text, hold, gap, ln } = b.line;
+    heard('deepwood', ln, `${who}: ${text}`);
+    const next = beat(NEXT),
       pick = next.choices && !next.line; // known before the line is shown, so that the answers come with their question
     if (pick) b = yield* choose(text, next.choices);
     else if (who === 'helpy') {
@@ -665,14 +668,37 @@ const PARTS = {
   },
 };
 PARTS.end = PARTS.hq;
-const go = (name = 'start') => {
+// to = the way to a line of the script (dev/jump.js): { ln, picks, asks }. What was seen last on the way there is where it begins
+const skip = (b, { ln, picks, asks }) => {
+  const part = (cue) => Object.values(PARTS).find((P) => P.at === cue);
+  let P = null,
+    asked = '';
+  while (b.line || b.choices) {
+    const own = b.cues.map(part).filter(Boolean),
+      there = !picks.length && (asks ? b.choices : b.line?.ln === ln);
+    if (there) {
+      if (own.length) b.cues = b.cues.slice(b.cues.indexOf((P = own[0]).at) + 1);
+      break;
+    }
+    P = own.at(-1) ?? P;
+    if (b.line) asked = b.line.text;
+    b = beat(b.choices ? { type: 'chooseDialogueOption', index: b.choices.choices[picks.shift()].index } : NEXT);
+  }
+  if (P) {
+    b.cues.unshift(P.first || P.at);
+    P.set();
+  } else if (!b.cues.includes(SCENES.wood)) b.cues.unshift(SCENES.wood);
+  return Object.assign(b, { asked });
+};
+const go = (name = 'start', to = null) => {
   const P = PARTS[name];
   stop();
   wait = 0;
   tap = null;
   at = '';
   let b = beat({ type: 'goTo', location: 'deep_wood' });
-  if (P.at) {
+  if (to) b = skip(b, to);
+  else if (P.at) {
     while (!b.cues.includes(P.at)) b = beat(b.choices ? { type: 'chooseDialogueOption', index: b.choices.choices.at(-1).index } : NEXT);
     b.cues = b.cues.slice(b.cues.indexOf(P.at));
     if (P.first) b.cues[0] = P.first;
@@ -788,13 +814,13 @@ export class Deep {
   load() {
     if (this.state) return;
     this.state = 1;
-    const tale = story
+    const told = story
       ? 0
-      : import('./story.js').then((m) => {
-          story = m.openStory();
+      : tale().then((engine) => {
+          story = engine;
           story.subscribe(hear);
         });
-    Promise.all([load(this.feeder, this.base, 'wood'), tale]).then(
+    Promise.all([load(this.feeder, this.base, 'wood'), told]).then(
       () => {
         if (this.state === 1) this.feeder.jobs.push(this.steps());
       },
@@ -902,7 +928,9 @@ export class Deep {
     this.out = -1;
     had = '';
     document.body.classList.add('indeep');
-    go(this.first || 'start');
+    now.file = 'deepwood';
+    go(this.first || 'start', this.to);
+    this.to = null;
     this.more();
   }
   leave() {

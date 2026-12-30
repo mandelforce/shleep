@@ -29,8 +29,12 @@ function safeStore(): SaveStore | undefined {
 
 let opened: Engine | null = null;
 
-/** The narrative engine for the wide meadow, which draws everything itself (meadow3d/level/story.js, level/deep/deep.js). One for all. */
-export function openStory(): Engine {
+/** The script this game was built with, sources and all. The dev menu shows it and changes it. */
+export const script = { content, compiledInk };
+
+/** The narrative engine for the wide meadow, which draws everything itself (meadow3d/level/story.js, level/deep/deep.js). One for all.
+ *  mine = another script than the one it was built with (the dev menu). */
+export function openStory(mine: typeof script = script): Engine {
   if (opened) return opened;
   const saveStore = safeStore();
   let save: SaveFile | null = null;
@@ -39,7 +43,7 @@ export function openStory(): Engine {
   } catch (e) {
     console.warn('Could not load the save, starting fresh:', (e as Error).message);
   }
-  const engine = createEngine(content, { save, saveStore, autosaveSlot: SLOT, compiledInk, onWarning: (m) => console.warn(m) });
+  const engine = createEngine(mine.content, { save, saveStore, autosaveSlot: SLOT, compiledInk: mine.compiledInk, onWarning: (m) => console.warn(m) });
   engine.dispatch({ type: 'start' });
   opened = engine;
   return engine;

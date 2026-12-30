@@ -12,7 +12,8 @@ npm install
 npm run dev        # play at http://localhost:5173 (the dev panel is the "dev" button)
 npm test           # engine, content and scenario tests
 npm run build      # static build in dist/, relative paths, runs from any folder
-npm run build:level # the engine and all content as one file for the wide meadow: dist-level/story.js
+npm run build:level # the engine and all content as one file for the wide meadow: dist-level/story.js, and the dev menu's compiler: dist-dev/ink.js
+npm run level       # tests, then build:level, and copies both into meadow3d/
 ```
 
 Add `?dev` to the URL of a build to show the dev panel there too.
@@ -87,8 +88,7 @@ question and the order of the scenes; its head lists the scene names and tags. T
 `meadow3d/level/deep/deep.js` (`SCENES`). After changing any content:
 
 ```sh
-npm test && npm run build:level
-cp dist-level/story.js ../meadow3d/level/deep/story.js
+npm run level   # tests, builds, and copies the result into meadow3d/
 ```
 
 Two tags are only used there: `# hold: 2` (seconds a line stays) and `# gap: 0.7` (the words fade, then it stays quiet).

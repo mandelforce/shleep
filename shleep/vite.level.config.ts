@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { assembleContent } from './src/engine/content/assemble';
+import { compileInk } from './src/engine/dialogue/inkCompiler';
+import { tagLines } from './src/engine/dialogue/outline';
 import { formatReport, validateContent } from './src/engine/validation/validateContent';
 
 /** Checks the content, compiles the Ink now, and leaves the compiler (about 500 KB) out of the bundle. */
@@ -32,7 +34,9 @@ function shleepContent(): Plugin {
       const { content, sources } = assembleContent(json, ink);
       const report = validateContent(content, sources);
       if (!report.ok) throw new Error(`shleep content has mistakes:\n${formatReport(report)}`);
-      return `export const content = ${JSON.stringify(content)};\nexport const compiledInk = ${JSON.stringify(report.compiledInk)};`;
+      // every line carries its number, so that the dev menu knows where the game is (outline.ts)
+      const compiledInk = compileInk(Object.fromEntries(Object.entries(content.ink).map(([f, src]) => [f, tagLines(src)])));
+      return `export const content = ${JSON.stringify(content)};\nexport const compiledInk = ${JSON.stringify(compiledInk)};`;
     },
   };
 }

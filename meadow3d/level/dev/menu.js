@@ -1,0 +1,755 @@
+// The dev menu: go to any evening, scene or line; read the script as ink and as a tree, and change it right here; copy the state of the game;
+// and take the changes to Claude. hold.js opens it. Lines are changed in edits.js, the checks and the ink compiler are in ink.js (made from
+// shleep/src/level/dev.ts), and jump.js finds the way to a line.
+import { now } from '../story.js';
+import { keep } from '../keep.js';
+import * as edits from './edits.js';
+import { parseInk, writeLine, rewrite, MOODS, POSES } from './ink.js';
+import { starts, way } from './jump.js';
+import { script } from '../deep/story.js';
+
+const REPO = 'mandelforce/shleep';
+const CSS = `
+#dev{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:#0a1638;color:#e6ecff;font:500 15px/1.4 var(--round);padding-top:env(safe-area-inset-top);-webkit-tap-highlight-color:transparent;--mono:ui-monospace,Menlo,Consolas,monospace}
+#dev[hidden]{display:none}@media (min-width:900px){#dev{left:auto;width:480px;box-shadow:-12px 0 50px rgba(0,0,0,.5)}}
+#dev *{box-sizing:border-box}#dev button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:left}
+#dev :is(button,input,textarea,select,summary):focus-visible{outline:2px solid #fde14a;outline-offset:2px}
+#dev header{display:flex;align-items:center;padding:8px 6px 4px 16px;gap:8px}#dev h2{margin:0;font:600 18px/1.2 var(--round);flex:none}#dev .here{flex:1;min-width:0;text-align:right;font-size:13px;color:#9fb2e4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dev .x{width:44px;height:44px;text-align:center;font-size:24px;line-height:1}
+#dev nav{display:flex;border-bottom:1px solid #2a3c72;padding:0 8px}#dev nav button{flex:1;min-height:44px;text-align:center;color:#9fb2e4;border-bottom:3px solid transparent}#dev nav button[aria-selected=true]{color:#fff;border-color:#fde14a}#dev nav i{font:600 12px/1 var(--round);background:#fde14a;color:#1a1836;border-radius:9px;padding:2px 6px;margin-left:5px}
+#dev main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 14px calc(28px + env(safe-area-inset-bottom));position:relative}
+#dev .days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px 12px;padding:2px 14px}#dev .days button{flex:none;min-height:38px;padding:0 14px;border-radius:19px;background:#18295c}#dev .days button.on{background:#fde14a;color:#1a1836;font-weight:600}
+#dev .hint{margin:0 0 12px;font-size:13.5px;color:#9fb2e4}#dev h3{margin:20px 0 6px;font:600 16px/1.3 var(--round);color:#fff6dc}
+#dev .big{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:23px;background:#22366f;font-weight:600;text-align:center;text-decoration:none;color:inherit}#dev .big.go{background:#fde14a;color:#1a1836}#dev .big.bad{color:#ffb4a8}#dev .big:disabled{opacity:.45}#dev .acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#dev .row{position:relative;display:block;width:100%;overflow-wrap:anywhere;-webkit-touch-callout:none;touch-action:pan-y;background:linear-gradient(#5a5130,#5a5130) no-repeat 0/0 100%}
+#dev .row.press{background-size:100% 100%;transition:background-size .55s linear .12s}
+#dev .scene{padding:10px 12px;border-bottom:1px solid #1d2d60;min-height:44px}#dev .scene small{display:block;font:12px/1.4 var(--mono);color:#8fc0ff}
+#dev .now{box-shadow:inset 4px 0 #fde14a}#dev .new::after{content:'';position:absolute;right:6px;top:10px;width:8px;height:8px;border-radius:50%;background:#7fe0a0}
+#dev .knot>summary{list-style:none;position:sticky;top:-12px;z-index:2;background:#0a1638;padding:10px 0 8px;font:600 16px/1.3 var(--round);color:#fff6dc;cursor:pointer}#dev summary::-webkit-details-marker{display:none}#dev .knot>summary::before,#dev .pick>summary::before{content:'▾';display:inline-block;width:18px;color:#8295cc}#dev details:not([open])>summary::before{transform:rotate(-90deg)}
+#dev .say{padding:7px 22px 7px 10px;border-radius:8px}#dev .say b{display:block;font-size:12.5px;font-weight:600}#dev .say .tags{font:12px/1.4 var(--mono);color:#8fa3da}#dev .stage{color:#9fb2e4;font-size:14px;font-style:italic}#dev .stage .tags{font-style:normal;color:#8fc0ff;display:block}
+#dev .pick{margin:6px 0 6px 4px}#dev .pick>summary{list-style:none;display:flex;align-items:flex-start;cursor:pointer}#dev .pick>summary::before{padding:9px 0 9px 2px;height:36px;line-height:18px;width:22px;flex:none;text-align:center}#dev .ans{width:auto;padding:7px 22px 7px 14px;border-radius:18px;background-color:#26407f;font-weight:600}#dev .kids{margin-left:12px;padding-left:8px;border-left:2px solid #2f4a8f}
+#dev .to{display:inline-block;margin:2px 0 4px 10px;min-height:32px;padding:0 12px;border-radius:16px;border:1px dashed #51679f;font-size:14px;color:#c9d6f8}
+#dev .code{display:flex;font:12.5px/1.55 var(--mono);padding:2px 0;white-space:pre-wrap;min-height:22px}#dev .code>i{flex:none;width:38px;padding-right:8px;text-align:right;color:#5a6fa8;font-style:normal}#dev .code>span{flex:1;min-width:0}
+#dev .kc{color:#7387c0}#dev .kk{color:#fde14a;font-weight:700}#dev .kw{color:#ffb7d5}#dev .kt{color:#8fc0ff}#dev .ka{color:#ffd9a0}#dev .kd{color:#8fe0b0}
+#dev :is(input,textarea,select){width:100%;font:500 16px/1.4 var(--round);color:#fff;background:#13224f;border:1px solid #3a5096;border-radius:12px;padding:10px 12px;-webkit-user-select:text;user-select:text}#dev textarea{resize:vertical;display:block}#dev .mono{font:13px/1.5 var(--mono)}
+#dev pre{margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#0f1c45;font:12.5px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}#dev del{display:block;text-decoration:none;color:#ffb4a8}#dev ins{display:block;text-decoration:none;color:#9ff0b8}
+#dev .sheet{position:absolute;inset:auto 0 0;z-index:5;max-height:92%;overflow:auto;background:#101f4d;border-radius:20px 20px 0 0;border-top:1px solid #3a5096;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -16px 60px rgba(0,0,0,.6)}
+#dev .sheet label{display:block;margin:10px 0 0;font-size:13px;color:#b9c8f0}#dev .sheet label>*{margin-top:4px}#dev .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#dev .sheet .bar{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#9fb2e4}#dev .sheet details{margin-top:12px}#dev .sheet summary{min-height:32px;cursor:pointer;color:#b9c8f0;font-size:14px}
+#dev .err{color:#ffb4a8;white-space:pre-wrap;margin:10px 0 0;font-size:14px}#dev .err:empty{display:none}
+#dev .toast{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;width:max-content;max-width:88%;padding:11px 18px;border-radius:20px;background:#fff6dc;color:#14265f;font-weight:600;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+@media (prefers-reduced-motion:reduce){#dev .row.press{transition-duration:.01s;transition-delay:.5s}}`;
+
+const COLOUR = {
+  App: '#c9d6f8',
+  News: '#ffd04a',
+  Nightcap: '#7fb4ff',
+  Colleague: '#9fe0a8',
+  Wooly: '#ffb7d5',
+  Dolly: '#e0b0ff',
+  Mary: '#b9a8ff',
+  Merchant: '#ffab7a',
+  Sheep: '#e6ecff',
+  Helpy: '#8fe6ea',
+  Datenkrake: '#ff9d9d',
+};
+const TITLE = { first: 'First visit', deep_wood: 'Deep wood' };
+const WORDS = ['choice', 'line', 'stage'];
+
+// a small helper: h('button.big', { onclick }, 'words', child ...)
+const h = (what, props, ...kids) => {
+  const [tag, ...cls] = what.split('.'),
+    e = document.createElement(tag);
+  if (cls.length) e.className = cls.join(' ');
+  for (const [k, v] of Object.entries(props || {})) k in e ? (e[k] = v) : e.setAttribute(k, v);
+  e.append(...kids.flat().filter((k) => k != null && k !== false));
+  return e;
+};
+
+let M = null,
+  root = null,
+  body = null,
+  sheet = null,
+  tab = 'scenes',
+  part = null, // the evening that is shown
+  find = '',
+  timer = 0;
+const base = (file) => script.content.ink[file],
+  source = (file) => edits.text(file, base(file)),
+  mine = () => rewrite(script, edits.changed());
+
+// ---- the script in parts: an evening begins with the knot its event names, and goes on until the next one begins
+let cache = {};
+const outline = (file) => {
+  const s = source(file);
+  if (cache[file]?.s !== s) cache[file] = { s, lines: parseInk(s) };
+  return cache[file].lines;
+};
+function parts() {
+  const out = [];
+  for (const file of ['fence', 'deepwood']) {
+    const S = new Map(starts(script.content, file).map((s) => [s.knot, s.start]));
+    let p = null;
+    for (const l of outline(file)) {
+      if (l.kind === 'knot' && S.has(l.text)) {
+        const id = S.get(l.text),
+          [, day, n] = /^(day_)?(\d+)$/.exec(id) || [];
+        p = { file, id, knot: l.text, from: l.n, lines: [], title: TITLE[id] || (day ? `Day ${n}` : `Evening ${n}`) };
+        out.push(p);
+      }
+      if (p) p.lines.push(l);
+    }
+  }
+  // the first visit, the evenings and their days in the order they are played
+  const rank = (p) => (p.file === 'deepwood' ? 99 : p.id === 'first' ? 0 : p.id.startsWith('day_') ? +p.id.slice(4) + 0.5 : +p.id);
+  return out.sort((a, b) => rank(a) - rank(b));
+}
+const partAt = (file, n) => parts().find((p) => p.file === file && n >= p.from && n <= p.lines.at(-1).n);
+// the line the game is at, in the script as it is now
+const current = () => now.ln && now.script && edits.follow(now.script.content.ink[now.file], source(now.file), now.ln);
+
+// ---- small things
+function toast(text) {
+  root.querySelector('.toast')?.remove();
+  const t = h('div.toast', { role: 'status' }, text);
+  root.append(t);
+  clearTimeout(timer);
+  timer = setTimeout(() => t.remove(), 3200);
+}
+async function copy(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const t = h('textarea', { value: text });
+    root.append(t);
+    t.select();
+    const ok = document.execCommand('copy');
+    t.remove();
+    if (!ok) return toast('This browser does not let me copy.');
+  }
+  toast(done);
+}
+function jump(file, ln) {
+  const r = mine();
+  if (r.problems.length) return toast('The script has a mistake. Mend it first, under Edits.');
+  const w = way(r, file, ln);
+  if (!w) return toast('No way leads to this line.');
+  toast('On the way …');
+  const u = new URL(location);
+  for (const k of ['day', 'round', 'view', 'x', 'vh', 'world', 'dream', 'cy', 'open', 'still']) u.searchParams.delete(k);
+  u.searchParams.set('at', `${file}:${w.ln}`);
+  location.assign(u);
+}
+// tap(…) at once, hold() after a while. With the keyboard: Enter, and Shift+Enter
+function press(e, tap, hold) {
+  let t = 0,
+    at = null,
+    held = false;
+  const off = () => {
+    clearTimeout(t);
+    e.classList.remove('press');
+  };
+  e.addEventListener('pointerdown', (ev) => {
+    if (ev.button) return;
+    held = false;
+    at = [ev.clientX, ev.clientY];
+    e.classList.add('press');
+    t = setTimeout(() => {
+      held = true;
+      off();
+      hold();
+    }, 650);
+  });
+  e.addEventListener('pointermove', (ev) => at && Math.hypot(ev.clientX - at[0], ev.clientY - at[1]) > 10 && off());
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) e.addEventListener(n, off);
+  e.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  e.addEventListener('click', (ev) => {
+    ev.preventDefault(); // an answer sits in a <summary>, which would fold
+    ev.stopPropagation();
+    if (held) held = false;
+    else if (ev.shiftKey) hold();
+    else tap();
+  });
+  return e;
+}
+const isNew = (file) => {
+  const s = new Set();
+  for (const c of edits.list()) if (c.file === file) for (let i = 0; i < Math.max(1, c.now.length); i++) s.add(c.b + 1 + i);
+  return s;
+};
+const marks = (e, file, l, fresh) => {
+  if (now.file === file && l.n === current()) e.classList.add('now');
+  if (fresh.has(l.n)) e.classList.add('new');
+  e.dataset.n = l.n;
+  return e;
+};
+
+// ---- the tabs
+const days = (P) =>
+  h(
+    'div.days',
+    { role: 'group', 'aria-label': 'Which evening' },
+    P.map((p) =>
+      h('button' + (p.id === part.id ? '.on' : ''), { 'aria-pressed': p.id === part.id, onclick: () => ((part = p), draw(true)) }, p.title),
+    ),
+  );
+const about = (p) => script.content.events.find((e) => e.content.knot === `${p.file}#${p.knot}`)?.description ?? '';
+
+const TABS = {
+  scenes: [
+    'Scenes',
+    (P) => {
+      const first = part.lines.find((l) => WORDS.includes(l.kind)),
+        fresh = isNew(part.file),
+        rows = part.lines.filter((l) => l.kind !== 'choice' && WORDS.includes(l.kind) && l.tags.some((t) => t.startsWith('fx:')));
+      return [
+        days(P),
+        h('p.hint', null, about(part)),
+        h('div.acts', null, h('button.big.go', { onclick: () => jump(part.file, first.n) }, `Play ${part.title.toLowerCase()}`)),
+        rows.length ? [h('h3', null, 'Scenes'), h('p.hint', null, 'Tap one to go straight there.')] : null,
+        rows.map((l) =>
+          marks(
+            h(
+              'button.row.scene',
+              { onclick: () => jump(part.file, l.n) },
+              l.who ? `${l.who}: ${l.text}` : l.text,
+              h(
+                'small',
+                null,
+                l.tags
+                  .filter((t) => t.startsWith('fx:'))
+                  .map((t) => t.slice(3).trim())
+                  .join(', '),
+              ),
+            ),
+            part.file,
+            l,
+            fresh,
+          ),
+        ),
+        h('h3', null, 'Without the story'),
+        h(
+          'div.acts',
+          null,
+          h('button.big', { onclick: () => location.assign(location.pathname + '?world=1') }, 'Walk about in the whole world'),
+        ),
+      ];
+    },
+  ],
+  tree: [
+    'Tree',
+    (P) => {
+      const fresh = isNew(part.file),
+        out = [days(P), h('p.hint', null, 'Tap a line to change it. Hold it to play from there.')];
+      let stack = [];
+      const add = (e) => stack.at(-1).box.append(e);
+      for (const l of part.lines) {
+        if (l.kind === 'knot') {
+          const box = h('details.knot', { open: true, id: 'knot-' + l.text }, h('summary', null, l.text.replaceAll('_', ' ')));
+          out.push(box);
+          stack = [{ box, depth: -1 }];
+          continue;
+        }
+        if (['blank', 'comment'].includes(l.kind)) continue;
+        while (stack.length > 1 && stack.at(-1).depth >= l.depth) stack.pop();
+        const edit = () => editor(part.file, l),
+          play = () => jump(part.file, l.n),
+          tags = l.tags.length ? h('span.tags', null, l.tags.join('  ')) : null;
+        if (l.kind === 'choice') {
+          const kids = h('div.kids'),
+            a = marks(press(h('button.row.ans', null, l.text, tags && ' ', tags), edit, play), part.file, l, fresh);
+          add(h('details.pick', { open: true }, h('summary', null, a), kids));
+          stack.push({ box: kids, depth: l.depth });
+        } else if (l.kind === 'line') {
+          const b = h('b', null, l.who, tags && ' ', tags);
+          b.style.color = COLOUR[l.who] || '#e6ecff';
+          add(marks(press(h('button.row.say', null, b, l.text), edit, play), part.file, l, fresh));
+        } else if (l.kind === 'stage') add(marks(press(h('button.row.say.stage', null, l.text, tags), edit, play), part.file, l, fresh));
+        else if (l.kind === 'code')
+          add(marks(press(h('button.row.say.stage', null, h('span.tags', null, l.raw.trim())), edit, play), part.file, l, fresh));
+        if (l.to && l.to !== 'END') {
+          const to = l.to;
+          add(
+            h(
+              'button.to',
+              {
+                onclick: () => {
+                  const n = outline(part.file).find((q) => q.kind === 'knot' && q.text === to)?.n;
+                  part = partAt(part.file, n) || part;
+                  draw(true);
+                  body.querySelector('#knot-' + to)?.scrollIntoView();
+                },
+              },
+              `→ ${to.replaceAll('_', ' ')}`,
+            ),
+          );
+        }
+      }
+      return out;
+    },
+  ],
+  script: [
+    'Script',
+    (P) => {
+      const { file } = part,
+        fresh = isNew(file),
+        box = h('div'),
+        fill = () => {
+          const f = find.toLowerCase();
+          box.replaceChildren(
+            ...(f ? outline(file).filter((l) => l.raw.toLowerCase().includes(f)) : part.lines).map((l) =>
+              marks(
+                press(
+                  h('button.row.code', null, h('i', null, String(l.n)), h('span', null, paint(l))),
+                  () => editor(file, l),
+                  () => jump(file, l.n),
+                ),
+                file,
+                l,
+                fresh,
+              ),
+            ),
+          );
+        },
+        q = h('input', {
+          type: 'search',
+          placeholder: `Find in ${file}.ink`,
+          value: find,
+          'aria-label': 'Find',
+          oninput: () => ((find = q.value), fill()),
+        });
+      fill();
+      return [
+        days(P),
+        h('p.hint', null, q),
+        h('p.hint', null, 'Tap a line to change it. Hold it to play from there.'),
+        box,
+        h('div.acts', null, h('button.big', { onclick: () => copy(source(file), `${file}.ink copied.`) }, `Copy all of ${file}.ink`)),
+      ];
+    },
+  ],
+  state: [
+    'State',
+    () => {
+      const s = state();
+      return [
+        h('p.hint', null, 'Everything Claude needs to know where you are and what happened. It contains the name you play with.'),
+        h(
+          'div.acts',
+          null,
+          h('button.big.go', { onclick: () => copy(stateText(s), 'State copied.') }, 'Copy the state'),
+          now.ln ? h('button.big', { onclick: () => copy(s.link, 'Link copied.') }, 'Copy a link to this line') : null,
+        ),
+        h('h3', null, 'Said last'),
+        h('pre', null, s.said.slice(-8).join('\n') || 'Nothing yet.'),
+        h('h3', null, 'State'),
+        h('pre', null, JSON.stringify({ ...s, said: undefined }, null, 2)),
+      ];
+    },
+  ],
+  edits: [
+    'Edits',
+    () => {
+      const L = edits.list(),
+        lost = edits.lost(),
+        text = h('textarea', {
+          rows: 3,
+          value: edits.note(),
+          placeholder: 'For example: make the merchant pushier',
+          oninput: () => (edits.note(text.value), ready()),
+        }),
+        problems = L.length ? mine().problems : [],
+        acts = h('div.acts'),
+        ready = () => {
+          const on = L.length || lost.length || text.value.trim(),
+            msg = on ? message(problems) : '';
+          acts.replaceChildren(
+            h(
+              'button.big.go',
+              { disabled: !on, onclick: () => copy(msg, 'Copied. Paste it into your Claude session.') },
+              'Copy for Claude',
+            ),
+            navigator.share
+              ? h('button.big', { disabled: !on, onclick: () => navigator.share({ text: msg }).catch(() => {}) }, 'Share')
+              : '',
+            // a very long address is cut off on the way
+            on && encodeURIComponent(msg).length < 7000
+              ? h(
+                  'a.big',
+                  {
+                    href: `https://claude.ai/code?repositories=${encodeURIComponent(REPO)}&prompt=${encodeURIComponent(msg)}`,
+                    target: '_blank',
+                    rel: 'noopener',
+                  },
+                  'New Claude session',
+                )
+              : '',
+          );
+        },
+        diff = (old, fresh) =>
+          h(
+            'pre',
+            null,
+            old.map((l) => h('del', null, '− ' + l.trim())),
+            fresh.map((l) => h('ins', null, '+ ' + l.trim())),
+          );
+      ready();
+      return [
+        h(
+          'p.hint',
+          null,
+          'Changes stay in this browser and are played from the next jump on. Once they are in the published game, they disappear from here.',
+        ),
+        problems.length ? h('p.err', null, 'The game does not play these changes yet:\n' + problems.join('\n')) : null,
+        L.length ? null : h('p', null, 'No line changed yet. Tap one in the Tree or the Script.'),
+        L.map((c) => [
+          h('h3', null, `${c.file}.ink, line ${c.b + 1}`),
+          diff(c.old, c.now),
+          h(
+            'div.acts',
+            null,
+            h('button.big', { onclick: () => jump(c.file, c.b + 1) }, 'Play from here'),
+            h('button.big.bad', { onclick: () => (edits.undo(c), draw()) }, 'Undo'),
+          ),
+        ]),
+        lost.map((c) => [
+          h('h3', null, `${c.name}.ink, no place found`),
+          h('p.hint', null, 'The published script has changed here. Claude gets this one as a note.'),
+          diff(c.old, c.now),
+          h('button.big.bad', { onclick: () => (edits.undo(c), draw()) }, 'Drop it'),
+        ]),
+        h('h3', null, 'Note for Claude'),
+        text,
+        acts,
+        L.length > 1
+          ? h('button.big.bad', { onclick: () => confirm(`Undo all ${L.length} changes?`) && (edits.undo(), draw()) }, 'Undo all')
+          : null,
+      ];
+    },
+  ],
+};
+
+// colours for ink
+function paint(l) {
+  const s = (c, t) => h('span.' + c, null, t);
+  if (l.kind === 'knot') return s('kk', l.raw);
+  if (l.kind === 'comment') return s('kc', l.raw);
+  if (l.kind === 'code' || l.kind === 'blank') return s('kd', l.raw || ' ');
+  if (l.kind === 'flow') return s('kd', l.raw);
+  const who = l.who ? s('kw', l.who + ': ') : null;
+  if (who) who.style.color = COLOUR[l.who] || '';
+  return [
+    s('kd', l.pre),
+    who,
+    h('span', { className: l.kind === 'choice' ? 'ka' : l.who ? '' : 'kc' }, l.text),
+    l.tags.length ? s('kt', ' ' + l.tags.map((t) => '# ' + t).join(' ')) : null,
+    s('kd', l.post),
+  ];
+}
+
+// ---- changing a line
+const tagOf = (l, k) => l.tags.find((t) => t === k || t.startsWith(k + ':'));
+function editor(file, l, below = false) {
+  let raw = l.raw;
+  const error = h('p.err', { role: 'alert' }),
+    ink = h('textarea.mono', { rows: 4, spellcheck: false, value: raw, 'aria-label': 'Ink' }),
+    fields = h('div');
+  ink.oninput = () => {
+    raw = ink.value;
+    if (!raw.includes('\n')) form(parseInk(raw)[0]);
+  };
+  // the fields and the ink are two views of the same line
+  const form = (q) => {
+    if (!WORDS.includes(q.kind)) return fields.replaceChildren();
+    const write = () => (raw = ink.value = writeLine(q)),
+      tag = (k, v) => {
+        const i = q.tags.indexOf(tagOf(q, k)),
+          t = v == null ? [] : [v ? `${k}: ${v}` : k];
+        if (i >= 0) q.tags.splice(i, 1, ...t);
+        else q.tags.push(...t);
+        write();
+      },
+      choose = (name, options, value, change) => {
+        const s = h(
+          'select',
+          { onchange: () => change(s.value) },
+          options.map(([v, t]) => h('option', { value: v, selected: v === value }, t)),
+        );
+        return h('label', null, name, s);
+      },
+      words = h('textarea', { rows: Math.max(2, Math.ceil(q.text.length / 34)), value: q.text.replaceAll('\\#', '#'), spellcheck: true });
+    words.oninput = () => {
+      // the script is set with real apostrophes and dots; a # would begin a tag
+      q.text = words.value
+        .replace(/\s*\n\s*/g, ' ')
+        .replace(/(?<!\\)#/g, '\\#')
+        .replaceAll("'", '’')
+        .replaceAll('...', '…');
+      write();
+    };
+    const name = q.kind === 'choice' ? 'Answer' : q.kind === 'stage' && !q.who ? 'Stage direction' : 'Words',
+      pair = (k) => (tagOf(q, k)?.split(':')[1] ?? '').trim();
+    fields.replaceChildren(h('label', null, name, words));
+    if (q.kind !== 'line') return;
+    const who = [
+      ...new Set([
+        ...outline(file)
+          .map((x) => x.who)
+          .filter(Boolean),
+        q.who,
+      ]),
+    ];
+    fields.append(
+      h(
+        'div.two',
+        null,
+        choose(
+          'Speaker',
+          who.map((w) => [w, w]),
+          q.who,
+          (v) => ((q.who = v), write()),
+        ),
+        choose(
+          'Voice',
+          [
+            ['', 'normal'],
+            ['whisper', 'whisper'],
+            ['shout', 'shout'],
+          ],
+          tagOf(q, 'shout') ? 'shout' : tagOf(q, 'whisper') ? 'whisper' : '',
+          (v) => {
+            q.tags = q.tags.filter((t) => t !== 'whisper' && t !== 'shout');
+            if (v) q.tags.unshift(v);
+            write();
+          },
+        ),
+        choose('Mood', [['', 'follows the words'], ...[...MOODS].map((m) => [m, m])], pair('mood'), (v) => tag('mood', v || null)),
+        choose('Pose', [['', 'as it is'], ...[...POSES].map((m) => [m, m])], pair('pose'), (v) => tag('pose', v || null)),
+      ),
+    );
+  };
+  // null = there is a mistake in it, and nothing was kept
+  const save = (fresh) => {
+    const text = source(file).split('\n'),
+      had = text.join('\n');
+    text.splice(below ? l.n : l.n - 1, below ? 0 : 1, ...fresh);
+    const to = text.join('\n');
+    if (to === had) return l.n;
+    error.textContent = '';
+    const { problems } = rewrite(script, { ...edits.changed(), [file]: to }),
+      bad = problems.concat(strange(file, to));
+    if (bad.length) return void (error.textContent = 'Not kept yet:\n' + bad.join('\n'));
+    if (!edits.put(file, base(file), to))
+      return void (error.textContent = 'This browser keeps nothing (a private window?), so the change would be lost.');
+    return below ? l.n + 1 : l.n;
+  };
+  const done = (words) => {
+    close();
+    draw();
+    toast(words);
+  };
+  close();
+  sheet = h(
+    'div.sheet',
+    { role: 'dialog', 'aria-label': below ? 'New line' : 'Change a line' },
+    h(
+      'div.bar',
+      null,
+      below ? `New line after ${l.n}` : `${file}.ink, line ${l.n}`,
+      h('button.x', { 'aria-label': 'Close', onclick: close }, '×'),
+    ),
+    fields,
+    h('details', { open: !WORDS.includes(l.kind) }, h('summary', null, 'As ink (more than one line is fine)'), ink),
+    error,
+    h(
+      'div.acts',
+      null,
+      h('button.big.go', { onclick: () => save(raw.split('\n')) && done('Kept. It is played from the next jump on.') }, 'Save'),
+      h(
+        'button.big',
+        {
+          onclick: () => {
+            const n = save(raw.split('\n'));
+            if (n) jump(file, n);
+          },
+        },
+        'Save and play',
+      ),
+    ),
+    below
+      ? null
+      : h(
+          'div.acts',
+          null,
+          h(
+            'button.big',
+            {
+              onclick: () => {
+                const n = save(raw.split('\n'));
+                if (!n) return;
+                draw();
+                // the same speaker, as deep as this line; what follows an answer hangs under it
+                const at = outline(file)[n - 1 + raw.split('\n').length - 1],
+                  deep = '    '.repeat(at.kind === 'choice' ? at.depth + 1 : at.depth),
+                  who =
+                    at.who ||
+                    outline(file)
+                      .slice(0, at.n)
+                      .reverse()
+                      .find((x) => x.who)?.who ||
+                    'News';
+                editor(file, { ...at, raw: `${deep}${who}: …` }, true);
+              },
+            },
+            'Add a line below',
+          ),
+          WORDS.includes(l.kind)
+            ? h('button.big.bad', { onclick: () => save([]) && done('Line taken out. Undo it under Edits.') }, 'Delete')
+            : null,
+        ),
+  );
+  form(parseInk(raw)[0]);
+  root.append(sheet);
+  sheet.querySelector('textarea')?.focus({ preventScroll: true });
+}
+// what the compiler does not know: scenes that nobody plays, and speakers that nobody knows (they would become stage directions)
+function strange(file, text) {
+  const out = [],
+    fx = (src) =>
+      new Set(parseInk(src).flatMap((l) => l.tags.filter((t) => t.startsWith('fx:')).map((t) => t.slice(3).trim().split(' ')[0]))),
+    known = fx(base(file)),
+    names = new Set([...script.content.characters.map((c) => c.name.toLowerCase()), 'app', 'narrator', 'datenkrake']);
+  for (const f of fx(text)) if (!known.has(f) && !(file === 'fence' && M.story.plays(f))) out.push(`There is no scene called “${f}”.`);
+  for (const l of parseInk(text)) if (l.who && !names.has(l.who.toLowerCase())) out.push(`Line ${l.n}: nobody is called “${l.who}”.`);
+  return out;
+}
+const close = () => {
+  sheet?.remove();
+  sheet = null;
+};
+
+// ---- for Claude
+function state() {
+  const s = now.engine?.state,
+    n = current(),
+    Z = M.sleep,
+    r = (x) => Math.round(x * 100) / 100,
+    u = new URL(location.pathname, location.origin);
+  if (n) u.search = `at=${now.file}:${n}`;
+  let vars = {};
+  try {
+    vars = JSON.parse(now.engine.debug.save().state.ink[now.file]).variablesState;
+  } catch {
+    /* it has not begun */
+  }
+  return {
+    link: decodeURIComponent(u.href),
+    line: n ? `shleep/content/dialogue/${now.file}.ink:${n}` : null,
+    script: n ? outline(now.file)[n - 1]?.raw.trim() : null,
+    scene: now.scene || null,
+    evening: M.story.round,
+    saved: keep,
+    sheep: { counted: Z.n, needed: Z.need, asleep: Z.asleep, sleepiness: r(Z.s) },
+    playing: M.dream ? 'a dream' : M.day ? 'the day between two evenings' : M.room ? 'inside a place' : 'the meadow',
+    view: { x: r(M.cx), y: r(M.cy), height: r(M.vh), screen: `${innerWidth}×${innerHeight}@${devicePixelRatio}` },
+    flags: s?.progression.flags,
+    counters: s?.progression.counters,
+    ink: vars,
+    changedLines: edits.list().length,
+    warnings: now.engine?.debug.warnings().slice(-10),
+    browser: navigator.userAgent,
+    said: [...now.said],
+  };
+}
+const stateText = ({ said, ...s }) =>
+  `State of shleep:\n\`\`\`json\n${JSON.stringify(s, null, 2)}\n\`\`\`\nSaid last:\n${said.map((l) => '- ' + l).join('\n')}\n`;
+// the way of the changed lines into the repository
+function message(problems) {
+  const p = edits.patch(),
+    lost = edits.lost(),
+    out = [];
+  if (p)
+    out.push(
+      'I changed dialogue in the dev menu of shleep. Apply this patch to the repository exactly as it is (`git apply`; if it does not fit any more, make the same changes by hand), run `npm run level` in `shleep/`, which tests the script and builds it into the game, then commit and push. If a test fails because it quotes a line I changed, change the test.',
+      '```diff\n' + p + '```',
+    );
+  if (lost.length)
+    out.push(
+      'These changes no longer fit the script. Find where they belong:',
+      ...lost.map((l) => '```diff\n' + [...l.old.map((x) => '-' + x), ...l.now.map((x) => '+' + x)].join('\n') + '\n```'),
+    );
+  if (problems.length) out.push('Known mistakes in it, mend them:\n' + problems.map((x) => '- ' + x).join('\n'));
+  if (edits.note().trim()) out.push((p ? 'Also: ' : 'About the dialogue of shleep (shleep/content/dialogue/): ') + edits.note().trim());
+  return out.join('\n\n') + '\n';
+}
+
+// ---- the whole
+function draw(top = false) {
+  const P = parts(),
+    y = body?.scrollTop ?? 0,
+    x = root.querySelector('.days')?.scrollLeft ?? 0,
+    n = edits.list().length + edits.lost().length,
+    n0 = current();
+  part = P.find((p) => p.id === part?.id) || partAt(now.file, n0) || P.find((p) => p.id === String(keep.round)) || P[0];
+  body = h('main', { role: 'tabpanel' }, TABS[tab][1](P).flat(3).filter(Boolean));
+  root.replaceChildren(
+    h(
+      'header',
+      null,
+      h('h2', null, 'Dev menu'),
+      h('span.here', null, n0 ? `now: ${now.file} ${n0}` : ''),
+      h('button.x', { 'aria-label': 'Close', onclick: back }, '×'),
+    ),
+    h(
+      'nav',
+      { role: 'tablist' },
+      Object.entries(TABS).map(([k, [name]]) =>
+        h(
+          'button',
+          { role: 'tab', 'aria-selected': String(k === tab), onclick: () => ((tab = k), draw(true), seek()) },
+          name,
+          k === 'edits' && n ? h('i', null, String(n)) : null,
+        ),
+      ),
+    ),
+    body,
+  );
+  body.scrollTop = top ? 0 : y;
+  const chips = root.querySelector('.days'),
+    on = chips?.querySelector('.on');
+  if (chips) chips.scrollLeft = x;
+  if (on && (on.offsetLeft < x || on.offsetLeft + on.offsetWidth > x + chips.clientWidth)) chips.scrollLeft = on.offsetLeft - 60;
+}
+// to the line the game is at
+const seek = () => body.querySelector('.now')?.scrollIntoView({ block: 'center' });
+
+export function open(level) {
+  M = level;
+  if (!root) {
+    document.head.append(h('style', null, CSS));
+    root = h('div', { id: 'dev', role: 'dialog', 'aria-label': 'Dev menu', hidden: true });
+    document.body.append(root);
+    // a phone's keyboard covers the lower half: the menu keeps to the rest
+    const v = window.visualViewport,
+      fit = () => {
+        root.style.height = v.height < innerHeight - 80 ? v.height + 'px' : '';
+        root.style.top = v.height < innerHeight - 80 ? v.offsetTop + 'px' : '';
+        root.style.bottom = root.style.height && 'auto';
+      };
+    v?.addEventListener('resize', fit);
+    v?.addEventListener('scroll', fit);
+  }
+  if (!root.hidden) return;
+  M.halt = true; // the game waits
+  root.hidden = false;
+  part = null;
+  close();
+  draw(true);
+  seek();
+  root.querySelector('nav [aria-selected=true]').focus({ preventScroll: true });
+}
+// Escape and ×: first the sheet, then the menu
+export function back() {
+  if (sheet) return close();
+  root.hidden = true;
+  M.halt = false;
+}

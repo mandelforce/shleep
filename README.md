@@ -45,9 +45,10 @@ All sound is made in the code. It begins with the first tap.
 ```sh
 cd shleep
 npm install
-npm test && npm run build:level
-cp dist-level/story.js ../meadow3d/level/deep/story.js
+npm run level   # tests the script and builds it into the game
 ```
+
+**Dialogue, from within the game.** Press and hold anywhere for two seconds (or press the `` ` `` key): the dev menu opens. It goes to any evening, scene or line, shows the script as Ink and as a tree, and copies the state of the game. Tap a line to change it, hold it to play from there. Changes are checked at once and stay in your browser; "Copy for Claude" under Edits puts them on the clipboard as a patch with instructions, to be pasted into a Claude session that commits them. Once they are published, they disappear from the menu. `level.html?at=fence:142` opens the game at a line of `fence.ink`.
 
 **Pictures of the level.** The painters in `meadow3d/level/painters/` are cut into tiles. Run this in `meadow3d/` (needs Playwright; `CHROME=/path/to/chrome` uses a browser of your own):
 

@@ -1,7 +1,7 @@
 // only what breaks the game: names that do not exist, and the like
 import globals from 'globals';
 export default [
-  { ignores: ['vendor/', 'dist/', 'tools/', 'level/deep/story.js'] },
+  { ignores: ['vendor/', 'dist/', 'tools/', 'level/deep/story.js', 'level/dev/ink.js'] },
   {
     files: ['**/*.js'],
     languageOptions: { globals: globals.browser },

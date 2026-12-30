@@ -36,17 +36,22 @@ await cp(join(root, 'level/deep/deep.css'), join(out, 'deep.css'));
 for (const f of ['sheep', 'fonts', 'level/tiles', 'level/deep/wood.json', 'level/deep/house.json', 'treekit/baked/moon.webp'])
   await cp(join(root, f), join(out, f), { recursive: true });
 for (const f of await readdir(join(root, 'logo'))) if (/^(icon|app|title)/.test(f)) await cp(join(root, 'logo', f), join(out, 'logo', f));
+// what the page fetches before it begins: level.js and whatever that imports without waiting
+const atOnce = new Set([js]);
+for (const f of atOnce) for (const [, g] of (await readFile(join(out, f), 'utf8')).matchAll(/(?:from|import)\s*"\.\/([^"]+\.js)"/g)) atOnce.add(g);
 let n = 0,
   mb = 0,
   first = 0,
-  later = 0; // script that is only fetched when somebody goes near the deep wood, or dreams
+  later = 0; // script that is only fetched when somebody goes near the deep wood, dreams, or opens the dev menu
 for (const f of await readdir(out, { recursive: true })) {
   const s = await stat(join(out, f));
   if (s.isFile()) {
     n++;
     mb += s.size / 1e6;
-    if (/^(deep|story|day|dream|dreamball|dreambubble|dreammist|dreamtrain|search|bubbles|balloons|merch|slumber|crayon)-.*\.js$/.test(f)) later += s.size / 1e3;
-    else if (/\.js$/.test(f)) first += s.size / 1e3;
+    if (/\.js$/.test(f)) {
+      if (atOnce.has(f)) first += s.size / 1e3;
+      else later += s.size / 1e3;
+    }
   }
 }
 console.log(`dist: ${n} files, ${mb.toFixed(1)} MB, code ${first.toFixed(0)} KB at the start and ${later.toFixed(0)} KB later`);
