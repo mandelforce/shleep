@@ -8,6 +8,7 @@ import { plainVert } from './shaders.js';
 import { premult, clamp, lerp, smooth } from './util.js';
 import { baa, jingle } from './sound.js';
 import { keep, save } from './keep.js';
+import { mark } from './story.js';
 
 const RIGHT = 1500, // so far the view goes: past the big oak
   BELL = { x: -600, y: 896 }, // in the grass in front of the pond
@@ -204,6 +205,7 @@ export class Search {
   *anew() {
     Object.assign(keep, { name: '', round: 1 });
     save();
+    this.engine.forget();
     location.reload();
     yield () => false;
   }
@@ -226,6 +228,7 @@ export class Search {
     for (const { text, tags } of lines) {
       const p = document.createElement(tags.as === 'head' ? 'h2' : 'p');
       p.textContent = text;
+      mark(p, tags.ln);
       if (tags.as === 'tip') p.className = 'tip';
       box.append(p);
     }
@@ -236,6 +239,7 @@ export class Search {
     (choices || []).forEach((c, i) => {
       const b = document.createElement('button');
       b.textContent = c.text;
+      mark(b, c.ln);
       b.onclick = () => {
         if (el.classList.contains('off')) return;
         close();

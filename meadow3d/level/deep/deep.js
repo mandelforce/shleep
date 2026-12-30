@@ -8,7 +8,7 @@ import { THREE, W, H, HOR, F, clamp, lerp, smooth, art, load, unload, track } fr
 import { World, STEP, HINT, LAKE, HOUSE, pathX } from './world.js';
 import { Booth, HQ } from './stage.js';
 import * as snd from './sound.js';
-import { now, at as heard } from '../story.js';
+import { now, mark, at as heard } from '../story.js';
 import { tale } from '../dev/tale.js';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PAGE = `<div id="veil"></div><div id="cap" role="status"></div><section id="panel" hidden aria-live="polite"><h2>Helpy, your Sleep Success Friend</h2><p id="say"></p><div id="picks"></div></section>`;
@@ -79,16 +79,19 @@ const veil = (col, a) => {
     if (col) v.style.background = col;
     v.style.opacity = a;
   },
-  cap = (s, y = 40) => {
+  cap = (s, y = 40, ln = 0) => {
     const c = $('cap');
     if (s) {
+      mark(c, ln, 'deepwood');
       c.textContent = s;
       c.style.top = `max(${y}%, calc(var(--high) + env(safe-area-inset-top)))`;
     }
     c.classList.toggle('on', !!s);
   };
 const panel = { full: '', n: 0, picks: [], got: -1, on: false };
-function say(text, picks = []) {
+// q = the answers as the script has them
+function say(text, picks = [], ln = 0, q = []) {
+  mark($('say'), ln, 'deepwood');
   panel.full = text;
   panel.n = 0;
   panel.picks = picks;
@@ -103,6 +106,7 @@ function say(text, picks = []) {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = s;
+      mark(b, q[i]?.tags?.find((t) => t.startsWith('ln:'))?.slice(3).trim(), 'deepwood');
       b.onclick = () => {
         if (panel.done && panel.got < 0) {
           snd.start();
@@ -137,8 +141,8 @@ const hush = () => {
   panel.on = false;
   $('panel').hidden = true;
 };
-function* ask(text, picks, limit = 0) {
-  say(text, picks);
+function* ask(text, picks, limit = 0, ln = 0, q = []) {
+  say(text, picks, ln, q);
   if (!limit) yield () => panel.got >= 0;
   else {
     yield () => panel.done;
@@ -146,8 +150,8 @@ function* ask(text, picks, limit = 0) {
   }
   return panel.got;
 }
-function* tell(text, rest) {
-  say(text);
+function* tell(text, rest, ln) {
+  say(text, [], ln);
   yield () => panel.done;
   yield rest;
 }
@@ -567,11 +571,13 @@ const beat = (action) => {
     return b;
   },
   NEXT = { type: 'continueDialogue' };
-function* choose(text, c) {
+function* choose(text, c, ln) {
   const n = yield* ask(
     text,
     c.choices.map((q) => q.text),
     c.defaultIndex === undefined ? 0 : c.timeoutSeconds,
+    ln,
+    c.choices,
   );
   return beat(n < 0 ? { type: 'choiceTimedOut' } : { type: 'chooseDialogueOption', index: c.choices[n].index });
 }
@@ -587,12 +593,12 @@ function* play(b) {
     heard('deepwood', ln, `${who}: ${text}`);
     const next = beat(NEXT),
       pick = next.choices && !next.line; // known before the line is shown, so that the answers come with their question
-    if (pick) b = yield* choose(text, next.choices);
+    if (pick) b = yield* choose(text, next.choices, ln);
     else if (who === 'helpy') {
-      yield* tell(text, hold ?? 1.4);
+      yield* tell(text, hold ?? 1.4, ln);
       b = next;
     } else {
-      cap(text, high);
+      cap(text, high, ln);
       yield hold ?? 0.9;
       if (gap !== undefined) {
         cap('');
@@ -688,6 +694,7 @@ const skip = (b, { ln, picks, asks }) => {
     b.cues.unshift(P.first || P.at);
     P.set();
   } else if (!b.cues.includes(SCENES.wood)) b.cues.unshift(SCENES.wood);
+  story.debug.hold(null); // from here on it goes its own way
   return Object.assign(b, { asked });
 };
 const go = (name = 'start', to = null) => {

@@ -1,6 +1,6 @@
 // Opens the story: as it was built or, if lines were changed in the dev menu, with those.
 import { now } from '../story.js';
-import { any, catchUp, changed } from './edits.js';
+import { any, bases, catchUp, changed } from './edits.js';
 
 let once = null;
 export const tale = () => (once ??= open());
@@ -9,7 +9,7 @@ async function open() {
   let mine = script;
   if (any())
     try {
-      catchUp(script.content.ink);
+      catchUp(bases(script.content));
       const files = changed();
       if (Object.keys(files).length) {
         const { rewrite } = await import('./ink.js'),

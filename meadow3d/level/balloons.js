@@ -7,6 +7,7 @@ import { RoundSheep } from '../sheepround.js';
 import { paper, PIC } from './search.js';
 import { ARMS, HOME, idle } from './kraken.js';
 import { keep } from './keep.js';
+import { mark } from './story.js';
 import { SEAT } from './plan.js';
 import { plainVert } from './shaders.js';
 import { clamp, lerp, premult, smooth } from './util.js';
@@ -214,12 +215,12 @@ export class Balloons {
     yield 0.5;
   }
   // a slip of paper that the player reads, too
-  *readNote(text) {
+  *readNote(text, ln) {
     const p = document.createElement('div');
     p.className = 'slip';
     p.setAttribute('role', 'status');
     p.textContent = text;
-    document.body.append(p);
+    document.body.append(mark(p, ln));
     cloth();
     this.slip = p;
     yield 2.4;

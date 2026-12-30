@@ -2,6 +2,7 @@
 // ready does the view sink to the fence. It returns after every sleep. What it says stands in the ink script (shleep/content/dialogue/
 // fence.ink): all lines of the App up to a question make one page, the answers are its buttons.
 import { keep, save } from './keep.js';
+import { mark } from './story.js';
 import { TitleSheep } from './titlesheep.js';
 
 const LOGO = new URL(import.meta.url.includes('/level/title.js') ? '../logo/' : './logo/', import.meta.url).href;
@@ -118,7 +119,7 @@ export function title(M, { open, close }) {
       logo = tag('logo') != null,
       name = tag('sheep') || 'leap',
       art = make('div', 'art'),
-      go = make('button', 'go', choices[0].text);
+      go = mark(make('button', 'go', choices[0].text), choices[0].ln);
     live?.stop();
     const own = alive(name),
       sheep = own || make('img', 'sheep ' + name);
@@ -143,15 +144,15 @@ export function title(M, { open, close }) {
     const small = [];
     for (const { text, tags } of lines) {
       const as = tags.as;
-      if (as === 'small') small.push(make('small', '', text));
+      if (as === 'small') small.push(mark(make('small', '', text), tags.ln));
       else if (as === 'head') {
-        box.append((head = make('h2', '', text)));
+        box.append((head = mark(make('h2', '', text), tags.ln)));
         head.tabIndex = -1;
       } else if (LABEL[as]) {
         const e = make('p', 'tip');
         e.append(make('b', '', LABEL[as]), text);
-        box.append(e);
-      } else box.append(make('p', '', text));
+        box.append(mark(e, tags.ln));
+      } else box.append(mark(make('p', '', text), tags.ln));
     }
     if (tag('ask')) {
       ask = make('input');
@@ -173,7 +174,7 @@ export function title(M, { open, close }) {
     go.type = 'submit';
     box.append(go, ...small);
     choices.slice(1).forEach((c, i) => {
-      const o = make('button', 'other', c.text);
+      const o = mark(make('button', 'other', c.text), c.ln);
       o.type = 'button';
       o.onclick = () => picked(i + 1);
       box.append(o);

@@ -29,7 +29,7 @@ export type PresentationCommand =
   | { type: 'countingComplete'; correlationId: string }
   | { type: 'startConversation'; knot: string; correlationId: string }
   | { type: 'showDialogueLine'; speaker: Speaker; text: string; tags: string[]; addressPlayer: boolean }
-  | { type: 'showChoices'; choices: { index: number; text: string }[]; timeoutSeconds?: number; defaultIndex?: number }
+  | { type: 'showChoices'; choices: { index: number; text: string; tags?: string[] }[]; timeoutSeconds?: number; defaultIndex?: number }
   | { type: 'endConversation'; correlationId: string }
   | { type: 'setCharacterAnimation'; character: CharacterId; animation: string }
   | { type: 'changeVillageEnvironment'; changes: Record<string, Scalar> }

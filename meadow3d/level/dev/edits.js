@@ -1,8 +1,9 @@
 // Lines of the script that were changed in the game (menu.js). They stay in this browser until they are part of the game itself; the way there
-// is a patch that is given to Claude. For every script: base = the file as the game has it, text = as it is wanted.
+// is a patch that is given to Claude. For every script: base = the file as the game has it, text = as it is wanted. Flags and counters are such
+// files too (world/flags). notes = what Claude shall do with a line, what = the switches of the dev menu: values as if something had happened.
 const KEY = 'shleep-dev',
   NEAR = 12; // lines
-let data = { files: {}, note: '', lost: [] };
+let data = { files: {}, note: '', lost: [], notes: [], what: {} };
 export const any = () => {
   try {
     return !!localStorage.getItem(KEY);
@@ -18,13 +19,34 @@ try {
 // false = there is nowhere to keep it
 const keep = () => {
   try {
-    if (Object.keys(data.files).length || data.note || data.lost.length) localStorage.setItem(KEY, JSON.stringify(data));
+    if (Object.keys(data.files).length || data.note || data.lost.length || data.notes.length || Object.keys(data.what).length)
+      localStorage.setItem(KEY, JSON.stringify(data));
     else localStorage.removeItem(KEY);
     return true;
   } catch {
     return false;
   }
 };
+
+// flags.json and counters.json, written the way they stand in the repository
+const lines = (list) =>
+  `[\n${list
+    .map(
+      (o) =>
+        `  { ${Object.entries(o)
+          .map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`)
+          .join(', ')} }`,
+    )
+    .join(',\n')}\n]\n`;
+// all files that can be changed, as the game has them
+export const bases = (content) => ({ ...content.ink, 'world/flags': lines(content.flags), 'world/counters': lines(content.counters) });
+// one more flag. Before the last one: so that no other line changes
+export const declare = (text, one) => {
+  const list = JSON.parse(text);
+  list.splice(Math.max(0, list.length - 1), 0, one);
+  return lines(list);
+};
+const pathOf = (file) => `shleep/content/${file.includes('/') ? `${file}.json` : `dialogue/${file}.ink`}`;
 
 // what changed between two files, line by line: [{ a, old, b, now }]; a, b = where, counted from 0
 export function hunks(from, to) {
@@ -75,16 +97,48 @@ export const note = (s) => {
   data.note = s;
   return keep();
 };
+// ---- notes on single lines: { file, n, raw, text }
+export const notes = () => data.notes;
+export const remark = (file, n, raw, words) => {
+  const i = data.notes.findIndex((q) => q.file === file && q.n === n);
+  if (words == null) return data.notes[i]?.text ?? '';
+  if (words.trim()) data.notes.splice(i < 0 ? data.notes.length : i, 1, { file, n, raw, text: words });
+  else if (i >= 0) data.notes.splice(i, 1);
+  return keep();
+};
+// they go with their line, and with it
+function carry(file, from, to) {
+  if (from === to || !data.notes.some((q) => q.file === file)) return;
+  const H = hunks(from, to),
+    L = to.split('\n');
+  data.notes = data.notes.filter((q) => {
+    if (q.file !== file) return true;
+    if (H.some((h) => h.a < q.n && q.n <= h.a + h.old.length && !h.now.length)) return false;
+    q.n = follow(from, to, q.n);
+    q.raw = L[q.n - 1];
+    return true;
+  });
+}
+// the switches: { path: value }
+export const what = (values) => {
+  if (!values) return data.what;
+  data.what = values;
+  return keep();
+};
+
 export function put(file, base, text) {
   if (!text.endsWith('\n')) text += '\n';
+  carry(file, data.files[file]?.text ?? base, text);
   if (text === base) delete data.files[file];
   else data.files[file] = { base, text };
   return keep();
 }
-// one change taken back; null = all of them
+// one change taken back; null = all of them (the notes stay)
 export function undo(h) {
-  if (!h) data = { files: {}, note: '', lost: [] };
-  else if (!h.file) data.lost = data.lost.filter((l) => l !== h);
+  if (!h) {
+    for (const [file, { base }] of Object.entries(data.files)) put(file, base, base);
+    data.lost = [];
+  } else if (!h.file) data.lost = data.lost.filter((l) => l !== h);
   else {
     const f = data.files[h.file],
       L = f.text.split('\n');
@@ -138,8 +192,21 @@ export function catchUp(ink) {
       L.splice(i, h.old.length, ...h.now);
       by += h.now.length - h.old.length;
     }
+    data.files[file] = { base: fresh, text: fresh }; // the notes are looked for below
+    const own = data.notes;
+    data.notes = [];
     put(file, fresh, L.join('\n'));
+    data.notes = own;
   }
+  // a note is done when its line has become another one
+  data.notes = data.notes.filter((q) => {
+    const L = text(q.file, ink[q.file] ?? '').split('\n');
+    let best = -1;
+    for (let i = 0; i < L.length; i++) if (L[i] === q.raw && (best < 0 || Math.abs(i + 1 - q.n) < Math.abs(best + 1 - q.n))) best = i;
+    q.n = best + 1;
+    return best >= 0;
+  });
+  keep();
 }
 
 // all changes as a patch for `git apply`
@@ -147,7 +214,7 @@ export function patch() {
   let out = '';
   for (const [file, { base, text }] of Object.entries(data.files)) {
     const A = base.split('\n'),
-      path = `shleep/content/dialogue/${file}.ink`,
+      path = pathOf(file),
       groups = [];
     for (const h of hunks(base, text)) {
       const g = groups.at(-1),

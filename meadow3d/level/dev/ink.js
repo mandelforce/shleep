@@ -6524,6 +6524,17 @@ var oa = (e) => {
 	return [t.trimEnd(), n.map((e) => e.trim()).filter(Boolean)];
 }, sa = (e) => [...e.matchAll(/->\s*([A-Za-z_][\w.]*)/g)].at(-1)?.[1] ?? "";
 function ca(e) {
+	let t = e.match(/^\{\s*([^{}:|~&!\s](?:[^{}:|]|\|\|)*?)\s*:\s*(.*)\}(\s*(?:\/\/.*)?)$/) ?? e.match(/^\{\s*(!\s*[A-Za-z_(](?:[^{}:|]|\|\|)*?)\s*:\s*(.*)\}(\s*(?:\/\/.*)?)$/);
+	if (!t || !t[2].trim() || /^(->|<-|~)/.test(t[2])) return null;
+	let n = 0;
+	for (let e of t[2]) if (e === "{" && n++, e === "}" && --n < 0 || e === "|" && !n) return null;
+	return n ? null : {
+		cond: t[1],
+		body: t[2].trimEnd(),
+		post: `}${t[3]}`
+	};
+}
+function la(e) {
 	let t = 0;
 	return e.split("\n").map((e, n) => {
 		let r = {
@@ -6532,6 +6543,7 @@ function ca(e) {
 			kind: "code",
 			depth: t,
 			pre: "",
+			cond: "",
 			who: "",
 			text: "",
 			tags: [],
@@ -6557,20 +6569,21 @@ function ca(e) {
 			to: a[1]
 		};
 		if (/^(~|VAR\b|CONST\b|LIST\b|EXTERNAL\b|INCLUDE\b|=)/.test(i)) return r;
-		let o = e.match(/^(\s*(?:[*+]\s*)+(?:\(\w+\)\s*)?(?:\{[^}]*\}\s*)*\[)([^\]]*)(\].*)$/);
+		let o = e.match(/^(\s*(?:[*+]\s*)+(?:\(\w+\)\s*)?)((?:\{[^}]*\}\s*)*)\[([^\]]*)(\].*)$/);
 		if (o) {
 			let e = o[1].replace(/[({].*/, "").replace(/[^*+]/g, "").length;
 			t = e;
-			let [n, i] = oa(o[2]);
+			let [n, i] = oa(o[3]), a = [...o[2].matchAll(/\{([^}]*)\}/g)].map((e) => e[1].trim());
 			return {
 				...r,
 				kind: "choice",
 				depth: e - 1,
 				pre: o[1],
+				cond: a.length > 1 ? a.map((e) => `(${e})`).join(" and ") : a[0] ?? "",
 				text: n,
 				tags: i,
-				post: o[3],
-				to: sa(o[3])
+				post: o[4],
+				to: sa(o[4])
 			};
 		}
 		if (/^[*+]/.test(i)) return r;
@@ -6584,37 +6597,38 @@ function ca(e) {
 			post: l,
 			to: sa(l)
 		};
-		if (/^[{}]/.test(l)) return {
+		let u = ca(l);
+		if (u && (r.cond = u.cond, l = u.body), /^[{}]/.test(l)) return {
 			...r,
 			to: sa(l)
 		};
-		let [, u, d] = l.match(/^(.*?)(\s*(?:\s\/\/.*)?)$/), [f, p] = oa(u), m = f.match(/^([A-Z][\w-]{0,20}):\s+(.*)$/);
+		let [, d, f] = l.match(/^(.*?)(\s*(?:\s\/\/.*)?)$/), [p, m] = oa(d), h = p.match(/^([A-Z][\w-]{0,20}):\s+(.*)$/);
 		return {
 			...r,
-			kind: m ? "line" : "stage",
-			who: m?.[1] ?? "",
-			text: m?.[2] ?? f,
-			tags: p,
-			post: d
+			kind: h ? "line" : "stage",
+			who: h?.[1] ?? "",
+			text: h?.[2] ?? p,
+			tags: m,
+			post: u?.post ?? f
 		};
 	});
 }
-function la(e) {
-	let t = e.tags.map((e) => `# ${e}`).join(" ");
-	return e.pre + [(e.who ? `${e.who}: ` : "") + e.text, t].filter(Boolean).join(" ") + e.post;
-}
 function ua(e) {
-	return ca(e).map((e) => [
+	let t = e.tags.map((e) => `# ${e}`).join(" "), n = e.kind === "choice", r = n ? `${e.cond ? `{${e.cond}} ` : ""}[` : e.cond ? `{${e.cond}: ` : "", i = n ? e.post : e.cond ? e.post.startsWith("}") ? e.post : `}${e.post}` : e.post.replace(/^\}/, "");
+	return e.pre + r + [(e.who ? `${e.who}: ` : "") + e.text, t].filter(Boolean).join(" ") + i;
+}
+function da(e) {
+	return la(e).map((e) => [
 		"choice",
 		"line",
 		"stage"
-	].includes(e.kind) && !/->/.test(e.text) ? la({
+	].includes(e.kind) && !/->/.test(e.text) ? ua({
 		...e,
 		tags: [...e.tags, `ln: ${e.n}`]
 	}) : e.raw).join("\n");
 }
 // src/engine/state/paths.ts
-var da = {
+var fa = {
 	progression: (e, [t]) => t === "day" ? e.progression.day : t === "phase" ? e.progression.phase : void 0,
 	flags: (e, [t]) => e.progression.flags[t],
 	counters: (e, [t]) => e.progression.counters[t] ?? 0,
@@ -6634,7 +6648,7 @@ var da = {
 	},
 	octopus: (e, [t]) => t === "intrusionLevel" ? e.octopus.intrusionLevel : t === "profileConfidence" ? e.octopus.profileConfidence : void 0,
 	environment: (e, [t]) => e.village.environment[t]
-}, fa = {
+}, pa = {
 	progression: ([e, ...t]) => (e === "day" || e === "phase") && t.length === 0,
 	flags: (e) => e.length === 1,
 	counters: (e) => e.length === 1,
@@ -6648,17 +6662,17 @@ var da = {
 	octopus: ([e, ...t]) => ["intrusionLevel", "profileConfidence"].includes(e) && t.length === 0,
 	environment: (e) => e.length === 1
 };
-function pa(e) {
-	let [t, ...n] = e.split("."), r = fa[t];
+function ma(e) {
+	let [t, ...n] = e.split("."), r = pa[t];
 	return !!r && r(n);
 }
-function ma(e, t) {
-	if (!pa(t)) throw Error(`State path "${t}" is not readable by content`);
+function ha(e, t) {
+	if (!ma(t)) throw Error(`State path "${t}" is not readable by content`);
 	let [n, ...r] = t.split(".");
-	return da[n](e, r);
+	return fa[n](e, r);
 }
 // src/engine/rules/conditions.ts
-function ha(e, t, n) {
+function ga(e, t, n) {
 	switch (t) {
 		case "equals": return e === n;
 		case "notEquals": return e !== n;
@@ -6668,98 +6682,98 @@ function ha(e, t, n) {
 		case "lessThanOrEqual": return typeof e == "number" && typeof n == "number" && e <= n;
 	}
 }
-var ga = {
+var _a = {
 	equals: "=",
 	notEquals: "≠",
 	greaterThan: ">",
 	greaterThanOrEqual: "≥",
 	lessThan: "<",
 	lessThanOrEqual: "≤"
-}, _a = (e, t, n, r, i) => ({
+}, eo = (e, t, n, r, i) => ({
 	passed: t,
 	condition: e,
 	actual: n,
 	reason: r,
 	children: i
-}), eo = (e, t) => e.history.events.filter((e) => e.event === t).length, to = {
+}), to = (e, t) => e.history.events.filter((e) => e.event === t).length, no = {
 	flag: (e, t) => {
 		let n = t.progression.flags[e.key] ?? !1;
-		return _a(e, ha(n, e.operator, e.value), n, `flag ${e.key} = ${String(n)}, needs ${ga[e.operator]} ${String(e.value)}`);
+		return eo(e, ga(n, e.operator, e.value), n, `flag ${e.key} = ${String(n)}, needs ${_a[e.operator]} ${String(e.value)}`);
 	},
 	number: (e, t) => {
-		let n = ma(t, e.key) ?? 0;
-		return _a(e, ha(n, e.operator, e.value), n, `${e.key} = ${String(n)}, needs ${ga[e.operator]} ${e.value}`);
+		let n = ha(t, e.key) ?? 0;
+		return eo(e, ga(n, e.operator, e.value), n, `${e.key} = ${String(n)}, needs ${_a[e.operator]} ${e.value}`);
 	},
 	eventHappened: (e, t) => {
-		let n = eo(t, e.event), r = e.times ?? 1;
-		return _a(e, n >= r, n, `event ${e.event} happened ${n}×, needs ≥ ${r}`);
+		let n = to(t, e.event), r = e.times ?? 1;
+		return eo(e, n >= r, n, `event ${e.event} happened ${n}×, needs ≥ ${r}`);
 	},
 	eventNotHappened: (e, t) => {
-		let n = eo(t, e.event);
-		return _a(e, n === 0, n, `event ${e.event} happened ${n}×, needs 0`);
+		let n = to(t, e.event);
+		return eo(e, n === 0, n, `event ${e.event} happened ${n}×, needs 0`);
 	},
 	relationship: (e, t) => {
 		let n = t.characters[e.character]?.relationship ?? 0;
-		return _a(e, ha(n, e.operator, e.value), n, `relationship(${e.character}) = ${n}, needs ${ga[e.operator]} ${e.value}`);
+		return eo(e, ga(n, e.operator, e.value), n, `relationship(${e.character}) = ${n}, needs ${_a[e.operator]} ${e.value}`);
 	},
 	hasObject: (e, t) => {
 		let n = t.village.objects[e.object], r = n?.location === "inventory";
-		return _a(e, r, n?.location ?? "nowhere", `object ${e.object} is ${r ? "" : "not "}in the inventory`);
+		return eo(e, r, n?.location ?? "nowhere", `object ${e.object} is ${r ? "" : "not "}in the inventory`);
 	},
 	activityCompleted: (e, t) => {
 		let n = t.progression.completedActivities.includes(e.activity);
-		return _a(e, n, n, `activity ${e.activity} ${n ? "completed" : "not completed"}`);
+		return eo(e, n, n, `activity ${e.activity} ${n ? "completed" : "not completed"}`);
 	},
 	intrusionLevel: (e, t) => {
 		let n = t.octopus.intrusionLevel;
-		return _a(e, ha(n, e.operator, e.value), n, `intrusion level = ${n}, needs ${ga[e.operator]} ${e.value}`);
+		return eo(e, ga(n, e.operator, e.value), n, `intrusion level = ${n}, needs ${_a[e.operator]} ${e.value}`);
 	},
 	dayRange: (e, t) => {
 		let n = t.progression.day;
-		return _a(e, (e.min === void 0 || n >= e.min) && (e.max === void 0 || n <= e.max), n, `day = ${n}, needs ${e.min ?? "-∞"}..${e.max ?? "∞"}`);
+		return eo(e, (e.min === void 0 || n >= e.min) && (e.max === void 0 || n <= e.max), n, `day = ${n}, needs ${e.min ?? "-∞"}..${e.max ?? "∞"}`);
 	},
 	phase: (e, t) => {
 		let n = t.progression.phase;
-		return _a(e, e.in.includes(n), n, `phase = ${n}, needs one of ${e.in.join(", ")}`);
+		return eo(e, e.in.includes(n), n, `phase = ${n}, needs one of ${e.in.join(", ")}`);
 	},
 	characterKnows: (e, t) => {
 		let n = t.characters[e.character]?.knowledge[e.fact];
-		return _a(e, e.value === void 0 ? n !== void 0 : n === e.value, n, `${e.character} knows ${e.fact} = ${String(n)}${e.value === void 0 ? "" : `, needs ${String(e.value)}`}`);
+		return eo(e, e.value === void 0 ? n !== void 0 : n === e.value, n, `${e.character} knows ${e.fact} = ${String(n)}${e.value === void 0 ? "" : `, needs ${String(e.value)}`}`);
 	},
 	refusingToJump: (e, t) => {
 		let n = t.counting.refusing, r = t.progression.flags.strike === !0, i = e.character === "anyone" ? r || n.length > 0 : r || n.includes(e.character);
-		return _a(e, i, r ? "strike" : n, `${e.character} ${i ? "refuses" : "does not refuse"} to jump`);
+		return eo(e, i, r ? "strike" : n, `${e.character} ${i ? "refuses" : "does not refuse"} to jump`);
 	},
 	all: (e, t) => {
-		let n = e.of.map((e) => no(e, t)), r = n.every((e) => e.passed);
-		return _a(e, r, null, r ? "all passed" : `${n.filter((e) => !e.passed).length} of ${n.length} failed`, n);
+		let n = e.of.map((e) => ro(e, t)), r = n.every((e) => e.passed);
+		return eo(e, r, null, r ? "all passed" : `${n.filter((e) => !e.passed).length} of ${n.length} failed`, n);
 	},
 	any: (e, t) => {
-		let n = e.of.map((e) => no(e, t)), r = n.some((e) => e.passed);
-		return _a(e, r, null, r ? "at least one passed" : "none passed", n);
+		let n = e.of.map((e) => ro(e, t)), r = n.some((e) => e.passed);
+		return eo(e, r, null, r ? "at least one passed" : "none passed", n);
 	},
 	not: (e, t) => {
-		let n = no(e.condition, t);
-		return _a(e, !n.passed, null, `not (${n.reason})`, [n]);
+		let n = ro(e.condition, t);
+		return eo(e, !n.passed, null, `not (${n.reason})`, [n]);
 	}
 };
-Object.keys(to);
-function no(e, t) {
-	let n = to[e.type];
-	if (!n) return _a(e, !1, null, `unsupported condition type "${e.type}"`);
+Object.keys(no);
+function ro(e, t) {
+	let n = no[e.type];
+	if (!n) return eo(e, !1, null, `unsupported condition type "${e.type}"`);
 	try {
 		return n(e, t);
 	} catch (t) {
-		return _a(e, !1, null, `error: ${t.message}`);
+		return eo(e, !1, null, `error: ${t.message}`);
 	}
 }
-var ro = (e, t, n) => Math.max(t, Math.min(n, e));
-function io(e, t) {
+var io = (e, t, n) => Math.max(t, Math.min(n, e));
+function ao(e, t) {
 	let n = e.characters[t];
 	if (!n) throw Error(`unknown character "${t}"`);
 	return n;
 }
-function ao(e, t, n) {
+function oo(e, t, n) {
 	if (e.includes(t)) return [];
 	let r = [...e];
 	return e.push(t), [{
@@ -6768,7 +6782,7 @@ function ao(e, t, n) {
 		after: [...e]
 	}];
 }
-var oo = {
+var so = {
 	setFlag: (e, t) => {
 		let n = e.progression.flags[t.key];
 		return e.progression.flags[t.key] = t.value, [{
@@ -6786,15 +6800,15 @@ var oo = {
 		}];
 	},
 	changeRelationship: (e, t) => {
-		let n = io(e, t.character), r = n.relationship;
-		return n.relationship = ro(r + t.by, -5, 10), [{
+		let n = ao(e, t.character), r = n.relationship;
+		return n.relationship = io(r + t.by, -5, 10), [{
 			path: `characters.${t.character}.relationship`,
 			before: r,
 			after: n.relationship
 		}];
 	},
 	addCharacterMemory: (e, t, n) => {
-		let r = io(e, t.character), i = {
+		let r = ao(e, t.character), i = {
 			id: `m${n.seq}_${r.memories.length}`,
 			at: n,
 			...t.memory
@@ -6806,7 +6820,7 @@ var oo = {
 		}];
 	},
 	setCharacterKnowledge: (e, t) => {
-		let n = io(e, t.character), r = n.knowledge[t.fact];
+		let n = ao(e, t.character), r = n.knowledge[t.fact];
 		return n.knowledge[t.fact] = t.value, [{
 			path: `characters.${t.character}.knowledge.${t.fact}`,
 			before: r,
@@ -6814,7 +6828,7 @@ var oo = {
 		}];
 	},
 	setCharacterAvailability: (e, t) => {
-		let n = io(e, t.character), r = n.location;
+		let n = ao(e, t.character), r = n.location;
 		return n.location = t.location, [{
 			path: `characters.${t.character}.location`,
 			before: r,
@@ -6832,9 +6846,9 @@ var oo = {
 			after: e.village.objects[t.object]
 		}];
 	},
-	unlockLocation: (e, t) => ao(e.village.unlockedLocations, t.location, "village.unlockedLocations"),
-	unlockActivity: (e, t) => ao(e.village.availableActivities, t.activity, "village.availableActivities"),
-	completeActivity: (e, t) => ao(e.progression.completedActivities, t.activity, "progression.completedActivities"),
+	unlockLocation: (e, t) => oo(e.village.unlockedLocations, t.location, "village.unlockedLocations"),
+	unlockActivity: (e, t) => oo(e.village.availableActivities, t.activity, "village.availableActivities"),
+	completeActivity: (e, t) => oo(e.progression.completedActivities, t.activity, "progression.completedActivities"),
 	addDreamIngredient: (e, t, n) => {
 		let r = {
 			ingredient: t.ingredient,
@@ -6943,19 +6957,19 @@ var oo = {
 		}];
 	}
 };
-Object.keys(oo);
+Object.keys(so);
 // node_modules/zod/v4/core/util.js
-function so(e) {
+function co(e) {
 	let t = Object.values(e).filter((e) => typeof e == "number");
 	return Object.entries(e).filter(([e, n]) => t.indexOf(+e) === -1).map(([e, t]) => t);
 }
-function co(e, t = "|") {
-	return e.map((e) => ps(e)).join(t);
+function lo(e, t = "|") {
+	return e.map((e) => ms(e)).join(t);
 }
-function lo(e, t) {
+function uo(e, t) {
 	return typeof t == "bigint" ? t.toString() : t;
 }
-var uo = class {
+var fo = class {
 	constructor(e) {
 		this._getter = e, this._value = void 0;
 	}
@@ -6964,14 +6978,14 @@ var uo = class {
 		return e !== void 0 && (this._value = e(), this._getter = void 0), this._value;
 	}
 };
-function fo(e) {
-	return new uo(e);
-}
 function po(e) {
+	return new fo(e);
+}
+function mo(e) {
 	let t = +!!e.startsWith("^"), n = e.endsWith("$") ? e.length - 1 : e.length;
 	return e.slice(t, n);
 }
-function mo(e, t, n) {
+function ho(e, t, n) {
 	Object.defineProperty(e, t, {
 		value: n,
 		writable: !0,
@@ -6979,43 +6993,43 @@ function mo(e, t, n) {
 		configurable: !0
 	});
 }
-function ho(e) {
+function go(e) {
 	let t = Object.getOwnPropertyDescriptor(e, "shape");
 	return t?.get ? t.get.raw : t?.value;
 }
-function go(e) {
-	return ho(e._zod.def) ?? e._zod.def.shape;
+function _o(e) {
+	return go(e._zod.def) ?? e._zod.def.shape;
 }
-function _o(e, t, n) {
+function es(e, t, n) {
 	Object.defineProperty(e, t, {
 		get() {
 			let e = n();
-			return mo(this, t, e), e;
+			return ho(this, t, e), e;
 		},
 		enumerable: !0,
 		configurable: !0
 	});
 }
-function es(e, t, n) {
-	t in e ? mo(e, t, n) : e[t] = n;
+function ts(e, t, n) {
+	t in e ? ho(e, t, n) : e[t] = n;
 }
-function ts(e, t, n, r) {
-	let i = go(t);
+function ns(e, t, n, r) {
+	let i = _o(t);
 	for (let a of n) {
 		let n = Object.getOwnPropertyDescriptor(i, a);
-		n.enumerable && (n.get ? _o(e, a, () => {
+		n.enumerable && (n.get ? es(e, a, () => {
 			let e = t._zod.def.shape[a];
 			return r ? r(e, a) : e;
-		}) : es(e, a, r ? r(n.value, a) : n.value));
+		}) : ts(e, a, r ? r(n.value, a) : n.value));
 	}
 }
-function ns(e, t) {
+function rs(e, t) {
 	for (let n of Reflect.ownKeys(t)) {
 		let r = Object.getOwnPropertyDescriptor(t, n);
-		r.enumerable && (r.get ? _o(e, n, () => t[n]) : es(e, n, r.value));
+		r.enumerable && (r.get ? es(e, n, () => t[n]) : ts(e, n, r.value));
 	}
 }
-function rs(...e) {
+function is(...e) {
 	let t = {};
 	for (let n of e) {
 		let e = Object.getOwnPropertyDescriptors(n);
@@ -7023,40 +7037,40 @@ function rs(...e) {
 	}
 	return Object.defineProperties({}, t);
 }
-function is(e) {
+function as(e) {
 	return JSON.stringify(e);
 }
-var as = "captureStackTrace" in Error ? Error.captureStackTrace : (...e) => {};
-function os(e) {
+var os = "captureStackTrace" in Error ? Error.captureStackTrace : (...e) => {};
+function ss(e) {
 	return typeof e == "object" && !!e && !Array.isArray(e);
 }
-var ss = /* @__PURE__*/ fo(() => {
-	if (gl.jitless || typeof navigator < "u" && navigator?.userAgent?.includes("Cloudflare")) return !1;
+var cs = /* @__PURE__*/ po(() => {
+	if (_l.jitless || typeof navigator < "u" && navigator?.userAgent?.includes("Cloudflare")) return !1;
 	try {
 		return Function(""), !0;
 	} catch {
 		return !1;
 	}
 });
-function cs(e) {
-	if (os(e) === !1) return !1;
+function ls(e) {
+	if (ss(e) === !1) return !1;
 	let t = e.constructor;
 	if (t === void 0 || typeof t != "function") return !0;
 	let n = t.prototype;
-	return os(n) !== !1 && Object.prototype.hasOwnProperty.call(n, "isPrototypeOf") !== !1;
+	return ss(n) !== !1 && Object.prototype.hasOwnProperty.call(n, "isPrototypeOf") !== !1;
 }
-function ls(e) {
-	return cs(e) ? { ...e } : Array.isArray(e) ? [...e] : e instanceof Map ? new Map(e) : e instanceof Set ? new Set(e) : e;
+function us(e) {
+	return ls(e) ? { ...e } : Array.isArray(e) ? [...e] : e instanceof Map ? new Map(e) : e instanceof Set ? new Set(e) : e;
 }
-var us = /* @__PURE__*/ new Set([
+var ds = /* @__PURE__*/ new Set([
 	"string",
 	"number",
 	"symbol"
 ]);
-function ds(e) {
+function fs(e) {
 	return e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
-function fs(e, t, n) {
+function ps(e, t, n) {
 	let r = new e._zod.constr(t ?? e._zod.def);
 	return (!t || n?.parent) && (r._zod.parent = e), r;
 }
@@ -7073,63 +7087,63 @@ function M(e) {
 		error: () => t.error
 	} : t;
 }
-function ps(e) {
+function ms(e) {
 	return typeof e == "bigint" ? e.toString() + "n" : typeof e == "string" ? `"${e}"` : `${e}`;
 }
-var ms = {
+var hs = {
 	safeint: [-(2 ** 53 - 1), 2 ** 53 - 1],
 	int32: [-0x80000000, 0x7fffffff],
 	uint32: [0, 0xffffffff],
 	float32: [-34028234663852886e22, 34028234663852886e22],
 	float64: [-Number.MAX_VALUE, Number.MAX_VALUE]
-}, hs = {
+}, gs = {
 	int64: [/* @__PURE__*/ BigInt("-9223372036854775808"), /* @__PURE__*/ BigInt("9223372036854775807")],
 	uint64: [/* @__PURE__*/ BigInt(0), /* @__PURE__*/ BigInt("18446744073709551615")]
 };
-function gs(e, t) {
+function _s(e, t) {
 	let n = e._zod.def, r = n.checks;
 	if (r && r.length > 0) throw Error(".pick() cannot be used on object schemas containing refinements");
 	let i = {};
-	return ts(i, e, _s(e, t)), fs(e, rs(n, {
+	return ns(i, e, ec(e, t)), ps(e, is(n, {
 		shape: i,
 		checks: []
 	}));
 }
-function _s(e, t) {
-	let n = go(e), r = [];
+function ec(e, t) {
+	let n = _o(e), r = [];
 	for (let e of Reflect.ownKeys(t)) {
 		if (!Object.getOwnPropertyDescriptor(n, e)?.enumerable) throw Error(`Unrecognized key: "${String(e)}"`);
 		t[e] && r.push(e);
 	}
 	return r;
 }
-function ec(e, t) {
+function tc(e, t) {
 	let n = e._zod.def, r = n.checks;
 	if (r && r.length > 0) throw Error(".omit() cannot be used on object schemas containing refinements");
-	let i = new Set(_s(e, t)), a = {};
-	return ts(a, e, Reflect.ownKeys(go(e)).filter((e) => !i.has(e))), fs(e, rs(n, {
+	let i = new Set(ec(e, t)), a = {};
+	return ns(a, e, Reflect.ownKeys(_o(e)).filter((e) => !i.has(e))), ps(e, is(n, {
 		shape: a,
 		checks: []
 	}));
 }
-function tc(e, t) {
-	if (!cs(t)) throw Error("Invalid input to extend: expected a plain object");
+function nc(e, t) {
+	if (!ls(t)) throw Error("Invalid input to extend: expected a plain object");
 	let n = e._zod.def.checks;
 	if (n && n.length > 0) {
-		let n = go(e);
+		let n = _o(e);
 		for (let e of Reflect.ownKeys(t)) if (Object.getOwnPropertyDescriptor(n, e) !== void 0) throw Error("Cannot overwrite keys on object schemas containing refinements. Use `.safeExtend()` instead.");
 	}
-	return fs(e, rs(e._zod.def, { shape: nc(e, t) }));
-}
-function nc(e, t) {
-	let n = {};
-	return ts(n, e, Reflect.ownKeys(go(e))), ns(n, t), n;
+	return ps(e, is(e._zod.def, { shape: rc(e, t) }));
 }
 function rc(e, t) {
+	let n = {};
+	return ns(n, e, Reflect.ownKeys(_o(e))), rs(n, t), n;
+}
+function ic(e, t) {
 	if (!t?._zod?.def) throw Error("Invalid input to merge: expected an object schema. To merge a plain shape, use `.extend()`.");
 	if (e._zod.def.checks?.length) throw Error(".merge() cannot be used on object schemas containing refinements. Use .safeExtend() instead.");
 	let n = {};
-	return ts(n, e, Reflect.ownKeys(go(e))), ts(n, t, Reflect.ownKeys(go(t))), fs(e, rs(e._zod.def, {
+	return ns(n, e, Reflect.ownKeys(_o(e))), ns(n, t, Reflect.ownKeys(_o(t))), ps(e, is(e._zod.def, {
 		shape: n,
 		get catchall() {
 			return t._zod.def.catchall;
@@ -7137,45 +7151,45 @@ function rc(e, t) {
 		checks: t._zod.def.checks ?? []
 	}));
 }
-function ic(e, t, n, r = "partial") {
+function ac(e, t, n, r = "partial") {
 	let i = t._zod.def.checks;
 	if (i && i.length > 0) throw Error(`.${r}() cannot be used on object schemas containing refinements`);
-	let a = n ? new Set(_s(t, n)) : void 0, o = {};
-	return ts(o, t, Reflect.ownKeys(go(t)), e && ((t, n) => a && !a.has(n) ? t : new e({
+	let a = n ? new Set(ec(t, n)) : void 0, o = {};
+	return ns(o, t, Reflect.ownKeys(_o(t)), e && ((t, n) => a && !a.has(n) ? t : new e({
 		type: "optional",
 		innerType: t
-	}))), fs(t, rs(t._zod.def, {
+	}))), ps(t, is(t._zod.def, {
 		shape: o,
 		checks: []
 	}));
 }
-function ac(e, t, n) {
-	let r = n ? new Set(_s(t, n)) : void 0, i = {};
-	return ts(i, t, Reflect.ownKeys(go(t)), (t, n) => r && !r.has(n) ? t : new e({
+function oc(e, t, n) {
+	let r = n ? new Set(ec(t, n)) : void 0, i = {};
+	return ns(i, t, Reflect.ownKeys(_o(t)), (t, n) => r && !r.has(n) ? t : new e({
 		type: "nonoptional",
 		innerType: t
-	})), fs(t, rs(t._zod.def, { shape: i }));
+	})), ps(t, is(t._zod.def, { shape: i }));
 }
-function oc(e, t = 0) {
+function sc(e, t = 0) {
 	if (e.aborted === !0) return !0;
 	for (let n = t; n < e.issues.length; n++) if (e.issues[n]?.continue !== !0) return !0;
 	return !1;
 }
-function sc(e, t = 0) {
+function cc(e, t = 0) {
 	if (e.aborted === !0) return !0;
 	for (let n = t; n < e.issues.length; n++) if (e.issues[n]?.continue === !1) return !0;
 	return !1;
 }
-function cc(e, t) {
+function lc(e, t) {
 	return t.map((t) => {
 		var n;
 		return (n = t).path ?? (n.path = []), t.path.unshift(e), t;
 	});
 }
-function lc(e) {
+function uc(e) {
 	return typeof e == "string" ? e : e?.message;
 }
-function uc(e) {
+function dc(e) {
 	let t = [];
 	for (let n of e ?? []) {
 		let e = n._zod.def;
@@ -7185,30 +7199,30 @@ function uc(e) {
 	}
 	return t;
 }
-function dc(e, t, n) {
+function fc(e, t, n) {
 	var r;
 	for (let i = t; i < e.length; i++) (r = e[i]).schema ?? (r.schema = n);
 }
-function fc(e, t, n) {
+function pc(e, t, n) {
 	var r;
 	let i = e.inst?._zod?.traits;
 	i?.has("$ZodType") && (i.has("$ZodCheck") ? (r = e).schema ?? (r.schema = e.inst) : e.schema = e.inst);
-	let a = e.schema === e.inst ? void 0 : e.schema?._zod.def?.error, o = e.message ? e.message : lc(e.inst?._zod.def?.error?.(e)) ?? lc(a?.(e)) ?? lc(t?.error?.(e)) ?? lc(n.customError?.(e)) ?? lc(n.localeError?.(e)) ?? "Invalid input", s = {};
+	let a = e.schema === e.inst ? void 0 : e.schema?._zod.def?.error, o = e.message ? e.message : uc(e.inst?._zod.def?.error?.(e)) ?? uc(a?.(e)) ?? uc(t?.error?.(e)) ?? uc(n.customError?.(e)) ?? uc(n.localeError?.(e)) ?? "Invalid input", s = {};
 	for (let t of Object.keys(e)) t !== "inst" && t !== "schema" && t !== "continue" && t !== "input" && t !== "__proto__" && (s[t] = e[t]);
 	return s.path ??= [], s.message = o, t?.reportInput && (s.input = e.input), s;
 }
-var pc = /[\uD800-\uDBFF]/;
-function mc(e) {
+var mc = /[\uD800-\uDBFF]/;
+function hc(e) {
 	let t = e.length;
-	if (!pc.test(e)) return t;
+	if (!mc.test(e)) return t;
 	let n = t;
 	for (let r = 0; r < t - 1; r++) (e.charCodeAt(r) & 64512) == 55296 && (e.charCodeAt(r + 1) & 64512) == 56320 && (n--, r++);
 	return n;
 }
-function hc(e) {
+function gc(e) {
 	return Array.isArray(e) ? "array" : typeof e == "string" ? "string" : "unknown";
 }
-function gc(e) {
+function _c(e) {
 	let t = typeof e;
 	switch (t) {
 		case "number": return Number.isNaN(e) ? "nan" : "number";
@@ -7221,7 +7235,7 @@ function gc(e) {
 	}
 	return t;
 }
-function _c(...e) {
+function el(...e) {
 	let [t, n, r] = e;
 	return typeof t == "string" ? {
 		message: t,
@@ -7230,16 +7244,16 @@ function _c(...e) {
 		inst: r
 	} : { ...t };
 }
-function el(e, t) {
+function tl(e, t) {
 	for (let n in t) {
 		let r = Object.getOwnPropertyDescriptor(t, n);
 		r.get ? Object.defineProperty(e, n, {
 			...r,
 			enumerable: !1
-		}) : il(e, n, r.value);
+		}) : al(e, n, r.value);
 	}
 }
-function tl(e, t, n, r = !0) {
+function nl(e, t, n, r = !0) {
 	return Object.defineProperty(e, t, {
 		configurable: !0,
 		writable: !0,
@@ -7247,60 +7261,60 @@ function tl(e, t, n, r = !0) {
 		value: n
 	}), n;
 }
-function nl(e, t, n) {
-	return tl(e, t, n, !1);
+function rl(e, t, n) {
+	return nl(e, t, n, !1);
 }
 /* @__NO_SIDE_EFFECTS__ */
-function rl(e, t) {
+function il(e, t) {
 	for (let n in e) {
 		let r = e[n];
 		Object.defineProperty(t, n, {
 			configurable: !0,
 			enumerable: !0,
 			get() {
-				return tl(this, n, r(this));
+				return nl(this, n, r(this));
 			},
 			set(e) {
-				tl(this, n, e);
+				nl(this, n, e);
 			}
 		});
 	}
 	return t;
 }
-function il(e, t, n) {
+function al(e, t, n) {
 	Object.defineProperty(e, t, {
 		configurable: !0,
 		get() {
-			return this == null ? n : tl(this, t, n.bind(this));
+			return this == null ? n : nl(this, t, n.bind(this));
 		},
 		set(e) {
-			tl(this, t, e);
+			nl(this, t, e);
 		}
 	});
 }
-var al, ol = !1, sl = {
+var ol, sl = !1, cl = {
 	configurable: !0,
 	get() {
-		ol = !0;
+		sl = !0;
 	}
 };
 function N(e, t, n) {
 	let r = Object.getPrototypeOf(e._zod);
-	t in r && al !== e._zod ? al = void 0 : (al = e._zod, Object.defineProperty(r, t, {
+	t in r && ol !== e._zod ? ol = void 0 : (ol = e._zod, Object.defineProperty(r, t, {
 		configurable: !0,
 		get() {
-			Object.defineProperty(this, t, sl);
-			let e = ol;
-			ol = !1;
+			Object.defineProperty(this, t, cl);
+			let e = sl;
+			sl = !1;
 			try {
 				let r = n(this);
-				return ol ? delete this[t] : Object.defineProperty(this, t, {
+				return sl ? delete this[t] : Object.defineProperty(this, t, {
 					configurable: !0,
 					writable: !0,
 					value: r
-				}), ol ||= e, r;
+				}), sl ||= e, r;
 			} catch (n) {
-				throw delete this[t], ol ||= e, n;
+				throw delete this[t], sl ||= e, n;
 			}
 		},
 		set(e) {
@@ -7312,7 +7326,7 @@ function N(e, t, n) {
 		}
 	}));
 }
-function cl(e, t, n, r) {
+function ll(e, t, n, r) {
 	let i = function(e, t) {
 		let n = Object.getPrototypeOf(e);
 		return t in n ? void 0 : n;
@@ -7338,19 +7352,19 @@ function cl(e, t, n, r) {
 		}
 	});
 }
-var ll = "~constantCatch", ul, dl = {
+var ul = "~constantCatch", dl, fl = {
 	value: void 0,
 	enumerable: !1
-}, fl = "captureStackTrace" in Error ? Error : null;
-function pl(e) {
-	let t = fl;
+}, pl = "captureStackTrace" in Error ? Error : null;
+function ml(e) {
+	let t = pl;
 	if (t) {
 		let n = t.stackTraceLimit;
 		if (typeof n == "number") {
 			try {
 				t.stackTraceLimit = 0;
 			} catch {
-				return fl = null, new e();
+				return pl = null, new e();
 			}
 			try {
 				return new e();
@@ -7370,18 +7384,18 @@ function P(e, t, n, r) {
 	let a = n, o = a && /* @__PURE__ */ new WeakSet();
 	function s(n, r) {
 		if (!n._zod) {
-			dl.value = new i(r);
+			fl.value = new i(r);
 			try {
-				Object.defineProperty(n, "_zod", dl);
+				Object.defineProperty(n, "_zod", fl);
 			} finally {
-				dl.value = void 0;
+				fl.value = void 0;
 			}
 		} else if (n._zod.traits.has(e)) return;
 		if (n._zod.traits.add(e), t(n, r), o) {
 			let e = Object.getPrototypeOf(n), t = n._zod.constr.prototype, r = e;
 			for (; r && r !== t;) r = Object.getPrototypeOf(r);
 			let i = r ?? e;
-			o.has(i) || (o.add(i), el(i, a));
+			o.has(i) || (o.add(i), tl(i, a));
 		}
 		let s = u.prototype;
 		for (let e in s) Object.prototype.hasOwnProperty.call(s, e) && (e in n || (n[e] = s[e].bind(n)));
@@ -7390,7 +7404,7 @@ function P(e, t, n, r) {
 	class l extends c {}
 	Object.defineProperty(l, "name", { value: e });
 	function u(e) {
-		let t = r?.Parent ? pl(l) : this;
+		let t = r?.Parent ? ml(l) : this;
 		s(t, e);
 		let n = t._zod.deferred;
 		if (n) {
@@ -7402,39 +7416,39 @@ function P(e, t, n, r) {
 	}
 	return Object.defineProperty(u, "init", { value: s }), Object.defineProperty(u, Symbol.hasInstance, { value: (t) => r?.Parent && t instanceof r.Parent ? !0 : t?._zod?.traits?.has(e) }), Object.defineProperty(u, "name", { value: e }), u;
 }
-var ml = class extends Error {
+var hl = class extends Error {
 	constructor() {
 		super("Encountered Promise during synchronous parse. Use .parseAsync() instead.");
 	}
-}, hl = class extends Error {
+}, gl = class extends Error {
 	constructor(e) {
 		super(`Encountered unidirectional transform during encode: ${e}`), this.name = "ZodEncodeError";
 	}
 };
-(ul = globalThis).__zod_globalConfig ?? (ul.__zod_globalConfig = {});
-var gl = globalThis.__zod_globalConfig;
-function _l(e) {
-	return e && Object.assign(gl, e), gl;
+(dl = globalThis).__zod_globalConfig ?? (dl.__zod_globalConfig = {});
+var _l = globalThis.__zod_globalConfig;
+function eu(e) {
+	return e && Object.assign(_l, e), _l;
 }
-var eu = {
+var tu = {
 	get: 
 	// node_modules/zod/v4/core/errors.js
 	function() {
 		let e = this._zod;
-		return e.message ??= JSON.stringify(e.def, lo, 2), e.message;
+		return e.message ??= JSON.stringify(e.def, uo, 2), e.message;
 	},
 	set: function(e) {
 		this._zod.message = e;
 	},
 	enumerable: !0,
 	configurable: !0
-}, tu = {
+}, nu = {
 	value: void 0,
 	enumerable: !1
-}, nu = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]), ru = /* @__PURE__ */ P("$ZodError", (e, t) => {
-	e.name = "$ZodError", tu.value = t, Object.defineProperty(e, "issues", tu), tu.value = void 0, Object.defineProperty(e, "message", eu);
+}, ru = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]), iu = /* @__PURE__ */ P("$ZodError", (e, t) => {
+	e.name = "$ZodError", nu.value = t, Object.defineProperty(e, "issues", nu), nu.value = void 0, Object.defineProperty(e, "message", tu);
 	let n = Object.getPrototypeOf(e);
-	nu.has(n) || (nu.add(n), Object.defineProperty(n, "toString", {
+	ru.has(n) || (ru.add(n), Object.defineProperty(n, "toString", {
 		configurable: !0,
 		enumerable: !1,
 		get() {
@@ -7454,7 +7468,7 @@ var eu = {
 		}
 	}));
 });
-function iu(e, t, n) {
+function au(e, t, n) {
 	return Object.prototype.hasOwnProperty.call(e, t) || (t === "__proto__" ? Object.defineProperty(e, t, {
 		value: n(),
 		writable: !0,
@@ -7462,15 +7476,15 @@ function iu(e, t, n) {
 		configurable: !0
 	}) : e[t] = n()), e[t];
 }
-function au(e, t = (e) => e.message) {
+function ou(e, t = (e) => e.message) {
 	let n = {}, r = [];
-	for (let i of e.issues) i.path.length > 0 ? iu(n, i.path[0], () => []).push(t(i)) : r.push(t(i));
+	for (let i of e.issues) i.path.length > 0 ? au(n, i.path[0], () => []).push(t(i)) : r.push(t(i));
 	return {
 		formErrors: r,
 		fieldErrors: n
 	};
 }
-function ou(e, t = (e) => e.message) {
+function su(e, t = (e) => e.message) {
 	let n = { _errors: [] }, r = (e, i = []) => {
 		for (let a of e.issues) if (a.code === "invalid_union" && a.errors.length) a.errors.map((e) => r({ issues: e }, [...i, ...a.path]));
 		else if (a.code === "invalid_key") r({ issues: a.issues }, [...i, ...a.path]);
@@ -7501,13 +7515,13 @@ function ou(e, t = (e) => e.message) {
 	return r(e), n;
 }
 // node_modules/zod/v4/core/parse.js
-function su(e, t) {
+function cu(e, t) {
 	return {
 		callee: t?.callee ?? e,
 		Err: t?.Err
 	};
 }
-var cu = (e) => {
+var lu = (e) => {
 	let t = (n, r, i, a) => {
 		let o = i ? {
 			...i,
@@ -7516,15 +7530,15 @@ var cu = (e) => {
 			value: r,
 			issues: []
 		}, o);
-		if (s instanceof Promise) throw new ml();
+		if (s instanceof Promise) throw new hl();
 		if (s.issues.length) {
-			let n = new ((a?.Err) ?? e)(s.issues.map((e) => fc(e, o, _l())));
-			throw as(n, a?.callee ?? t), n;
+			let n = new ((a?.Err) ?? e)(s.issues.map((e) => pc(e, o, eu())));
+			throw os(n, a?.callee ?? t), n;
 		}
 		return s.value;
 	};
 	return t;
-}, lu = (e) => {
+}, uu = (e) => {
 	let t = async (n, r, i, a) => {
 		let o = i ? {
 			...i,
@@ -7534,13 +7548,13 @@ var cu = (e) => {
 			issues: []
 		}, o);
 		if (s instanceof Promise && (s = await s), s.issues.length) {
-			let n = new ((a?.Err) ?? e)(s.issues.map((e) => fc(e, o, _l())));
-			throw as(n, a?.callee ?? t), n;
+			let n = new ((a?.Err) ?? e)(s.issues.map((e) => pc(e, o, eu())));
+			throw os(n, a?.callee ?? t), n;
 		}
 		return s.value;
 	};
 	return t;
-}, uu = (e) => (t, n, r) => {
+}, du = (e) => (t, n, r) => {
 	let i = r ? {
 		...r,
 		async: !1
@@ -7548,25 +7562,25 @@ var cu = (e) => {
 		value: n,
 		issues: []
 	}, i);
-	if (a instanceof Promise) throw new ml();
-	return a.issues.length ? du(e, a.issues, i) : {
+	if (a instanceof Promise) throw new hl();
+	return a.issues.length ? fu(e, a.issues, i) : {
 		success: !0,
 		data: a.value
 	};
 };
-function du(e, t, n) {
+function fu(e, t, n) {
 	let r;
 	return {
 		success: !1,
 		get error() {
-			return r || (r = new e(t.map((e) => fc(e, n, _l()))), n = t = void 0), r;
+			return r || (r = new e(t.map((e) => pc(e, n, eu()))), n = t = void 0), r;
 		},
 		set error(e) {
 			r = e, n = t = void 0;
 		}
 	};
 }
-var fu = (e) => async (t, n, r) => {
+var pu = (e) => async (t, n, r) => {
 	let i = r ? {
 		...r,
 		async: !0
@@ -7574,19 +7588,19 @@ var fu = (e) => async (t, n, r) => {
 		value: n,
 		issues: []
 	}, i);
-	return a instanceof Promise && (a = await a), a.issues.length ? du(e, a.issues, i) : {
+	return a instanceof Promise && (a = await a), a.issues.length ? fu(e, a.issues, i) : {
 		success: !0,
 		data: a.value
 	};
-}, pu = /* @__PURE__ */ Symbol.for("zod.compile.invalid"), mu = /* @__PURE__ */ Symbol.for("zod.compile.fallback"), hu = ((e, t, n) => {
+}, mu = /* @__PURE__ */ Symbol.for("zod.compile.invalid"), hu = /* @__PURE__ */ Symbol.for("zod.compile.fallback"), gu = ((e, t, n) => {
 	let r = e._zod.bag.validator;
 	if (r !== void 0) {
-		if (r(t) !== pu) return !0;
+		if (r(t) !== mu) return !0;
 		if (r.definite === !0 && n === void 0) return !1;
 	}
-	return gu(e, t, n);
+	return _u(e, t, n);
 });
-function gu(e, t, n) {
+function _u(e, t, n) {
 	let r = n ? {
 		...n,
 		async: !1,
@@ -7595,16 +7609,16 @@ function gu(e, t, n) {
 		async: !1,
 		abortEarly: !0
 	}, i = e._zod.bag.fallbackRun, a;
-	if (i ? (r[mu] = !0, a = i({
+	if (i ? (r[hu] = !0, a = i({
 		value: t,
 		issues: []
 	}, r)) : a = e._zod.run({
 		value: t,
 		issues: []
-	}, r), a instanceof Promise) throw new ml();
+	}, r), a instanceof Promise) throw new hl();
 	return a.issues.length === 0;
 }
-var _u = async (e, t, n) => {
+var ed = async (e, t, n) => {
 	let r = n ? {
 		...n,
 		async: !0,
@@ -7617,74 +7631,74 @@ var _u = async (e, t, n) => {
 		issues: []
 	}, r);
 	return i instanceof Promise && (i = await i), i.issues.length === 0;
-}, ed = (e) => {
-	let t = cu(e), n = (e, r, i, a) => {
+}, td = (e) => {
+	let t = lu(e), n = (e, r, i, a) => {
 		let o = i ? {
 			...i,
 			direction: "backward"
 		} : { direction: "backward" };
-		return t(e, r, o, su(n, a));
+		return t(e, r, o, cu(n, a));
 	};
-	return n;
-}, td = (e) => {
-	let t = cu(e), n = (e, r, i, a) => t(e, r, i, su(n, a));
 	return n;
 }, nd = (e) => {
-	let t = lu(e), n = async (e, r, i, a) => {
+	let t = lu(e), n = (e, r, i, a) => t(e, r, i, cu(n, a));
+	return n;
+}, rd = (e) => {
+	let t = uu(e), n = async (e, r, i, a) => {
 		let o = i ? {
 			...i,
 			direction: "backward"
 		} : { direction: "backward" };
-		return await t(e, r, o, su(n, a));
+		return await t(e, r, o, cu(n, a));
 	};
 	return n;
-}, rd = (e) => {
-	let t = lu(e), n = async (e, r, i, a) => await t(e, r, i, su(n, a));
+}, id = (e) => {
+	let t = uu(e), n = async (e, r, i, a) => await t(e, r, i, cu(n, a));
 	return n;
-}, id = (e) => (t, n, r) => {
+}, ad = (e) => (t, n, r) => {
 	let i = r ? {
 		...r,
 		direction: "backward"
 	} : { direction: "backward" };
-	return uu(e)(t, n, i);
-}, ad = (e) => (t, n, r) => uu(e)(t, n, r), od = (e) => async (t, n, r) => {
+	return du(e)(t, n, i);
+}, od = (e) => (t, n, r) => du(e)(t, n, r), sd = (e) => async (t, n, r) => {
 	let i = r ? {
 		...r,
 		direction: "backward"
 	} : { direction: "backward" };
-	return fu(e)(t, n, i);
-}, sd = (e) => async (t, n, r) => fu(e)(t, n, r), cd = /^[cC][0-9a-z]{6,}$/, ld = /^[0-9a-z]+$/, ud = /^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$/, dd = /^[0-9a-vA-V]{20}$/, fd = /^[A-Za-z0-9]{27}$/, pd = /^[a-zA-Z0-9_-]{21}$/, md = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/, hd = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/, gd = (e) => e ? RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${e}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`) : /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/, _d = /^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/, ef = "^(?=[\\s\\S]*[\\p{Extended_Pictographic}\\p{Regional_Indicator}\\u20E3])[\\p{Extended_Pictographic}\\p{Emoji_Component}]+$", tf = /^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$/, nf = /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$/, rf = /^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\/([0-9]|[1-2][0-9]|3[0-2])$/, af = /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$/, of = /^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$/, sf = /^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$/, cf = /^https?$/, lf = /^\+[1-9]\d{6,14}$/, uf = "(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))", df = /*@__PURE__*/ function(e) {
+	return pu(e)(t, n, i);
+}, cd = (e) => async (t, n, r) => pu(e)(t, n, r), ld = /^[cC][0-9a-z]{6,}$/, ud = /^[0-9a-z]+$/, dd = /^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$/, fd = /^[0-9a-vA-V]{20}$/, pd = /^[A-Za-z0-9]{27}$/, md = /^[a-zA-Z0-9_-]{21}$/, hd = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/, gd = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/, _d = (e) => e ? RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${e}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`) : /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/, ef = /^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/, tf = "^(?=[\\s\\S]*[\\p{Extended_Pictographic}\\p{Regional_Indicator}\\u20E3])[\\p{Extended_Pictographic}\\p{Emoji_Component}]+$", nf = /^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$/, rf = /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$/, af = /^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\/([0-9]|[1-2][0-9]|3[0-2])$/, of = /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$/, sf = /^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$/, cf = /^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$/, lf = /^https?$/, uf = /^\+[1-9]\d{6,14}$/, df = "(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))", ff = /*@__PURE__*/ function(e) {
 	return RegExp(`^${e}$`);
-}(uf);
-function ff(e) {
+}(df);
+function pf(e) {
 	let t = "(?:[01]\\d|2[0-3]):[0-5]\\d";
 	return typeof e.precision == "number" ? e.precision === -1 ? `${t}` : e.precision === 0 ? `${t}:[0-5]\\d` : `${t}:[0-5]\\d\\.\\d{${e.precision}}` : e.seconds ? `${t}:[0-5]\\d(?:\\.\\d+)?` : `${t}(?::[0-5]\\d(?:\\.\\d+)?)?`;
 }
-function pf(e) {
+function mf(e) {
 	let t = ["Z"];
 	e.offset && t.push("([+-](?:[01]\\d|2[0-3]):[0-5]\\d)");
-	let n = `${ff({
+	let n = `${pf({
 		precision: e.precision,
 		seconds: !0
-	})}(?:${t.join("|")})`, r = e.local ? `${n}|${ff({ precision: e.precision })}` : n;
-	return RegExp(`^${uf}T(?:${r})$`);
+	})}(?:${t.join("|")})`, r = e.local ? `${n}|${pf({ precision: e.precision })}` : n;
+	return RegExp(`^${df}T(?:${r})$`);
 }
-var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:true|false)$/i, ep = /^[^A-Z]*$/, tp = /^[^a-z]*$/, np = /*@__PURE__*/ P("$ZodCheck", (e, t) => {
+var hf = /^[\s\S]{0,}$/, gf = /^-?\d+$/, _f = /^-?\d+(?:\.\d+)?$/, ep = /^(?:true|false)$/i, tp = /^[^A-Z]*$/, np = /^[^a-z]*$/, rp = /*@__PURE__*/ P("$ZodCheck", (e, t) => {
 	var n;
 	e._zod ??= {}, e._zod.def = t, (n = e._zod).onattach ?? (n.onattach = []);
-}), rp = (e) => {
+}), ip = (e) => {
 	let t = e.value;
 	return t != null && t.length !== void 0;
-}, ip = {
+}, ap = {
 	number: "number",
 	bigint: "bigint",
 	object: "date"
-}, ap = /*@__PURE__*/ P("$ZodCheckLessThan", (e, t) => {
-	np.init(e, t);
-	let n = ip[typeof t.value];
+}, op = /*@__PURE__*/ P("$ZodCheckLessThan", (e, t) => {
+	rp.init(e, t);
+	let n = ap[typeof t.value];
 	e._zod.check = (r) => {
 		(t.inclusive ? r.value <= t.value : r.value < t.value) || r.issues.push({
-			origin: ip[typeof r.value] ?? n,
+			origin: ap[typeof r.value] ?? n,
 			code: "too_big",
 			maximum: typeof t.value == "object" ? t.value.getTime() : t.value,
 			input: r.value,
@@ -7693,12 +7707,12 @@ var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), op = /*@__PURE__*/ P("$ZodCheckGreaterThan", (e, t) => {
-	np.init(e, t);
-	let n = ip[typeof t.value];
+}), sp = /*@__PURE__*/ P("$ZodCheckGreaterThan", (e, t) => {
+	rp.init(e, t);
+	let n = ap[typeof t.value];
 	e._zod.check = (r) => {
 		(t.inclusive ? r.value >= t.value : r.value > t.value) || r.issues.push({
-			origin: ip[typeof r.value] ?? n,
+			origin: ap[typeof r.value] ?? n,
 			code: "too_small",
 			minimum: typeof t.value == "object" ? t.value.getTime() : t.value,
 			input: r.value,
@@ -7707,8 +7721,8 @@ var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), sp = /*@__PURE__*/ P("$ZodCheckMultipleOf", (e, t) => {
-	np.init(e, t), e._zod.check = (n) => {
+}), cp = /*@__PURE__*/ P("$ZodCheckMultipleOf", (e, t) => {
+	rp.init(e, t), e._zod.check = (n) => {
 		if (typeof n.value != typeof t.value) throw Error("Cannot mix number and bigint in multiple_of check.");
 		(typeof n.value == "bigint" ? t.value !== BigInt(0) && n.value % t.value === BigInt(0) : function(e, t) {
 			let n = e / t, r = Math.round(n), i = 4 * 2 ** -52 * Math.max(Math.abs(n), 1);
@@ -7722,9 +7736,9 @@ var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), cp = /*@__PURE__*/ P("$ZodCheckNumberFormat", (e, t) => {
-	np.init(e, t), t.format = t.format || "float64";
-	let n = t.format?.includes("int"), r = n ? "int" : "number", [i, a] = ms[t.format];
+}), lp = /*@__PURE__*/ P("$ZodCheckNumberFormat", (e, t) => {
+	rp.init(e, t), t.format = t.format || "float64";
+	let n = t.format?.includes("int"), r = n ? "int" : "number", [i, a] = hs[t.format];
 	e._zod.check = (o) => {
 		let s = o.value;
 		if (n) {
@@ -7780,12 +7794,12 @@ var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), lp = /*@__PURE__*/ P("$ZodCheckMaxLength", (e, t) => {
+}), up = /*@__PURE__*/ P("$ZodCheckMaxLength", (e, t) => {
 	var n;
-	np.init(e, t), (n = e._zod.def).when ?? (n.when = rp), e._zod.check = (n) => {
+	rp.init(e, t), (n = e._zod.def).when ?? (n.when = ip), e._zod.check = (n) => {
 		let r = n.value, i = r.length;
-		if ((typeof r == "string" && i > t.maximum ? mc(r) : i) <= t.maximum) return;
-		let a = hc(r);
+		if ((typeof r == "string" && i > t.maximum ? hc(r) : i) <= t.maximum) return;
+		let a = gc(r);
 		n.issues.push({
 			origin: a,
 			code: "too_big",
@@ -7796,12 +7810,12 @@ var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), up = /*@__PURE__*/ P("$ZodCheckMinLength", (e, t) => {
+}), dp = /*@__PURE__*/ P("$ZodCheckMinLength", (e, t) => {
 	var n;
-	np.init(e, t), (n = e._zod.def).when ?? (n.when = rp), e._zod.check = (n) => {
+	rp.init(e, t), (n = e._zod.def).when ?? (n.when = ip), e._zod.check = (n) => {
 		let r = n.value, i = r.length;
-		if ((typeof r == "string" && i >= t.minimum && i < t.minimum * 2 ? mc(r) : i) >= t.minimum) return;
-		let a = hc(r);
+		if ((typeof r == "string" && i >= t.minimum && i < t.minimum * 2 ? hc(r) : i) >= t.minimum) return;
+		let a = gc(r);
 		n.issues.push({
 			origin: a,
 			code: "too_small",
@@ -7812,12 +7826,12 @@ var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), dp = /*@__PURE__*/ P("$ZodCheckLengthEquals", (e, t) => {
+}), fp = /*@__PURE__*/ P("$ZodCheckLengthEquals", (e, t) => {
 	var n;
-	np.init(e, t), (n = e._zod.def).when ?? (n.when = rp), e._zod.check = (n) => {
-		let r = n.value, i = r.length, a = typeof r == "string" && i >= t.length && i <= t.length * 2 ? mc(r) : i;
+	rp.init(e, t), (n = e._zod.def).when ?? (n.when = ip), e._zod.check = (n) => {
+		let r = n.value, i = r.length, a = typeof r == "string" && i >= t.length && i <= t.length * 2 ? hc(r) : i;
 		if (a === t.length) return;
-		let o = hc(r), s = a > t.length;
+		let o = gc(r), s = a > t.length;
 		n.issues.push({
 			origin: o,
 			...s ? {
@@ -7834,9 +7848,9 @@ var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), fp = /*@__PURE__*/ P("$ZodCheckStringFormat", (e, t) => {
+}), pp = /*@__PURE__*/ P("$ZodCheckStringFormat", (e, t) => {
 	var n, r;
-	np.init(e, t), t.pattern ? (n = e._zod).check ?? (n.check = (n) => {
+	rp.init(e, t), t.pattern ? (n = e._zod).check ?? (n.check = (n) => {
 		t.pattern.lastIndex = 0, t.pattern.test(n.value) || n.issues.push({
 			origin: "string",
 			code: "invalid_format",
@@ -7847,8 +7861,8 @@ var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:tru
 			continue: !t.abort
 		});
 	}) : (r = e._zod).check ?? (r.check = () => {});
-}), pp = /*@__PURE__*/ P("$ZodCheckRegex", (e, t) => {
-	fp.init(e, t), e._zod.check = (n) => {
+}), mp = /*@__PURE__*/ P("$ZodCheckRegex", (e, t) => {
+	pp.init(e, t), e._zod.check = (n) => {
 		t.pattern.lastIndex = 0, t.pattern.test(n.value) || n.issues.push({
 			origin: "string",
 			code: "invalid_format",
@@ -7859,13 +7873,13 @@ var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), mp = /*@__PURE__*/ P("$ZodCheckLowerCase", (e, t) => {
-	t.pattern ??= ep, fp.init(e, t);
-}), hp = /*@__PURE__*/ P("$ZodCheckUpperCase", (e, t) => {
-	t.pattern ??= tp, fp.init(e, t);
-}), gp = /*@__PURE__*/ P("$ZodCheckIncludes", (e, t) => {
-	np.init(e, t);
-	let n = ds(t.includes);
+}), hp = /*@__PURE__*/ P("$ZodCheckLowerCase", (e, t) => {
+	t.pattern ??= tp, pp.init(e, t);
+}), gp = /*@__PURE__*/ P("$ZodCheckUpperCase", (e, t) => {
+	t.pattern ??= np, pp.init(e, t);
+}), _p = /*@__PURE__*/ P("$ZodCheckIncludes", (e, t) => {
+	rp.init(e, t);
+	let n = fs(t.includes);
 	t.pattern = new RegExp(typeof t.position == "number" ? `^.{${t.position},}${n}` : n), e._zod.check = (n) => {
 		n.value.includes(t.includes, t.position) || n.issues.push({
 			origin: "string",
@@ -7877,9 +7891,9 @@ var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), _p = /*@__PURE__*/ P("$ZodCheckStartsWith", (e, t) => {
-	np.init(e, t);
-	let n = RegExp(`^${ds(t.prefix)}.*`);
+}), em = /*@__PURE__*/ P("$ZodCheckStartsWith", (e, t) => {
+	rp.init(e, t);
+	let n = RegExp(`^${fs(t.prefix)}.*`);
 	t.pattern ??= n, e._zod.check = (n) => {
 		n.value.startsWith(t.prefix) || n.issues.push({
 			origin: "string",
@@ -7891,9 +7905,9 @@ var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), em = /*@__PURE__*/ P("$ZodCheckEndsWith", (e, t) => {
-	np.init(e, t);
-	let n = RegExp(`.*${ds(t.suffix)}$`);
+}), tm = /*@__PURE__*/ P("$ZodCheckEndsWith", (e, t) => {
+	rp.init(e, t);
+	let n = RegExp(`.*${fs(t.suffix)}$`);
 	t.pattern ??= n, e._zod.check = (n) => {
 		n.value.endsWith(t.suffix) || n.issues.push({
 			origin: "string",
@@ -7905,11 +7919,11 @@ var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), tm = /*@__PURE__*/ P("$ZodCheckOverwrite", (e, t) => {
-	np.init(e, t), e._zod.check = (e) => {
+}), nm = /*@__PURE__*/ P("$ZodCheckOverwrite", (e, t) => {
+	rp.init(e, t), e._zod.check = (e) => {
 		e.value = t.tx(e.value);
 	};
-}), nm = class {
+}), rm = class {
 	constructor(e = [], t = {}) {
 		this.content = [], this.indent = 0, this.args = e, this.closed = t;
 	}
@@ -7935,13 +7949,13 @@ var mf = /^[\s\S]{0,}$/, hf = /^-?\d+$/, gf = /^-?\d+(?:\.\d+)?$/, _f = /^(?:tru
 ${t.join("\n")}
 };`)(...Object.values(this.closed));
 	}
-}, rm = {
+}, im = {
 	major: 4,
 	minor: 6,
 	patch: 7
 }, F = /*@__PURE__*/ P("$ZodType", (e, t) => {
 	var n;
-	e ??= {}, e._zod.def = t, e._zod.bag = e._zod.bag || {}, e._zod.version = rm;
+	e ??= {}, e._zod.def = t, e._zod.bag = e._zod.bag || {}, e._zod.version = im;
 	let r = e._zod.def.checks, i = e._zod.traits.has("$ZodCheck") ? [e, ...r ?? []] : r?.length ? [...r] : [];
 	for (let t of i) for (let n of t._zod.onattach) n(e);
 	if (i.length === 0) (n = e._zod).deferred ?? (n.deferred = []), e._zod.deferred?.push(() => {
@@ -7950,27 +7964,27 @@ ${t.join("\n")}
 	else {
 		let t = (t, n, r) => {
 			if (t.memo) return t;
-			let i = oc(t), a;
+			let i = sc(t), a;
 			for (let o of n) {
 				if (o._zod.def.when) {
-					if (sc(t) || !o._zod.def.when(t)) continue;
+					if (cc(t) || !o._zod.def.when(t)) continue;
 				} else if (i) continue;
 				let n = t.issues.length, s = o._zod.check(t);
-				if (s instanceof Promise && r?.async === !1) throw new ml();
+				if (s instanceof Promise && r?.async === !1) throw new hl();
 				if (a || s instanceof Promise) a = (a ?? Promise.resolve()).then(async () => {
-					await s, t.issues.length !== n && (dc(t.issues, n, e), i ||= oc(t, n));
+					await s, t.issues.length !== n && (fc(t.issues, n, e), i ||= sc(t, n));
 				});
 				else {
 					if (t.issues.length === n) continue;
-					dc(t.issues, n, e), i ||= oc(t, n);
+					fc(t.issues, n, e), i ||= sc(t, n);
 				}
 			}
 			return a ? a.then(() => t) : t;
 		}, n = (n, r, a) => {
-			if (oc(n)) return n.aborted = !0, n;
+			if (sc(n)) return n.aborted = !0, n;
 			let o = t(r, i, a);
 			if (o instanceof Promise) {
-				if (a.async === !1) throw new ml();
+				if (a.async === !1) throw new hl();
 				return o.then((t) => e._zod.parse(t, a));
 			}
 			return e._zod.parse(o, a);
@@ -7989,7 +8003,7 @@ ${t.join("\n")}
 			}
 			let o = e._zod.parse(r, a);
 			if (o instanceof Promise) {
-				if (a.async === !1) throw new ml();
+				if (a.async === !1) throw new hl();
 				return o.then((e) => t(e, i, a));
 			}
 			return t(o, i, a);
@@ -7997,20 +8011,20 @@ ${t.join("\n")}
 	}
 }, {
 	get "~standard"() {
-		return nl(this, "~standard", om(this));
+		return rl(this, "~standard", sm(this));
 	},
 	set "~standard"(e) {
-		tl(this, "~standard", e);
+		nl(this, "~standard", e);
 	}
-}), im = (e, t) => e.issues.length ? { issues: e.issues.map((e) => fc(e, t, _l())) } : { value: e.value };
-async function am(e, t) {
+}), am = (e, t) => e.issues.length ? { issues: e.issues.map((e) => pc(e, t, eu())) } : { value: e.value };
+async function om(e, t) {
 	let n = { async: !0 };
-	return im(await e._zod.run({
+	return am(await e._zod.run({
 		value: t,
 		issues: []
 	}, n), n);
 }
-function om(e) {
+function sm(e) {
 	return {
 		validate: (t) => {
 			let n = { async: !1 };
@@ -8019,16 +8033,16 @@ function om(e) {
 					value: t,
 					issues: []
 				}, n);
-				if (!(r instanceof Promise)) return im(r, n);
+				if (!(r instanceof Promise)) return am(r, n);
 			} catch {}
-			return am(e, t);
+			return om(e, t);
 		},
 		vendor: "zod",
 		version: 1
 	};
 }
-var sm = /*@__PURE__*/ P("$ZodString", (e, t) => {
-	F.init(e, t), e._zod.pattern = t.pattern ?? mf, e._zod.parse = (n, r) => {
+var cm = /*@__PURE__*/ P("$ZodString", (e, t) => {
+	F.init(e, t), e._zod.pattern = t.pattern ?? hf, e._zod.parse = (n, r) => {
 		if (t.coerce) try {
 			n.value = String(n.value);
 		} catch {}
@@ -8040,10 +8054,10 @@ var sm = /*@__PURE__*/ P("$ZodString", (e, t) => {
 		}), n;
 	};
 }), I = /*@__PURE__*/ P("$ZodStringFormat", (e, t) => {
-	fp.init(e, t), sm.init(e, t);
-}), cm = /*@__PURE__*/ P("$ZodGUID", (e, t) => {
-	t.pattern ??= hd, I.init(e, t);
-}), lm = /*@__PURE__*/ P("$ZodUUID", (e, t) => {
+	pp.init(e, t), cm.init(e, t);
+}), lm = /*@__PURE__*/ P("$ZodGUID", (e, t) => {
+	t.pattern ??= gd, I.init(e, t);
+}), um = /*@__PURE__*/ P("$ZodUUID", (e, t) => {
 	if (t.version) {
 		let e = {
 			v1: 1,
@@ -8056,24 +8070,24 @@ var sm = /*@__PURE__*/ P("$ZodString", (e, t) => {
 			v8: 8
 		}[t.version];
 		if (e === void 0) throw Error(`Invalid UUID version: "${t.version}"`);
-		t.pattern ??= gd(e);
-	} else t.pattern ??= gd();
+		t.pattern ??= _d(e);
+	} else t.pattern ??= _d();
 	I.init(e, t);
-}), um = /*@__PURE__*/ P("$ZodEmail", (e, t) => {
-	t.pattern ??= _d, I.init(e, t);
+}), dm = /*@__PURE__*/ P("$ZodEmail", (e, t) => {
+	t.pattern ??= ef, I.init(e, t);
 });
-function dm(e) {
+function fm(e) {
 	try {
 		return typeof URL < "u" && typeof URL.canParse == "function" ? URL.canParse(e) : (new URL(e), !0);
 	} catch {
 		return !1;
 	}
 }
-function fm(e, t) {
-	return !("normalize" in t) && !("hostname" in t) && !("protocol" in t) ? dm(e) || 2 : pm(e, t);
-}
 function pm(e, t) {
-	if (!t.normalize && t.protocol?.source === cf.source && !/^https?:\/\//i.test(e)) return 1;
+	return !("normalize" in t) && !("hostname" in t) && !("protocol" in t) ? fm(e) || 2 : mm(e, t);
+}
+function mm(e, t) {
+	if (!t.normalize && t.protocol?.source === lf.source && !/^https?:\/\//i.test(e)) return 1;
 	try {
 		if (typeof URL < "u") {
 			let t = URL;
@@ -8084,20 +8098,20 @@ function pm(e, t) {
 		return 2;
 	}
 }
-var mm = /[\t\n\r]/g;
-function hm(e) {
-	return e.replace(mm, "");
-}
-function gm(e, t) {
-	return t.lastIndex = 0, t.test(e.hostname);
+var hm = /[\t\n\r]/g;
+function gm(e) {
+	return e.replace(hm, "");
 }
 function _m(e, t) {
+	return t.lastIndex = 0, t.test(e.hostname);
+}
+function eh(e, t) {
 	return t.lastIndex = 0, t.test(e.protocol.endsWith(":") ? e.protocol.slice(0, -1) : e.protocol);
 }
-var eh = /*@__PURE__*/ P("$ZodURL", (e, t) => {
+var th = /*@__PURE__*/ P("$ZodURL", (e, t) => {
 	I.init(e, t), e._zod.check = (n) => {
 		try {
-			let r = n.value.trim(), i = fm(r, t);
+			let r = n.value.trim(), i = pm(r, t);
 			if (i === 1) {
 				n.issues.push({
 					code: "invalid_format",
@@ -8120,10 +8134,10 @@ var eh = /*@__PURE__*/ P("$ZodURL", (e, t) => {
 				return;
 			}
 			if (i === !0) {
-				n.value = hm(r);
+				n.value = gm(r);
 				return;
 			}
-			t.hostname && !gm(i, t.hostname) && n.issues.push({
+			t.hostname && !_m(i, t.hostname) && n.issues.push({
 				code: "invalid_format",
 				format: "url",
 				note: "Invalid hostname",
@@ -8131,7 +8145,7 @@ var eh = /*@__PURE__*/ P("$ZodURL", (e, t) => {
 				input: n.value,
 				inst: e,
 				continue: !t.abort
-			}), t.protocol && !_m(i, t.protocol) && n.issues.push({
+			}), t.protocol && !eh(i, t.protocol) && n.issues.push({
 				code: "invalid_format",
 				format: "url",
 				note: "Invalid protocol",
@@ -8139,7 +8153,7 @@ var eh = /*@__PURE__*/ P("$ZodURL", (e, t) => {
 				input: n.value,
 				inst: e,
 				continue: !t.abort
-			}), n.value = t.normalize ? i.href : hm(r);
+			}), n.value = t.normalize ? i.href : gm(r);
 		} catch {
 			n.issues.push({
 				code: "invalid_format",
@@ -8150,42 +8164,42 @@ var eh = /*@__PURE__*/ P("$ZodURL", (e, t) => {
 			});
 		}
 	};
-}), th = /*@__PURE__*/ P("$ZodEmoji", (e, t) => {
-	t.pattern ??= new RegExp(ef, "u"), I.init(e, t);
-}), nh = /*@__PURE__*/ P("$ZodNanoID", (e, t) => {
+}), nh = /*@__PURE__*/ P("$ZodEmoji", (e, t) => {
+	t.pattern ??= new RegExp(tf, "u"), I.init(e, t);
+}), rh = /*@__PURE__*/ P("$ZodNanoID", (e, t) => {
 	if (t.length !== void 0 && (!Number.isInteger(t.length) || t.length < 1)) throw Error(`Invalid nanoid length: ${t.length}`);
-	t.pattern ??= t.length === void 0 ? pd : function(e) {
+	t.pattern ??= t.length === void 0 ? md : function(e) {
 		return RegExp(`^[a-zA-Z0-9_-]{${e}}$`);
 	}(t.length), I.init(e, t);
-}), rh = /*@__PURE__*/ P("$ZodCUID", (e, t) => {
-	t.pattern ??= cd, I.init(e, t);
-}), ih = /*@__PURE__*/ P("$ZodCUID2", (e, t) => {
+}), ih = /*@__PURE__*/ P("$ZodCUID", (e, t) => {
 	t.pattern ??= ld, I.init(e, t);
-}), ah = /*@__PURE__*/ P("$ZodULID", (e, t) => {
+}), ah = /*@__PURE__*/ P("$ZodCUID2", (e, t) => {
 	t.pattern ??= ud, I.init(e, t);
-}), oh = /*@__PURE__*/ P("$ZodXID", (e, t) => {
+}), oh = /*@__PURE__*/ P("$ZodULID", (e, t) => {
 	t.pattern ??= dd, I.init(e, t);
-}), sh = /*@__PURE__*/ P("$ZodKSUID", (e, t) => {
+}), sh = /*@__PURE__*/ P("$ZodXID", (e, t) => {
 	t.pattern ??= fd, I.init(e, t);
-}), ch = /*@__PURE__*/ P("$ZodISODateTime", (e, t) => {
-	t.pattern ??= pf(t), I.init(e, t);
-}), lh = /*@__PURE__*/ P("$ZodISODate", (e, t) => {
-	t.pattern ??= df, I.init(e, t);
-}), uh = /*@__PURE__*/ P("$ZodISOTime", (e, t) => {
+}), ch = /*@__PURE__*/ P("$ZodKSUID", (e, t) => {
+	t.pattern ??= pd, I.init(e, t);
+}), lh = /*@__PURE__*/ P("$ZodISODateTime", (e, t) => {
+	t.pattern ??= mf(t), I.init(e, t);
+}), uh = /*@__PURE__*/ P("$ZodISODate", (e, t) => {
+	t.pattern ??= ff, I.init(e, t);
+}), dh = /*@__PURE__*/ P("$ZodISOTime", (e, t) => {
 	t.pattern ??= function(e) {
-		return RegExp(`^${ff(e)}$`);
+		return RegExp(`^${pf(e)}$`);
 	}(t), I.init(e, t);
-}), dh = /*@__PURE__*/ P("$ZodISODuration", (e, t) => {
-	t.pattern ??= md, I.init(e, t);
-}), fh = /*@__PURE__*/ P("$ZodIPv4", (e, t) => {
-	t.pattern ??= tf, I.init(e, t);
-}), ph = /^[0-9a-fA-F:.]+$/;
-function mh(e) {
-	return ph.test(e) ? dm(`http://[${e}]`) : !1;
+}), fh = /*@__PURE__*/ P("$ZodISODuration", (e, t) => {
+	t.pattern ??= hd, I.init(e, t);
+}), ph = /*@__PURE__*/ P("$ZodIPv4", (e, t) => {
+	t.pattern ??= nf, I.init(e, t);
+}), mh = /^[0-9a-fA-F:.]+$/;
+function hh(e) {
+	return mh.test(e) ? fm(`http://[${e}]`) : !1;
 }
-var hh = /*@__PURE__*/ P("$ZodIPv6", (e, t) => {
-	t.pattern ??= nf, I.init(e, t), e._zod.check = (n) => {
-		mh(n.value) || n.issues.push({
+var gh = /*@__PURE__*/ P("$ZodIPv6", (e, t) => {
+	t.pattern ??= rf, I.init(e, t), e._zod.check = (n) => {
+		hh(n.value) || n.issues.push({
 			code: "invalid_format",
 			format: "ipv6",
 			input: n.value,
@@ -8193,20 +8207,20 @@ var hh = /*@__PURE__*/ P("$ZodIPv6", (e, t) => {
 			continue: !t.abort
 		});
 	};
-}), gh = /*@__PURE__*/ P("$ZodCIDRv4", (e, t) => {
-	t.pattern ??= rf, I.init(e, t);
+}), _h = /*@__PURE__*/ P("$ZodCIDRv4", (e, t) => {
+	t.pattern ??= af, I.init(e, t);
 });
-function _h(e) {
+function eg(e) {
 	let t = e.split("/");
 	if (t.length !== 2) return !1;
 	let [n, r] = t;
 	if (!r) return !1;
 	let i = Number(r);
-	return `${i}` !== r || i < 0 || i > 128 ? !1 : mh(n);
+	return `${i}` !== r || i < 0 || i > 128 ? !1 : hh(n);
 }
-var eg = /*@__PURE__*/ P("$ZodCIDRv6", (e, t) => {
-	t.pattern ??= af, I.init(e, t), e._zod.check = (n) => {
-		_h(n.value) || n.issues.push({
+var tg = /*@__PURE__*/ P("$ZodCIDRv6", (e, t) => {
+	t.pattern ??= of, I.init(e, t), e._zod.check = (n) => {
+		eg(n.value) || n.issues.push({
 			code: "invalid_format",
 			format: "cidrv6",
 			input: n.value,
@@ -8215,7 +8229,7 @@ var eg = /*@__PURE__*/ P("$ZodCIDRv6", (e, t) => {
 		});
 	};
 });
-function tg(e) {
+function ng(e) {
 	if (e === "") return !0;
 	if (/\s/.test(e) || e.length % 4 != 0) return !1;
 	try {
@@ -8224,9 +8238,9 @@ function tg(e) {
 		return !1;
 	}
 }
-var ng = /^[0-9a-zA-Z+/]*={0,2}$/, rg = /*@__PURE__*/ P("$ZodBase64", (e, t) => {
-	t.pattern ??= ng, I.init(e, t), e._zod.check = (n) => {
-		tg(n.value) || n.issues.push({
+var rg = /^[0-9a-zA-Z+/]*={0,2}$/, ig = /*@__PURE__*/ P("$ZodBase64", (e, t) => {
+	t.pattern ??= rg, I.init(e, t), e._zod.check = (n) => {
+		ng(n.value) || n.issues.push({
 			code: "invalid_format",
 			format: "base64",
 			input: n.value,
@@ -8234,15 +8248,15 @@ var ng = /^[0-9a-zA-Z+/]*={0,2}$/, rg = /*@__PURE__*/ P("$ZodBase64", (e, t) => 
 			continue: !t.abort
 		});
 	};
-}), ig = /^[A-Za-z0-9_-]*$/;
-function ag(e) {
-	if (!ig.test(e)) return !1;
+}), ag = /^[A-Za-z0-9_-]*$/;
+function og(e) {
+	if (!ag.test(e)) return !1;
 	let t = e.replace(/[-_]/g, (e) => e === "-" ? "+" : "/");
-	return tg(t.padEnd(Math.ceil(t.length / 4) * 4, "="));
+	return ng(t.padEnd(Math.ceil(t.length / 4) * 4, "="));
 }
-var og = /*@__PURE__*/ P("$ZodBase64URL", (e, t) => {
-	t.pattern ??= ig, I.init(e, t), e._zod.check = (n) => {
-		ag(n.value) || n.issues.push({
+var sg = /*@__PURE__*/ P("$ZodBase64URL", (e, t) => {
+	t.pattern ??= ag, I.init(e, t), e._zod.check = (n) => {
+		og(n.value) || n.issues.push({
 			code: "invalid_format",
 			format: "base64url",
 			input: n.value,
@@ -8250,10 +8264,10 @@ var og = /*@__PURE__*/ P("$ZodBase64URL", (e, t) => {
 			continue: !t.abort
 		});
 	};
-}), sg = /*@__PURE__*/ P("$ZodE164", (e, t) => {
-	t.pattern ??= lf, I.init(e, t);
+}), cg = /*@__PURE__*/ P("$ZodE164", (e, t) => {
+	t.pattern ??= uf, I.init(e, t);
 });
-function cg(e, t = null) {
+function lg(e, t = null) {
 	try {
 		let n = e.split(".");
 		if (n.length !== 3) return !1;
@@ -8265,9 +8279,9 @@ function cg(e, t = null) {
 		return !1;
 	}
 }
-var lg = /*@__PURE__*/ P("$ZodJWT", (e, t) => {
+var ug = /*@__PURE__*/ P("$ZodJWT", (e, t) => {
 	I.init(e, t), e._zod.check = (n) => {
-		cg(n.value, t.alg) || n.issues.push({
+		lg(n.value, t.alg) || n.issues.push({
 			code: "invalid_format",
 			format: "jwt",
 			input: n.value,
@@ -8275,8 +8289,8 @@ var lg = /*@__PURE__*/ P("$ZodJWT", (e, t) => {
 			continue: !t.abort
 		});
 	};
-}), ug = /*@__PURE__*/ P("$ZodNumber", (e, t) => {
-	F.init(e, t), e._zod.pattern = gf, e._zod.parse = (n, r) => {
+}), dg = /*@__PURE__*/ P("$ZodNumber", (e, t) => {
+	F.init(e, t), e._zod.pattern = _f, e._zod.parse = (n, r) => {
 		if (t.coerce) try {
 			n.value = Number(n.value);
 		} catch {}
@@ -8291,10 +8305,10 @@ var lg = /*@__PURE__*/ P("$ZodJWT", (e, t) => {
 			...a ? { received: a } : {}
 		}), n;
 	};
-}), dg = /*@__PURE__*/ P("$ZodNumberFormat", (e, t) => {
-	cp.init(e, t), ug.init(e, t);
-}), fg = /*@__PURE__*/ P("$ZodBoolean", (e, t) => {
-	F.init(e, t), e._zod.pattern = _f, e._zod.parse = (n, r) => {
+}), fg = /*@__PURE__*/ P("$ZodNumberFormat", (e, t) => {
+	lp.init(e, t), dg.init(e, t);
+}), pg = /*@__PURE__*/ P("$ZodBoolean", (e, t) => {
+	F.init(e, t), e._zod.pattern = ep, e._zod.parse = (n, r) => {
 		if (t.coerce) try {
 			n.value = !!n.value;
 		} catch {}
@@ -8306,9 +8320,9 @@ var lg = /*@__PURE__*/ P("$ZodJWT", (e, t) => {
 			inst: e
 		}), n;
 	};
-}), pg = /*@__PURE__*/ P("$ZodUnknown", (e, t) => {
+}), mg = /*@__PURE__*/ P("$ZodUnknown", (e, t) => {
 	F.init(e, t), e._zod.parse = (e) => e;
-}), mg = /*@__PURE__*/ P("$ZodNever", (e, t) => {
+}), hg = /*@__PURE__*/ P("$ZodNever", (e, t) => {
 	F.init(e, t), e._zod.parse = (t, n) => (t.issues.push({
 		expected: "never",
 		code: "invalid_type",
@@ -8316,28 +8330,28 @@ var lg = /*@__PURE__*/ P("$ZodJWT", (e, t) => {
 		inst: e
 	}), t);
 });
-function hg(e, t) {
-	let n = uc(e._zod.def.checks);
+function gg(e, t) {
+	let n = dc(e._zod.def.checks);
 	if (!n.length) return;
 	let r = Math.min(...n.map((e) => e[0])), i = e._zod.parse;
 	e._zod.parse = (n, a) => {
 		let o = t(n.value);
 		if (o > r && !a?.skipChecks && a?.direction !== "backward") {
-			for (let [t, r] of uc(e._zod.def.checks)) if (o > t && r._zod.def.when(n)) {
+			for (let [t, r] of dc(e._zod.def.checks)) if (o > t && r._zod.def.when(n)) {
 				let t = n.issues.length;
-				return r._zod.check(n), n.issues[t].continue = !1, dc(n.issues, t, e), n;
+				return r._zod.check(n), n.issues[t].continue = !1, fc(n.issues, t, e), n;
 			}
 		}
 		return i(n, a);
 	};
 }
-var gg = (e) => Array.isArray(e) ? e.length : -1;
-function _g(e, t, n) {
-	e.issues.length && t.issues.push(...cc(n, e.issues)), t.value[n] = e.value;
+var _g = (e) => Array.isArray(e) ? e.length : -1;
+function e_(e, t, n) {
+	e.issues.length && t.issues.push(...lc(n, e.issues)), t.value[n] = e.value;
 }
-var e_ = /*@__PURE__*/ P("$ZodArray", (e, t) => {
+var t_ = /*@__PURE__*/ P("$ZodArray", (e, t) => {
 	F.init(e, t);
-	let n = gl.memoizer;
+	let n = _l.memoizer;
 	n?.attach(e), e._zod.parse = (r, i) => {
 		let a = r.value;
 		if (!Array.isArray(a)) return r.issues.push({
@@ -8353,18 +8367,18 @@ var e_ = /*@__PURE__*/ P("$ZodArray", (e, t) => {
 				value: n,
 				issues: []
 			}, i);
-			if (c instanceof Promise) o.push(c.then((t) => _g(t, r, e)));
-			else if (_g(c, r, e), s && c.issues.length !== 0 && oc(c)) break;
+			if (c instanceof Promise) o.push(c.then((t) => e_(t, r, e)));
+			else if (e_(c, r, e), s && c.issues.length !== 0 && sc(c)) break;
 		}
 		return o.length ? Promise.all(o).then(() => r) : r;
-	}, hg(e, gg);
+	}, gg(e, _g);
 });
-function t_(e, t, n, r, i, a) {
+function n_(e, t, n, r, i, a) {
 	let o = n in r, s = a === "optional";
 	if (o || !s || i !== "optional") {
 		if (e.issues.length) {
 			if (i !== void 0 && s && !o) return;
-			t.issues.push(...cc(n, e.issues));
+			t.issues.push(...lc(n, e.issues));
 		}
 		!o && i === void 0 ? e.issues.length || t.issues.push({
 			code: "invalid_type",
@@ -8374,9 +8388,9 @@ function t_(e, t, n, r, i, a) {
 		}) : e.value === void 0 ? (o || i === "defaulted" && !s) && (t.value[n] = void 0) : t.value[n] = e.value;
 	}
 }
-var n_ = [];
-function r_(e) {
-	let t = Object.keys(e.shape), n = Object.getOwnPropertySymbols(e.shape), r = n.length ? n : n_, i = r.length ? [...t, ...r] : t;
+var r_ = [];
+function i_(e) {
+	let t = Object.keys(e.shape), n = Object.getOwnPropertySymbols(e.shape), r = n.length ? n : r_, i = r.length ? [...t, ...r] : t;
 	for (let t of i) if (!e.shape?.[t]?._zod?.traits?.has("$ZodType")) throw Error(`Invalid element at key "${String(t)}": expected a Zod schema`);
 	let a = function(e) {
 		return Object.keys(e).filter((t) => e[t]._zod.optin !== void 0 && e[t]._zod.optout === "optional");
@@ -8390,11 +8404,11 @@ function r_(e) {
 		optionalKeys: new Set(a)
 	};
 }
-function i_(e, t, n, r, i, a, o) {
+function a_(e, t, n, r, i, a, o) {
 	let s = [], c = i.keySet, l = i.catchall._zod, u = l.def.type, d = l.optin, f = l.optout, p = 0;
 	for (let i in t) {
 		if (o && n.issues.length !== p) {
-			if (oc(n, p)) break;
+			if (sc(n, p)) break;
 			p = n.issues.length;
 		}
 		if (c.has(i)) continue;
@@ -8410,7 +8424,7 @@ function i_(e, t, n, r, i, a, o) {
 			value: t[i],
 			issues: []
 		}, r);
-		a instanceof Promise ? e.push(a.then((e) => t_(e, n, i, t, d, f))) : t_(a, n, i, t, d, f);
+		a instanceof Promise ? e.push(a.then((e) => n_(e, n, i, t, d, f))) : n_(a, n, i, t, d, f);
 	}
 	return s.length && n.issues.push({
 		code: "unrecognized_keys",
@@ -8420,7 +8434,7 @@ function i_(e, t, n, r, i, a, o) {
 		continue: !0
 	}), e.length ? Promise.all(e).then(() => n) : n;
 }
-var a_ = /*@__PURE__*/ P("$ZodObject", (e, t) => {
+var o_ = /*@__PURE__*/ P("$ZodObject", (e, t) => {
 	F.init(e, t);
 	let n = Object.getOwnPropertyDescriptor(t, "shape"), r = n?.get ? n.get.raw : t.shape ?? {};
 	if (r) {
@@ -8430,20 +8444,20 @@ var a_ = /*@__PURE__*/ P("$ZodObject", (e, t) => {
 		};
 		e.raw = r, Object.defineProperty(t, "shape", { get: e });
 	}
-	let i = fo(() => r_(t));
+	let i = po(() => i_(t));
 	N(e, "propValues", (e) => {
 		let t = e.def.shape, n = {};
 		for (let e in t) {
 			let r = t[e]._zod;
 			if (r.values) {
-				Object.prototype.hasOwnProperty.call(n, e) || mo(n, e, /* @__PURE__ */ new Set());
+				Object.prototype.hasOwnProperty.call(n, e) || ho(n, e, /* @__PURE__ */ new Set());
 				for (let t of r.values) n[e].add(t);
 				r.optin !== void 0 && n[e].add(void 0);
 			}
 		}
 		return n;
 	});
-	let a = os, o = t.catchall, s, c = gl.memoizer;
+	let a = ss, o = t.catchall, s, c = _l.memoizer;
 	c?.attach(e), e._zod.parse = (t, n) => {
 		s ??= i.value;
 		let r = t.value;
@@ -8457,7 +8471,7 @@ var a_ = /*@__PURE__*/ P("$ZodObject", (e, t) => {
 		let l = [], u = s.shape, d = n?.abortEarly, f = t.issues.length;
 		for (let e of s.allKeys) {
 			if (d && t.issues.length !== f) {
-				if (oc(t, f)) break;
+				if (sc(t, f)) break;
 				f = t.issues.length;
 			}
 			if (e === "__proto__") continue;
@@ -8465,14 +8479,14 @@ var a_ = /*@__PURE__*/ P("$ZodObject", (e, t) => {
 				value: r[e],
 				issues: []
 			}, n);
-			s instanceof Promise ? l.push(s.then((n) => t_(n, t, e, r, a, o))) : t_(s, t, e, r, a, o);
+			s instanceof Promise ? l.push(s.then((n) => n_(n, t, e, r, a, o))) : n_(s, t, e, r, a, o);
 		}
-		return o ? i_(l, r, t, n, i.value, e, d === !0) : l.length ? Promise.all(l).then(() => t) : t;
+		return o ? a_(l, r, t, n, i.value, e, d === !0) : l.length ? Promise.all(l).then(() => t) : t;
 	};
-}), o_ = /*@__PURE__*/ P("$ZodObjectJIT", (e, t) => {
-	a_.init(e, t);
-	let n = e._zod.parse, r = fo(() => r_(t)), i = gl.memoizer, a = (t) => {
-		let n = r.value, a = n.symbolKeys, o = new nm(["payload", "ctx"], {
+}), s_ = /*@__PURE__*/ P("$ZodObjectJIT", (e, t) => {
+	o_.init(e, t);
+	let n = e._zod.parse, r = po(() => i_(t)), i = _l.memoizer, a = (t) => {
+		let n = r.value, a = n.symbolKeys, o = new rm(["payload", "ctx"], {
 			shape: t,
 			inst: e,
 			memo: i,
@@ -8495,7 +8509,7 @@ var a_ = /*@__PURE__*/ P("$ZodObject", (e, t) => {
 		o.write(i ? "const newResult = memo.alloc(inst, payload, {}, ctx);" : "const newResult = {};");
 		for (let e of n.allKeys) {
 			if (e === "__proto__") continue;
-			let n = l[e], r = typeof e == "symbol" ? `syms[${a.indexOf(e)}]` : is(e), i = `${r} in input`, u = t[e], d = u?._zod?.optin, f = d !== void 0, p = u?._zod?.optout === "optional";
+			let n = l[e], r = typeof e == "symbol" ? `syms[${a.indexOf(e)}]` : as(e), i = `${r} in input`, u = t[e], d = u?._zod?.optin, f = d !== void 0, p = u?._zod?.optout === "optional";
 			if (o.write(`const ${n} = ${s(r)};`), f && p) {
 				let e = d === "optional" ? `${n}_present` : `${n}.value !== undefined || ${n}_present`;
 				o.write(`
@@ -8541,11 +8555,11 @@ var a_ = /*@__PURE__*/ P("$ZodObject", (e, t) => {
       `);
 		}
 		return o.write("payload.value = newResult;"), o.write("return payload;"), o.compile();
-	}, o, s = os, c = !gl.jitless, l = c && ss.value, u = t.catchall, d;
+	}, o, s = ss, c = !_l.jitless, l = c && cs.value, u = t.catchall, d;
 	e._zod.parse = (i, f) => {
 		d ??= r.value;
 		let p = i.value;
-		return s(p) ? c && l && f?.async === !1 && f.jitless !== !0 ? (o ||= a(t.shape), i = o(i, f), u ? i_([], p, i, f, d, e, f?.abortEarly === !0) : i) : n(i, f) : (i.issues.push({
+		return s(p) ? c && l && f?.async === !1 && f.jitless !== !0 ? (o ||= a(t.shape), i = o(i, f), u ? a_([], p, i, f, d, e, f?.abortEarly === !0) : i) : n(i, f) : (i.issues.push({
 			expected: "object",
 			code: "invalid_type",
 			input: p,
@@ -8553,23 +8567,23 @@ var a_ = /*@__PURE__*/ P("$ZodObject", (e, t) => {
 		}), i);
 	};
 });
-function s_(e, t, n, r) {
+function c_(e, t, n, r) {
 	for (let n of e) if (n.issues.length === 0) return t.value = n.value, t;
-	let i = e.filter((e) => !oc(e));
+	let i = e.filter((e) => !sc(e));
 	return i.length === 1 ? (t.value = i[0].value, i[0]) : (t.issues.push({
 		code: "invalid_union",
 		input: t.value,
 		inst: n,
-		errors: e.map((e) => e.issues.map((e) => fc(e, r, _l())))
+		errors: e.map((e) => e.issues.map((e) => pc(e, r, eu())))
 	}), t);
 }
-var c_ = /*@__PURE__*/ P("$ZodUnion", (e, t) => {
+var l_ = /*@__PURE__*/ P("$ZodUnion", (e, t) => {
 	F.init(e, t), N(e, "optin", (e) => e.def.options.some((e) => e._zod.optin === "defaulted") ? "defaulted" : e.def.options.some((e) => e._zod.optin !== void 0) ? "optional" : void 0), N(e, "optout", (e) => e.def.options.some((e) => e._zod.optout === "optional") ? "optional" : void 0), N(e, "values", (e) => {
 		if (e.def.options.every((e) => e._zod.values)) return new Set(e.def.options.flatMap((e) => Array.from(e._zod.values)));
 	}), N(e, "pattern", (e) => {
 		if (e.def.options.every((e) => e._zod.pattern)) {
 			let t = e.def.options.map((e) => e._zod.pattern);
-			return RegExp(`^(${t.map((e) => po(e.source)).join("|")})$`);
+			return RegExp(`^(${t.map((e) => mo(e.source)).join("|")})$`);
 		}
 	});
 	let n = t.options.length === 1 ? t.options[0]._zod.run : null;
@@ -8587,10 +8601,10 @@ var c_ = /*@__PURE__*/ P("$ZodUnion", (e, t) => {
 				o.push(t);
 			}
 		}
-		return a ? Promise.all(o).then((t) => s_(t, r, e, i)) : s_(o, r, e, i);
+		return a ? Promise.all(o).then((t) => c_(t, r, e, i)) : c_(o, r, e, i);
 	};
 });
-function l_(e) {
+function u_(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e.options) {
 		let r = n._zod.propValues?.[e.discriminator];
@@ -8602,8 +8616,8 @@ function l_(e) {
 	}
 	return t;
 }
-var u_ = /*@__PURE__*/ P("$ZodDiscriminatedUnion", (e, t) => {
-	t.inclusive = !1, c_.init(e, t);
+var d_ = /*@__PURE__*/ P("$ZodDiscriminatedUnion", (e, t) => {
+	t.inclusive = !1, l_.init(e, t);
 	let n = e._zod.parse;
 	N(e, "propValues", (e) => {
 		let t = {}, n = 0;
@@ -8612,19 +8626,19 @@ var u_ = /*@__PURE__*/ P("$ZodDiscriminatedUnion", (e, t) => {
 			if (!i || Object.keys(i).length === 0) throw Error(`Invalid discriminated union option at index "${e.def.options.indexOf(r)}"`);
 			i[e.def.discriminator]?.has(void 0) && n++;
 			for (let [e, n] of Object.entries(i)) {
-				Object.prototype.hasOwnProperty.call(t, e) || mo(t, e, /* @__PURE__ */ new Set());
+				Object.prototype.hasOwnProperty.call(t, e) || ho(t, e, /* @__PURE__ */ new Set());
 				for (let r of n) t[e].add(r);
 			}
 		}
 		return !e.def.unionFallback && n > 1 && t[e.def.discriminator]?.delete(void 0), t;
 	}), t.options.forEach((e, n) => {
-		let r = ho(e._zod.def);
+		let r = go(e._zod.def);
 		if (r && !Object.prototype.hasOwnProperty.call(r, t.discriminator)) throw Error(`Invalid discriminated union option at index "${n}"`);
 	});
-	let r = fo(() => l_(t));
+	let r = po(() => u_(t));
 	e._zod.parse = (i, a) => {
 		let o = i.value;
-		if (!os(o)) return i.issues.push({
+		if (!ss(o)) return i.issues.push({
 			code: "invalid_type",
 			expected: "object",
 			input: o,
@@ -8642,7 +8656,7 @@ var u_ = /*@__PURE__*/ P("$ZodDiscriminatedUnion", (e, t) => {
 			inst: e
 		}), i);
 	};
-}), d_ = /*@__PURE__*/ P("$ZodIntersection", (e, t) => {
+}), f_ = /*@__PURE__*/ P("$ZodIntersection", (e, t) => {
 	F.init(e, t), e._zod.parse = (e, n) => {
 		let r = e.value, i = t.left._zod.run({
 			value: r,
@@ -8651,15 +8665,15 @@ var u_ = /*@__PURE__*/ P("$ZodDiscriminatedUnion", (e, t) => {
 			value: r,
 			issues: []
 		}, n);
-		return i instanceof Promise || a instanceof Promise ? Promise.all([i, a]).then(([t, n]) => p_(e, t, n)) : p_(e, i, a);
+		return i instanceof Promise || a instanceof Promise ? Promise.all([i, a]).then(([t, n]) => m_(e, t, n)) : m_(e, i, a);
 	};
 });
-function f_(e, t) {
+function p_(e, t) {
 	if (e === t || e instanceof Date && t instanceof Date && +e == +t) return {
 		valid: !0,
 		data: e
 	};
-	if (cs(e) && cs(t)) {
+	if (ls(e) && ls(t)) {
 		let n = Object.keys(t), r = Object.keys(e).filter((e) => n.indexOf(e) !== -1), i = {
 			...e,
 			...t
@@ -8667,7 +8681,7 @@ function f_(e, t) {
 		Object.prototype.hasOwnProperty.call(i, "__proto__") && delete i.__proto__;
 		for (let n of r) {
 			if (n === "__proto__") continue;
-			let r = f_(e[n], t[n]);
+			let r = p_(e[n], t[n]);
 			if (!r.valid) return {
 				valid: !1,
 				mergeErrorPath: [n, ...r.mergeErrorPath]
@@ -8686,7 +8700,7 @@ function f_(e, t) {
 		};
 		let n = [];
 		for (let r = 0; r < e.length; r++) {
-			let i = f_(e[r], t[r]);
+			let i = p_(e[r], t[r]);
 			if (!i.valid) return {
 				valid: !1,
 				mergeErrorPath: [r, ...i.mergeErrorPath]
@@ -8703,7 +8717,7 @@ function f_(e, t) {
 		mergeErrorPath: []
 	};
 }
-function p_(e, t, n) {
+function m_(e, t, n) {
 	let r = /* @__PURE__ */ new Map(), i, a = /* @__PURE__ */ new Map(), o = (e, t) => {
 		let n;
 		if (e.code === "unrecognized_keys" && !e.path?.length) i ??= e, n = e.keys;
@@ -8725,19 +8739,19 @@ function p_(e, t, n) {
 		});
 		for (let n of s) !t.includes(n) && a.has(n) && e.issues.push(a.get(n));
 	}
-	let c = f_(t.value, n.value);
+	let c = p_(t.value, n.value);
 	if (!c.valid) {
-		if (oc(e)) return e;
+		if (sc(e)) return e;
 		throw Error(`Unmergable intersection. Error path: ${JSON.stringify(c.mergeErrorPath)}`);
 	}
 	return e.value = c.data, e;
 }
-var m_ = /*@__PURE__*/ P("$ZodRecord", (e, t) => {
+var h_ = /*@__PURE__*/ P("$ZodRecord", (e, t) => {
 	F.init(e, t);
-	let n = gl.memoizer;
+	let n = _l.memoizer;
 	n?.attach(e), e._zod.parse = (r, i) => {
 		let a = r.value;
-		if (!cs(a)) return r.issues.push({
+		if (!ls(a)) return r.issues.push({
 			expected: "record",
 			code: "invalid_type",
 			input: a,
@@ -8758,7 +8772,7 @@ var m_ = /*@__PURE__*/ P("$ZodRecord", (e, t) => {
 					r.issues.push({
 						code: "invalid_key",
 						origin: "record",
-						issues: s.issues.map((e) => fc(e, i, _l())),
+						issues: s.issues.map((e) => pc(e, i, eu())),
 						input: n,
 						path: [n],
 						inst: e
@@ -8772,8 +8786,8 @@ var m_ = /*@__PURE__*/ P("$ZodRecord", (e, t) => {
 					issues: []
 				}, i);
 				u instanceof Promise ? o.push(u.then((e) => {
-					e.issues.length && r.issues.push(...cc(n, e.issues)), r.value[l] = e.value;
-				})) : (u.issues.length && r.issues.push(...cc(n, u.issues)), r.value[l] = u.value);
+					e.issues.length && r.issues.push(...lc(n, e.issues)), r.value[l] = e.value;
+				})) : (u.issues.length && r.issues.push(...lc(n, u.issues)), r.value[l] = u.value);
 			}
 			for (let e in a) if (!c.has(e)) {
 				if (t.mode === "loose") {
@@ -8798,7 +8812,7 @@ var m_ = /*@__PURE__*/ P("$ZodRecord", (e, t) => {
 					issues: []
 				}, i);
 				if (l instanceof Promise) throw Error("Async schemas not supported in object keys currently");
-				if (typeof n == "string" && gf.test(n) && l.issues.length) {
+				if (typeof n == "string" && _f.test(n) && l.issues.length) {
 					let e = t.keyType._zod.run({
 						value: Number(n),
 						issues: []
@@ -8810,7 +8824,7 @@ var m_ = /*@__PURE__*/ P("$ZodRecord", (e, t) => {
 					t.mode === "loose" ? r.value[n] = a[n] : s ? (c ??= []).push(n) : r.issues.push({
 						code: "invalid_key",
 						origin: "record",
-						issues: l.issues.map((e) => fc(e, i, _l())),
+						issues: l.issues.map((e) => pc(e, i, eu())),
 						input: n,
 						path: [n],
 						inst: e
@@ -8824,8 +8838,8 @@ var m_ = /*@__PURE__*/ P("$ZodRecord", (e, t) => {
 					issues: []
 				}, i);
 				d instanceof Promise ? o.push(d.then((e) => {
-					e.issues.length && r.issues.push(...cc(n, e.issues)), r.value[u] = e.value;
-				})) : (d.issues.length && r.issues.push(...cc(n, d.issues)), r.value[u] = d.value);
+					e.issues.length && r.issues.push(...lc(n, e.issues)), r.value[u] = e.value;
+				})) : (d.issues.length && r.issues.push(...lc(n, d.issues)), r.value[u] = d.value);
 			}
 			c && c.length > 0 && r.issues.push({
 				code: "unrecognized_keys",
@@ -8837,12 +8851,12 @@ var m_ = /*@__PURE__*/ P("$ZodRecord", (e, t) => {
 		}
 		return o.length ? Promise.all(o).then(() => r) : r;
 	};
-}), h_ = /*@__PURE__*/ P("$ZodEnum", (e, t) => {
+}), g_ = /*@__PURE__*/ P("$ZodEnum", (e, t) => {
 	F.init(e, t);
-	let n = so(t.entries), r = new Set(n);
+	let n = co(t.entries), r = new Set(n);
 	e._zod.values = r, N(e, "pattern", (e) => {
-		let t = so(e.def.entries).filter((e) => us.has(typeof e));
-		return RegExp(t.length ? `^(${t.map((e) => ds(e.toString())).join("|")})$` : "^[^\\s\\S]$");
+		let t = co(e.def.entries).filter((e) => ds.has(typeof e));
+		return RegExp(t.length ? `^(${t.map((e) => fs(e.toString())).join("|")})$` : "^[^\\s\\S]$");
 	}), e._zod.parse = (t, i) => {
 		let a = t.value;
 		return r.has(a) || t.issues.push({
@@ -8852,12 +8866,12 @@ var m_ = /*@__PURE__*/ P("$ZodRecord", (e, t) => {
 			inst: e
 		}), t;
 	};
-}), g_ = /*@__PURE__*/ P("$ZodLiteral", (e, t) => {
+}), __ = /*@__PURE__*/ P("$ZodLiteral", (e, t) => {
 	F.init(e, t);
 	let n = new Set(t.values);
 	e._zod.values = n, N(e, "pattern", (e) => {
 		let t = e.def.values;
-		return RegExp(t.length ? `^(${t.map((e) => typeof e == "string" ? ds(e) : e ? ds(e.toString()) : String(e)).join("|")})$` : "^[^\\s\\S]$");
+		return RegExp(t.length ? `^(${t.map((e) => typeof e == "string" ? fs(e) : e ? fs(e.toString()) : String(e)).join("|")})$` : "^[^\\s\\S]$");
 	}), e._zod.parse = (r, i) => {
 		let a = r.value;
 		return n.has(a) || r.issues.push({
@@ -8867,25 +8881,25 @@ var m_ = /*@__PURE__*/ P("$ZodRecord", (e, t) => {
 			inst: e
 		}), r;
 	};
-}), __ = /*@__PURE__*/ P("$ZodTransform", (e, t) => {
-	F.init(e, t), e._zod.optin = "optional", gl.memoizer?.guard(e), e._zod.parse = (n, r) => {
-		if (r.direction === "backward") throw new hl(e.constructor.name);
+}), e1 = /*@__PURE__*/ P("$ZodTransform", (e, t) => {
+	F.init(e, t), e._zod.optin = "optional", _l.memoizer?.guard(e), e._zod.parse = (n, r) => {
+		if (r.direction === "backward") throw new gl(e.constructor.name);
 		let i = t.transform(n.value, n);
 		if (r.async) return (i instanceof Promise ? i : Promise.resolve(i)).then((e) => (n.value = e, n));
-		if (i instanceof Promise) throw new ml();
+		if (i instanceof Promise) throw new hl();
 		return n.value = i, n;
 	};
 });
-function e1(e, t) {
+function t1(e, t) {
 	return e.value = t.issues.length ? void 0 : t.value, e;
 }
-var t1 = /*@__PURE__*/ P("$ZodOptional", (e, t) => {
+var n1 = /*@__PURE__*/ P("$ZodOptional", (e, t) => {
 	F.init(e, t), N(e, "optin", (e) => e.def.innerType._zod.optin === "defaulted" ? "defaulted" : "optional"), e._zod.optout = "optional", N(e, "values", (e) => {
 		let t = e.def.innerType._zod.values;
 		return t ? /* @__PURE__ */ new Set([...t, void 0]) : void 0;
 	}), N(e, "pattern", (e) => {
 		let t = e.def.innerType._zod.pattern;
-		return t ? RegExp(`^(${po(t.source)})?$`) : void 0;
+		return t ? RegExp(`^(${mo(t.source)})?$`) : void 0;
 	}), e._zod.parse = (e, n) => {
 		if (e.value === void 0) {
 			if (t.innerType._zod.optin !== "defaulted") return e;
@@ -8893,40 +8907,40 @@ var t1 = /*@__PURE__*/ P("$ZodOptional", (e, t) => {
 				value: e.value,
 				issues: []
 			}, n);
-			return r instanceof Promise ? r.then((t) => e1(e, t)) : e1(e, r);
+			return r instanceof Promise ? r.then((t) => t1(e, t)) : t1(e, r);
 		}
 		return t.innerType._zod.run(e, n);
 	};
-}), n1 = /*@__PURE__*/ P("$ZodExactOptional", (e, t) => {
-	t1.init(e, t), N(e, "values", (e) => e.def.innerType._zod.values), N(e, "pattern", (e) => e.def.innerType._zod.pattern), e._zod.parse = (e, n) => t.innerType._zod.run(e, n);
-}), r1 = /*@__PURE__*/ P("$ZodNullable", (e, t) => {
+}), r1 = /*@__PURE__*/ P("$ZodExactOptional", (e, t) => {
+	n1.init(e, t), N(e, "values", (e) => e.def.innerType._zod.values), N(e, "pattern", (e) => e.def.innerType._zod.pattern), e._zod.parse = (e, n) => t.innerType._zod.run(e, n);
+}), i1 = /*@__PURE__*/ P("$ZodNullable", (e, t) => {
 	F.init(e, t), N(e, "optin", (e) => e.def.innerType._zod.optin), N(e, "optout", (e) => e.def.innerType._zod.optout), N(e, "pattern", (e) => {
 		let t = e.def.innerType._zod.pattern;
-		return t ? RegExp(`^(${po(t.source)}|null)$`) : void 0;
+		return t ? RegExp(`^(${mo(t.source)}|null)$`) : void 0;
 	}), N(e, "values", (e) => e.def.innerType._zod.values ? /* @__PURE__ */ new Set([...e.def.innerType._zod.values, null]) : void 0), e._zod.parse = (e, n) => e.value === null ? e : t.innerType._zod.run(e, n);
-}), i1 = /*@__PURE__*/ P("$ZodDefault", (e, t) => {
+}), a1 = /*@__PURE__*/ P("$ZodDefault", (e, t) => {
 	F.init(e, t), e._zod.optin = "defaulted", N(e, "values", (e) => e.def.innerType._zod.values), e._zod.parse = (e, n) => {
 		if (n.direction === "backward") return t.innerType._zod.run(e, n);
 		if (e.value === void 0) return e.value = t.defaultValue, e;
 		let r = t.innerType._zod.run(e, n);
-		return r instanceof Promise ? r.then((e) => a1(e, t)) : a1(r, t);
+		return r instanceof Promise ? r.then((e) => o1(e, t)) : o1(r, t);
 	};
 });
-function a1(e, t) {
+function o1(e, t) {
 	return e.value === void 0 && (e.value = t.defaultValue), e;
 }
-var o1 = /*@__PURE__*/ P("$ZodPrefault", (e, t) => {
+var s1 = /*@__PURE__*/ P("$ZodPrefault", (e, t) => {
 	F.init(e, t), e._zod.optin = "defaulted", N(e, "values", (e) => e.def.innerType._zod.values), e._zod.parse = (e, n) => (n.direction === "backward" || e.value === void 0 && (e.value = t.defaultValue), t.innerType._zod.run(e, n));
-}), s1 = /*@__PURE__*/ P("$ZodNonOptional", (e, t) => {
+}), c1 = /*@__PURE__*/ P("$ZodNonOptional", (e, t) => {
 	F.init(e, t), N(e, "values", (e) => {
 		let t = e.def.innerType._zod.values;
 		return t ? new Set([...t].filter((e) => e !== void 0)) : void 0;
 	}), e._zod.parse = (n, r) => {
 		let i = t.innerType._zod.run(n, r);
-		return i instanceof Promise ? i.then((t) => c1(t, e)) : c1(i, e);
+		return i instanceof Promise ? i.then((t) => l1(t, e)) : l1(i, e);
 	};
 });
-function c1(e, t) {
+function l1(e, t) {
 	return !e.issues.length && e.value === void 0 && e.issues.push({
 		code: "invalid_type",
 		expected: "nonoptional",
@@ -8934,57 +8948,57 @@ function c1(e, t) {
 		inst: t
 	}), e;
 }
-function l1(e, t, n, r) {
+function u1(e, t, n, r) {
 	return t.issues.length ? (e.value = n.catchValue({
 		...t,
 		value: e.value,
-		error: { issues: t.issues.map((e) => fc(e, r, _l())) },
+		error: { issues: t.issues.map((e) => pc(e, r, eu())) },
 		input: e.value
 	}), e) : (e.value = t.value, t.memo && (e.memo = !0), e);
 }
-var u1 = /*@__PURE__*/ P("$ZodCatch", (e, t) => {
+var d1 = /*@__PURE__*/ P("$ZodCatch", (e, t) => {
 	F.init(e, t), N(e, "optin", (e) => e.def.innerType._zod.optin === "defaulted" ? "defaulted" : "optional"), N(e, "optout", (e) => e.def.innerType._zod.optout), N(e, "values", (e) => e.def.innerType._zod.values), e._zod.parse = (e, n) => {
 		if (n.direction === "backward") return t.innerType._zod.run(e, n);
 		let r = t.innerType._zod.run({
 			value: e.value,
 			issues: []
 		}, n);
-		return r instanceof Promise ? r.then((r) => l1(e, r, t, n)) : l1(e, r, t, n);
+		return r instanceof Promise ? r.then((r) => u1(e, r, t, n)) : u1(e, r, t, n);
 	};
-}), d1 = /*@__PURE__*/ P("$ZodPipe", (e, t) => {
+}), f1 = /*@__PURE__*/ P("$ZodPipe", (e, t) => {
 	F.init(e, t), N(e, "values", (e) => e.def.in._zod.values), N(e, "optin", (e) => e.def.in._zod.optin), N(e, "optout", (e) => e.def.out._zod.optout), N(e, "propValues", (e) => e.def.in._zod.propValues), e._zod.parse = (e, n) => {
 		if (n.direction === "backward") {
 			let r = t.out._zod.run(e, n);
-			return r instanceof Promise ? r.then((e) => f1(e, t.in, n)) : f1(r, t.in, n);
+			return r instanceof Promise ? r.then((e) => p1(e, t.in, n)) : p1(r, t.in, n);
 		}
 		let r = t.in._zod.run(e, n);
-		return r instanceof Promise ? r.then((e) => f1(e, t.out, n)) : f1(r, t.out, n);
+		return r instanceof Promise ? r.then((e) => p1(e, t.out, n)) : p1(r, t.out, n);
 	};
 });
-function f1(e, t, n) {
+function p1(e, t, n) {
 	return e.issues.some((e) => e.code !== "unrecognized_keys") ? (e.aborted = !0, e) : t._zod.run({
 		value: e.value,
 		issues: e.issues
 	}, n);
 }
-var p1 = /*@__PURE__*/ P("$ZodReadonly", (e, t) => {
+var m1 = /*@__PURE__*/ P("$ZodReadonly", (e, t) => {
 	F.init(e, t), N(e, "propValues", (e) => e.def.innerType._zod.propValues), N(e, "values", (e) => e.def.innerType._zod.values), N(e, "optin", (e) => e.def.innerType?._zod?.optin), N(e, "optout", (e) => e.def.innerType?._zod?.optout), e._zod.parse = (e, n) => {
 		if (n.direction === "backward") return t.innerType._zod.run(e, n);
 		let r = t.innerType._zod.run(e, n);
-		return r instanceof Promise ? r.then(m1) : m1(r);
+		return r instanceof Promise ? r.then(h1) : h1(r);
 	};
 });
-function m1(e) {
+function h1(e) {
 	return e.memo || (e.value = Object.freeze(e.value)), e;
 }
-var h1 = /*@__PURE__*/ P("$ZodCustom", (e, t) => {
-	np.init(e, t), F.init(e, t), e._zod.parse = (e, t) => e, e._zod.check = (n) => {
+var g1 = /*@__PURE__*/ P("$ZodCustom", (e, t) => {
+	rp.init(e, t), F.init(e, t), e._zod.parse = (e, t) => e, e._zod.check = (n) => {
 		let r = n.value, i = t.fn(r);
-		if (i instanceof Promise) return i.then((t) => g1(t, n, r, e));
-		g1(i, n, r, e);
+		if (i instanceof Promise) return i.then((t) => _1(t, n, r, e));
+		_1(i, n, r, e);
 	};
 });
-function g1(e, t, n, r) {
+function _1(e, t, n, r) {
 	if (!e) {
 		let e = {
 			code: "custom",
@@ -8993,41 +9007,41 @@ function g1(e, t, n, r) {
 			path: [...r._zod.def.path ?? []],
 			continue: !r._zod.def.abort
 		};
-		r._zod.def.params && (e.params = r._zod.def.params), t.issues.push(_c(e));
+		r._zod.def.params && (e.params = r._zod.def.params), t.issues.push(el(e));
 	}
 }
 // node_modules/zod/v4/core/memoizer.js
-var _1 = class extends Error {
+var e0 = class extends Error {
 	constructor() {
 		super("Cannot parse a reference cycle that closes through a transform"), this.name = "ZodCyclicError";
 	}
-}, e0 = "~memo", t0 = [];
-function n0(e) {
+}, t0 = "~memo", n0 = [];
+function r0(e) {
 	return typeof e == "object" && !!e;
 }
-function r0(e) {
+function i0(e) {
 	return e.map((e) => e.path ? {
 		...e,
 		path: e.path.slice()
 	} : { ...e });
 }
-var i0 = /*@__PURE__*/ new WeakMap(), a0 = 0, o0 = 1, s0 = 2;
-function c0(e, t, n) {
-	let r = i0.get(e);
-	if (r !== void 0) return r ? s0 : a0;
-	if (t.has(e)) return s0;
+var a0 = /*@__PURE__*/ new WeakMap(), o0 = 0, s0 = 1, c0 = 2;
+function l0(e, t, n) {
+	let r = a0.get(e);
+	if (r !== void 0) return r ? c0 : o0;
+	if (t.has(e)) return c0;
 	t.add(e);
-	let i = a0, a = (e) => {
-		if (i !== s0 && e?._zod) {
-			let r = c0(e, t, n);
+	let i = o0, a = (e) => {
+		if (i !== c0 && e?._zod) {
+			let r = l0(e, t, n);
 			r > i && (i = r);
 		}
 	}, o = (e, r) => {
-		let i = a0;
+		let i = o0;
 		for (let a of Reflect.ownKeys(e)) {
 			let o = Object.getOwnPropertyDescriptor(e, a);
 			if (r && !o.enumerable) continue;
-			let s = o.get ? o0 : o.value?._zod ? c0(o.value, t, n) : a0;
+			let s = o.get ? s0 : o.value?._zod ? l0(o.value, t, n) : o0;
 			s > i && (i = s);
 		}
 		return i;
@@ -9036,8 +9050,8 @@ function c0(e, t, n) {
 	}, c = e._zod.def;
 	switch (c.type) {
 		case "object": {
-			let e = ho(c);
-			s(e ? o(e, !0) : o0), a(c.catchall);
+			let e = go(c);
+			s(e ? o(e, !0) : s0), a(c.catchall);
 			break;
 		}
 		case "array":
@@ -9079,7 +9093,7 @@ function c0(e, t, n) {
 			break;
 		case "lazy": {
 			let r = c._cachedInner ?? (n ? e._zod.innerType : void 0);
-			s(r ? c0(r, t, !1) : o0);
+			s(r ? l0(r, t, !1) : s0);
 			break;
 		}
 		case "template_literal":
@@ -9113,28 +9127,28 @@ function c0(e, t, n) {
 		}
 	}
 	return t.delete(e), function(e, t) {
-		return t !== o0 && i0.set(e, t === s0), t;
+		return t !== s0 && a0.set(e, t === c0), t;
 	}(e, i);
 }
-var l0, u0 = [], d0 = {
+var u0, d0 = [], f0 = {
 	alloc(e, t, n) {
-		let r = l0;
+		let r = u0;
 		if (!r) return n;
-		l0 = void 0;
+		u0 = void 0;
 		let i = {
 			value: n,
 			issues: null
 		};
-		return r.set(t.value, i), u0.push(i), n;
+		return r.set(t.value, i), d0.push(i), n;
 	},
 	guard(e) {
 		var t;
 		(t = e._zod).deferred ?? (t.deferred = []), e._zod.deferred.push(() => {
 			let t = e._zod.parse, n = (e, n) => {
 				if (n.direction !== "backward" && function(e, t) {
-					let n = e[e0]?.backEdges;
-					return n !== void 0 && n0(t) && n.has(t);
-				}(n, e.value)) throw new _1();
+					let n = e[t0]?.backEdges;
+					return n !== void 0 && r0(t) && n.has(t);
+				}(n, e.value)) throw new e0();
 				return t(e, n);
 			};
 			e._zod.parse = n, e._zod.run === t && (e._zod.run = n);
@@ -9146,32 +9160,32 @@ var l0, u0 = [], d0 = {
 		(t = e._zod).deferred ?? (t.deferred = []), e._zod.deferred.push(() => {
 			let t = e._zod.parse, o = (s, c) => {
 				if (n === void 0) {
-					let i = c0(e, /* @__PURE__ */ new Set(), !1);
-					if (i === a0) return e._zod.parse = t, e._zod.run === o && (e._zod.run = t), t(s, c);
-					i === s0 || r ? n = !0 : r = !0;
+					let i = l0(e, /* @__PURE__ */ new Set(), !1);
+					if (i === o0) return e._zod.parse = t, e._zod.run === o && (e._zod.run = t), t(s, c);
+					i === c0 || r ? n = !0 : r = !0;
 				}
 				let l = s.value;
-				if (!n0(l)) return t(s, c);
-				let u = c[e0], d;
+				if (!r0(l)) return t(s, c);
+				let u = c[t0], d;
 				u || (u = {
 					buckets: /* @__PURE__ */ new WeakMap(),
 					backEdges: void 0
-				}, c[e0] = u), i === c ? d = a : (d = function(e, t) {
+				}, c[t0] = u), i === c ? d = a : (d = function(e, t) {
 					let n = e.buckets.get(t);
 					return n || (n = /* @__PURE__ */ new WeakMap(), e.buckets.set(t, n)), n;
 				}(u, e), i = c, a = d);
 				let f = d.get(l);
-				if (f) return s.value = f.value, f.issues ? f.issues.length && s.issues.push(...r0(f.issues)) : (s.memo = !0, u.backEdges ?? (u.backEdges = /* @__PURE__ */ new WeakSet()), u.backEdges.add(f.value)), s;
-				l0 = d;
-				let p = u0.length, m = t(s, c);
-				l0 = void 0;
-				let h = u0.length > p ? u0.pop() : void 0;
-				return m instanceof Promise ? m.then((e) => (h && (h.issues = e.issues.length ? r0(e.issues) : t0), e)) : (h && (h.issues = m.issues.length ? r0(m.issues) : t0), m);
+				if (f) return s.value = f.value, f.issues ? f.issues.length && s.issues.push(...i0(f.issues)) : (s.memo = !0, u.backEdges ?? (u.backEdges = /* @__PURE__ */ new WeakSet()), u.backEdges.add(f.value)), s;
+				u0 = d;
+				let p = d0.length, m = t(s, c);
+				u0 = void 0;
+				let h = d0.length > p ? d0.pop() : void 0;
+				return m instanceof Promise ? m.then((e) => (h && (h.issues = e.issues.length ? i0(e.issues) : n0), e)) : (h && (h.issues = m.issues.length ? i0(m.issues) : n0), m);
 			};
 			e._zod.parse = o, e._zod.run === t && (e._zod.run = o);
 		});
 	}
-}, f0 = () => {
+}, p0 = () => {
 	let e = {
 		string: {
 			unit: "characters",
@@ -9236,8 +9250,8 @@ var l0, u0 = [], d0 = {
 	}
 	return (e) => {
 		switch (e.code) {
-			case "invalid_type": return `Invalid input: expected ${i(e.expected)}, received ${i(gc(e.input), e.input)}`;
-			case "invalid_value": return e.values.length === 1 ? `Invalid input: expected ${ps(e.values[0])}` : `Invalid option: expected one of ${co(e.values, "|")}`;
+			case "invalid_type": return `Invalid input: expected ${i(e.expected)}, received ${i(_c(e.input), e.input)}`;
+			case "invalid_value": return e.values.length === 1 ? `Invalid input: expected ${ms(e.values[0])}` : `Invalid option: expected one of ${lo(e.values, "|")}`;
 			case "too_big": {
 				let n = e.exact ? "exactly " : e.inclusive ? "<=" : "<", r = t(e.origin);
 				return r ? `Too big: expected ${e.origin ?? "value"} to have ${n}${e.maximum.toString()} ${r.unit ?? "elements"}` : `Too big: expected ${e.origin ?? "value"} to be ${n}${e.maximum.toString()}`;
@@ -9251,14 +9265,14 @@ var l0, u0 = [], d0 = {
 				return t.format === "starts_with" ? `Invalid string: must start with "${t.prefix}"` : t.format === "ends_with" ? `Invalid string: must end with "${t.suffix}"` : t.format === "includes" ? `Invalid string: must include "${t.includes}"` : t.format === "regex" ? `Invalid string: must match pattern ${t.pattern}` : `Invalid ${n[t.format] ?? e.format}`;
 			}
 			case "not_multiple_of": return `Invalid number: must be a multiple of ${e.divisor}`;
-			case "unrecognized_keys": return `Unrecognized key${e.keys.length > 1 ? "s" : ""}: ${co(e.keys, ", ")}`;
+			case "unrecognized_keys": return `Unrecognized key${e.keys.length > 1 ? "s" : ""}: ${lo(e.keys, ", ")}`;
 			case "invalid_key": return `Invalid key in ${e.origin}`;
 			case "invalid_union": return e.options && Array.isArray(e.options) && e.options.length > 0 ? `Invalid discriminator value. Expected ${e.options.map((e) => `'${e}'`).join(" | ")}` : e.inclusive === !1 ? "Invalid input: more than one option matched" : "Invalid input";
 			case "invalid_element": return `Invalid value in ${e.origin}`;
 			default: return "Invalid input";
 		}
 	};
-}, p0, m0 = class {
+}, m0, h0 = class {
 	constructor() {
 		this._map = /* @__PURE__ */ new WeakMap(), this._idmap = /* @__PURE__ */ new Map();
 	}
@@ -9290,33 +9304,33 @@ var l0, u0 = [], d0 = {
 		return this._map.has(e);
 	}
 };
-(p0 = globalThis).__zod_globalRegistry ?? (p0.__zod_globalRegistry = new m0());
-var h0 = globalThis.__zod_globalRegistry;
+(m0 = globalThis).__zod_globalRegistry ?? (m0.__zod_globalRegistry = new h0());
+var g0 = globalThis.__zod_globalRegistry;
 // node_modules/zod/v4/core/api.js
-function g0(e) {
+function _0(e) {
 	return e.checks &&= [...e.checks], e;
 }
 // @__NO_SIDE_EFFECTS__
-function _0(e, t) {
-	return new ap({
+function ev(e, t) {
+	return new op({
 		check: "less_than",
 		...M(t),
 		value: e,
 		inclusive: !1
-	});
-}
-// @__NO_SIDE_EFFECTS__
-function ev(e, t) {
-	return new ap({
-		check: "less_than",
-		...M(t),
-		value: e,
-		inclusive: !0
 	});
 }
 // @__NO_SIDE_EFFECTS__
 function tv(e, t) {
 	return new op({
+		check: "less_than",
+		...M(t),
+		value: e,
+		inclusive: !0
+	});
+}
+// @__NO_SIDE_EFFECTS__
+function nv(e, t) {
+	return new sp({
 		check: "greater_than",
 		...M(t),
 		value: e,
@@ -9324,8 +9338,8 @@ function tv(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function nv(e, t) {
-	return new op({
+function rv(e, t) {
+	return new sp({
 		check: "greater_than",
 		...M(t),
 		value: e,
@@ -9333,71 +9347,71 @@ function nv(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function rv(e, t) {
-	return new sp({
+function iv(e, t) {
+	return new cp({
 		check: "multiple_of",
 		...M(t),
 		value: e
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function iv(e, t) {
-	return new lp({
+function av(e, t) {
+	return new up({
 		check: "max_length",
 		...M(t),
 		maximum: e
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function av(e, t) {
-	return new up({
+function ov(e, t) {
+	return new dp({
 		check: "min_length",
 		...M(t),
 		minimum: e
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function ov(e, t) {
-	return new dp({
+function sv(e, t) {
+	return new fp({
 		check: "length_equals",
 		...M(t),
 		length: e
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function sv(e) {
-	return new tm({
+function cv(e) {
+	return new nm({
 		check: "overwrite",
 		tx: e
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function cv(e, t) {
+function lv(e, t) {
 	let n = /* @__PURE__ */ function(e, t) {
-		let n = new np({
+		let n = new rp({
 			check: "custom",
 			...M(t)
 		});
 		return n._zod.check = e, n;
 	}((t) => (t.addIssue = (e) => {
-		if (typeof e == "string") t.issues.push(_c(e, t.value, n._zod.def));
+		if (typeof e == "string") t.issues.push(el(e, t.value, n._zod.def));
 		else {
 			let r = e;
-			r.fatal && (r.continue = !1), r.code ??= "custom", "input" in r || (r.input = t.value), r.inst ??= n, r.continue ??= !n._zod.def.abort, t.issues.push(_c(r));
+			r.fatal && (r.continue = !1), r.code ??= "custom", "input" in r || (r.input = t.value), r.inst ??= n, r.continue ??= !n._zod.def.abort, t.issues.push(el(r));
 		}
 	}, e(t.value, t)), t);
 	return n;
 }
 // node_modules/zod/v4/core/to-json-schema.js
-function lv(e, ...t) {
-	for (let n of t) for (let t of Reflect.ownKeys(n)) Object.prototype.propertyIsEnumerable.call(n, t) && mo(e, t, n[t]);
+function uv(e, ...t) {
+	for (let n of t) for (let t of Reflect.ownKeys(n)) Object.prototype.propertyIsEnumerable.call(n, t) && ho(e, t, n[t]);
 	return e;
 }
-function uv(e) {
+function dv(e) {
 	let t = e?.target ?? "draft-2020-12";
 	return t === "draft-4" && (t = "draft-04"), t === "draft-7" && (t = "draft-07"), {
 		processors: e.processors ?? {},
-		metadataRegistry: e?.metadata ?? h0,
+		metadataRegistry: e?.metadata ?? g0,
 		target: t,
 		unrepresentable: e?.unrepresentable ?? "throw",
 		override: e?.override ?? (() => {}),
@@ -9413,7 +9427,7 @@ function uv(e) {
 		external: e?.external ?? void 0
 	};
 }
-function dv(e, t, n, r, i) {
+function fv(e, t, n, r, i) {
 	let a = typeof t.unrepresentable == "function" ? t.unrepresentable({
 		zodSchema: e,
 		path: r.path,
@@ -9423,7 +9437,7 @@ function dv(e, t, n, r, i) {
 	if (a === void 0 || a === "throw") throw Error(i);
 	return Object.assign(n, a), !0;
 }
-function fv(e, t, n = {
+function pv(e, t, n = {
 	path: [],
 	schemaPath: []
 }) {
@@ -9452,15 +9466,15 @@ function fv(e, t, n = {
 			a(e, t, n, r);
 		}
 		let a = e._zod.parent;
-		a && (o.ref ||= a, fv(a, t, r), t.seen.get(a).isParent = !0);
+		a && (o.ref ||= a, pv(a, t, r), t.seen.get(a).isParent = !0);
 	}
 	let c = t.metadataRegistry.get(e);
-	return c && lv(o.schema, c), t.io === "input" && iy(e) && (delete o.schema.examples, delete o.schema.default), t.io === "input" && "_prefault" in o.schema && ((r = o.schema).default ?? (r.default = o.schema._prefault)), delete o.schema._prefault, t.seen.get(e).schema;
+	return c && uv(o.schema, c), t.io === "input" && ay(e) && (delete o.schema.examples, delete o.schema.default), t.io === "input" && "_prefault" in o.schema && ((r = o.schema).default ?? (r.default = o.schema._prefault)), delete o.schema._prefault, t.seen.get(e).schema;
 }
-function pv(e) {
+function mv(e) {
 	return e.replace(/~/g, "~0").replace(/\//g, "~1");
 }
-function mv(e, t) {
+function hv(e, t) {
 	let n = e.seen.get(t);
 	if (!n) throw Error("Unprocessed schema. This is a bug in Zod.");
 	if (e.external && e.sharedDefsExtractedFor === e.external) return;
@@ -9481,7 +9495,7 @@ function mv(e, t) {
 			let a = t[1].defId ?? t[1].schema.id ?? `schema${e.counter++}`;
 			return t[1].defId = a, {
 				defId: a,
-				ref: `${i("__shared")}#/${r}/${pv(a)}`
+				ref: `${i("__shared")}#/${r}/${mv(a)}`
 			};
 		}
 		let i = `#/${r}/`;
@@ -9489,7 +9503,7 @@ function mv(e, t) {
 		let a = t[1].schema.id ?? `__schema${e.counter++}`;
 		return {
 			defId: a,
-			ref: i + pv(a)
+			ref: i + mv(a)
 		};
 	}, a = (e) => {
 		if (e[1].schema.$ref) return;
@@ -9521,13 +9535,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 	}
 	e.external && (e.sharedDefsExtractedFor = e.external);
 }
-function hv(e) {
+function gv(e) {
 	let t = e.anyOf;
 	if (!Array.isArray(t) || t.length === 0 || e.type !== void 0) return;
 	let n = [];
 	for (let e of t) {
 		if (!e || typeof e != "object") return;
-		hv(e);
+		gv(e);
 		let t = Object.keys(e);
 		if (t.length !== 1 || t[0] !== "type") return;
 		let r = e.type;
@@ -9538,21 +9552,21 @@ function hv(e) {
 	}
 	delete e.anyOf, e.type = n.length === 1 ? n[0] : n;
 }
-var gv = /* @__PURE__ */ new Set([
+var _v = /* @__PURE__ */ new Set([
 	"type",
 	"properties",
 	"required",
 	"additionalProperties"
-]), _v = ["oneOf", "anyOf"];
-function ey(e) {
+]), ey = ["oneOf", "anyOf"];
+function ty(e) {
 	let t = e.additionalProperties;
 	return t === void 0 || t === !1 || typeof t != "object" || !t ? null : Object.keys(t).length ? t : null;
 }
-function ty(e) {
+function ny(e) {
 	let t = [];
 	for (let n of e) {
 		if (typeof n != "object" || n.type !== "object") return null;
-		for (let e in n) if (!gv.has(e)) return null;
+		for (let e in n) if (!_v.has(e)) return null;
 		t.push(n);
 	}
 	let n = {}, r = /* @__PURE__ */ new Set();
@@ -9561,10 +9575,10 @@ function ty(e) {
 			if (Object.prototype.hasOwnProperty.call(n, r)) continue;
 			let e = [];
 			for (let n of t) {
-				let t = n.properties?.[r] ?? ey(n);
+				let t = n.properties?.[r] ?? ty(n);
 				t != null && (e.some((e) => JSON.stringify(e) === JSON.stringify(t)) || e.push(t));
 			}
-			mo(n, r, e.length === 1 ? e[0] : ty(e) ?? { allOf: e });
+			ho(n, r, e.length === 1 ? e[0] : ny(e) ?? { allOf: e });
 		}
 		for (let t of e.required ?? []) r.add(t);
 	}
@@ -9576,29 +9590,29 @@ function ty(e) {
 	else {
 		let e = [];
 		for (let n of t) {
-			let t = ey(n);
+			let t = ty(n);
 			t && !e.some((e) => JSON.stringify(e) === JSON.stringify(t)) && e.push(t);
 		}
 		e.length === 1 ? i.additionalProperties = e[0] : e.length > 1 && (i.additionalProperties = { allOf: e });
 	}
 	return i;
 }
-function ny(e) {
+function ry(e) {
 	let t = e.allOf;
 	if (!Array.isArray(t) || t.length < 2) return;
-	for (let t of gv) if (t in e) return;
-	let n = t.filter((e) => _v.some((t) => Array.isArray(e[t]))), r = null;
-	if (!n.length) r = ty(t);
+	for (let t of _v) if (t in e) return;
+	let n = t.filter((e) => ey.some((t) => Array.isArray(e[t]))), r = null;
+	if (!n.length) r = ny(t);
 	else {
-		let e = n[0], i = _v.find((t) => Array.isArray(e[t]));
+		let e = n[0], i = ey.find((t) => Array.isArray(e[t]));
 		if (Object.keys(e).length !== 1) return;
-		let a = t.filter((t) => t !== e), o = e[i].map((e) => ty([...a, e]));
+		let a = t.filter((t) => t !== e), o = e[i].map((e) => ny([...a, e]));
 		if (o.some((e) => !e)) return;
 		r = { [i]: o };
 	}
-	r && (delete e.allOf, lv(e, r));
+	r && (delete e.allOf, uv(e, r));
 }
-function ry(e, t) {
+function iy(e, t) {
 	let n = e.seen.get(t);
 	if (!n) throw Error("Unprocessed schema. This is a bug in Zod.");
 	let r = (t) => {
@@ -9608,7 +9622,7 @@ function ry(e, t) {
 		if (n.ref = null, o) {
 			r(o);
 			let n = e.seen.get(o), s = n.schema;
-			if (s.$ref && (e.target === "draft-07" || e.target === "draft-04" || e.target === "openapi-3.0") ? (i.allOf = i.allOf ?? [], i.allOf.push(s)) : lv(i, s), lv(i, a), t._zod.parent === o) for (let e in i) e !== "$ref" && e !== "allOf" && (e in a || delete i[e]);
+			if (s.$ref && (e.target === "draft-07" || e.target === "draft-04" || e.target === "openapi-3.0") ? (i.allOf = i.allOf ?? [], i.allOf.push(s)) : uv(i, s), uv(i, a), t._zod.parent === o) for (let e in i) e !== "$ref" && e !== "allOf" && (e in a || delete i[e]);
 			if (s.$ref && n.def) for (let e in i) e !== "$ref" && e !== "allOf" && e in n.def && JSON.stringify(i[e]) === JSON.stringify(n.def[e]) && delete i[e];
 		}
 		let s = t._zod.parent;
@@ -9625,7 +9639,7 @@ function ry(e, t) {
 	};
 	if (!e.external || e.sharedEmitDoneFor !== e.external) {
 		for (let t of [...e.seen.entries()].reverse()) r(t[0]);
-		if (e.target !== "openapi-3.0") for (let t of e.seen.entries()) hv(t[1].def ?? t[1].schema);
+		if (e.target !== "openapi-3.0") for (let t of e.seen.entries()) gv(t[1].def ?? t[1].schema);
 		for (let t of e.deferred) t();
 		if (e.intersections.length) {
 			let t = /* @__PURE__ */ new Map();
@@ -9635,7 +9649,7 @@ function ry(e, t) {
 				let r = t.get(n);
 				r ? r.push(e) : t.set(n, [e]);
 			}
-			for (let n of e.intersections) for (let e of t.get(n) ?? []) ny(e);
+			for (let n of e.intersections) for (let e of t.get(n) ?? []) ry(e);
 		}
 	}
 	let i = {};
@@ -9644,13 +9658,13 @@ function ry(e, t) {
 		if (!n) throw Error("Schema is missing an `id` property");
 		i.$id = e.external.uri(n);
 	}
-	lv(i, n.defId ? n.schema : n.def ?? n.schema);
+	uv(i, n.defId ? n.schema : n.def ?? n.schema);
 	let a = e.metadataRegistry.get(t)?.id;
 	a !== void 0 && i.id === a && delete i.id;
 	let o = e.external?.defs ?? {};
 	if (!e.external || e.sharedEmitDoneFor !== e.external) for (let t of e.seen.entries()) {
 		let e = t[1];
-		e.def && e.defId && (e.def.id === e.defId && delete e.def.id, mo(o, e.defId, e.def));
+		e.def && e.defId && (e.def.id === e.defId && delete e.def.id, ho(o, e.defId, e.def));
 	}
 	e.external && (e.sharedEmitDoneFor = e.external), e.external || Object.keys(o).length > 0 && (e.target === "draft-2020-12" ? i.$defs = o : i.definitions = o);
 	try {
@@ -9659,8 +9673,8 @@ function ry(e, t) {
 			value: {
 				...t["~standard"],
 				jsonSchema: {
-					input: oy(t, "input", e.processors),
-					output: oy(t, "output", e.processors)
+					input: sy(t, "input", e.processors),
+					output: sy(t, "output", e.processors)
 				}
 			},
 			enumerable: !1,
@@ -9670,125 +9684,125 @@ function ry(e, t) {
 		throw Error("Error converting schema to JSON.");
 	}
 }
-function iy(e, t) {
+function ay(e, t) {
 	let n = t ?? { seen: /* @__PURE__ */ new Set() };
 	if (n.seen.has(e)) return !1;
 	n.seen.add(e);
 	let r = e._zod.def;
 	if (r.type === "transform") return !0;
-	if (r.type === "array") return iy(r.element, n);
-	if (r.type === "set") return iy(r.valueType, n);
-	if (r.type === "lazy") return iy(r.getter(), n);
-	if (r.type === "promise" || r.type === "optional" || r.type === "nonoptional" || r.type === "nullable" || r.type === "readonly" || r.type === "default" || r.type === "prefault" || r.type === "catch") return iy(r.innerType, n);
-	if (r.type === "intersection") return iy(r.left, n) || iy(r.right, n);
-	if (r.type === "record" || r.type === "map") return iy(r.keyType, n) || iy(r.valueType, n);
-	if (r.type === "pipe") return e._zod.traits.has("$ZodCodec") ? !0 : iy(r.in, n) || iy(r.out, n);
+	if (r.type === "array") return ay(r.element, n);
+	if (r.type === "set") return ay(r.valueType, n);
+	if (r.type === "lazy") return ay(r.getter(), n);
+	if (r.type === "promise" || r.type === "optional" || r.type === "nonoptional" || r.type === "nullable" || r.type === "readonly" || r.type === "default" || r.type === "prefault" || r.type === "catch") return ay(r.innerType, n);
+	if (r.type === "intersection") return ay(r.left, n) || ay(r.right, n);
+	if (r.type === "record" || r.type === "map") return ay(r.keyType, n) || ay(r.valueType, n);
+	if (r.type === "pipe") return e._zod.traits.has("$ZodCodec") ? !0 : ay(r.in, n) || ay(r.out, n);
 	if (r.type === "object") {
-		for (let e in r.shape) if (iy(r.shape[e], n)) return !0;
+		for (let e in r.shape) if (ay(r.shape[e], n)) return !0;
 		return !1;
 	}
 	if (r.type === "union") {
-		for (let e of r.options) if (iy(e, n)) return !0;
+		for (let e of r.options) if (ay(e, n)) return !0;
 		return !1;
 	}
 	if (r.type === "tuple") {
-		for (let e of r.items) if (iy(e, n)) return !0;
-		return !!(r.rest && iy(r.rest, n));
+		for (let e of r.items) if (ay(e, n)) return !0;
+		return !!(r.rest && ay(r.rest, n));
 	}
 	return !1;
 }
-var ay = (e, t = {}) => (n) => {
-	let r = uv({
+var oy = (e, t = {}) => (n) => {
+	let r = dv({
 		...n,
 		processors: t
 	});
-	return fv(e, r), mv(r, e), ry(r, e);
-}, oy = (e, t, n = {}) => (r) => {
-	let { libraryOptions: i, target: a } = r ?? {}, o = uv({
+	return pv(e, r), hv(r, e), iy(r, e);
+}, sy = (e, t, n = {}) => (r) => {
+	let { libraryOptions: i, target: a } = r ?? {}, o = dv({
 		...i ?? {},
 		target: a,
 		io: t,
 		processors: n
 	});
-	return fv(e, o), mv(o, e), ry(o, e);
-}, sy = (e, t, n) => {
-	(e[t] === void 0 || n > e[t]) && (e[t] = n);
+	return pv(e, o), hv(o, e), iy(o, e);
 }, cy = (e, t, n) => {
+	(e[t] === void 0 || n > e[t]) && (e[t] = n);
+}, ly = (e, t, n) => {
 	(e[t] === void 0 || n < e[t]) && (e[t] = n);
-}, ly = (e, t) => {
-	sy(e, "minimum", t), cy(e, "maximum", t);
 }, uy = (e, t) => {
-	e.multipleOf ??= [], e.multipleOf.includes(t) || e.multipleOf.push(t);
+	cy(e, "minimum", t), ly(e, "maximum", t);
 }, dy = (e, t) => {
-	e.patterns ??= /* @__PURE__ */ new Set(), e.patterns.add(t);
+	e.multipleOf ??= [], e.multipleOf.includes(t) || e.multipleOf.push(t);
 }, fy = (e, t) => {
-	e.mime = e.mime ? e.mime.filter((e) => t.includes(e)) : [...t];
+	e.patterns ??= /* @__PURE__ */ new Set(), e.patterns.add(t);
 }, py = (e, t) => {
+	e.mime = e.mime ? e.mime.filter((e) => t.includes(e)) : [...t];
+}, my = (e, t) => {
 	e.format = t, t.includes("int") && (e.isInt = !0);
-}, my = (e, t) => sy(e, "minimum", t.minimum), hy = (e, t) => cy(e, "maximum", t.maximum), gy = (e) => (t, n) => {
-	py(t, n.format);
+}, hy = (e, t) => cy(e, "minimum", t.minimum), gy = (e, t) => ly(e, "maximum", t.maximum), _y = (e) => (t, n) => {
+	my(t, n.format);
 	let [r, i] = e[n.format];
-	sy(t, "minimum", r), cy(t, "maximum", i);
-}, _y = {
-	greater_than: (e, t) => sy(e, t.inclusive ? "minimum" : "exclusiveMinimum", t.value),
-	less_than: (e, t) => cy(e, t.inclusive ? "maximum" : "exclusiveMaximum", t.value),
-	multiple_of: (e, t) => uy(e, t.value),
-	number_format: gy(ms),
-	bigint_format: gy(hs),
-	min_length: my,
-	max_length: hy,
-	length_equals: (e, t) => ly(e, t.length),
-	min_size: my,
-	max_size: hy,
-	size_equals: (e, t) => ly(e, t.size),
+	cy(t, "minimum", r), ly(t, "maximum", i);
+}, e2 = {
+	greater_than: (e, t) => cy(e, t.inclusive ? "minimum" : "exclusiveMinimum", t.value),
+	less_than: (e, t) => ly(e, t.inclusive ? "maximum" : "exclusiveMaximum", t.value),
+	multiple_of: (e, t) => dy(e, t.value),
+	number_format: _y(hs),
+	bigint_format: _y(gs),
+	min_length: hy,
+	max_length: gy,
+	length_equals: (e, t) => uy(e, t.length),
+	min_size: hy,
+	max_size: gy,
+	size_equals: (e, t) => uy(e, t.size),
 	string_format: (e, t) => {
-		py(e, t.format), t.pattern && dy(e, t.pattern), (t.format === "base64" || t.format === "base64url") && (e.contentEncoding = t.format), (t.local || t.precision === -1) && (e.laxFormat = !0);
+		my(e, t.format), t.pattern && fy(e, t.pattern), (t.format === "base64" || t.format === "base64url") && (e.contentEncoding = t.format), (t.local || t.precision === -1) && (e.laxFormat = !0);
 	},
-	mime_type: (e, t) => fy(e, t.mime)
+	mime_type: (e, t) => py(e, t.mime)
 };
-function e2(e) {
+function t2(e) {
 	let t = {}, n = e._zod.def, r = e._zod.traits.has("$ZodCheck") ? [e, ...n.checks ?? []] : n.checks ?? [];
-	for (let e of r) _y[e._zod.def.check]?.(t, e._zod.def);
+	for (let e of r) e2[e._zod.def.check]?.(t, e._zod.def);
 	let i = e._zod.bag;
-	i.minimum !== void 0 && sy(t, "minimum", i.minimum), i.exclusiveMinimum !== void 0 && sy(t, "exclusiveMinimum", i.exclusiveMinimum), i.maximum !== void 0 && cy(t, "maximum", i.maximum), i.exclusiveMaximum !== void 0 && cy(t, "exclusiveMaximum", i.exclusiveMaximum), i.multipleOf !== void 0 && uy(t, i.multipleOf), i.format !== void 0 && (t.format ??= i.format, i.format.includes("int") && (t.isInt = !0)), i.mime && fy(t, i.mime);
-	for (let e of i.patterns ?? []) dy(t, e);
+	i.minimum !== void 0 && cy(t, "minimum", i.minimum), i.exclusiveMinimum !== void 0 && cy(t, "exclusiveMinimum", i.exclusiveMinimum), i.maximum !== void 0 && ly(t, "maximum", i.maximum), i.exclusiveMaximum !== void 0 && ly(t, "exclusiveMaximum", i.exclusiveMaximum), i.multipleOf !== void 0 && dy(t, i.multipleOf), i.format !== void 0 && (t.format ??= i.format, i.format.includes("int") && (t.isInt = !0)), i.mime && py(t, i.mime);
+	for (let e of i.patterns ?? []) fy(t, e);
 	return t;
 }
-var t2 = {
+var n2 = {
 	guid: "uuid",
 	url: "uri",
 	datetime: "date-time",
 	json_string: "json-string",
 	regex: ""
-}, n2 = /* @__PURE__ */ new Map([[ng, of], [ig, sf]]), r2 = (e) => n2.get(e) ?? e, i2 = (e, t, n, r) => {
+}, r2 = /* @__PURE__ */ new Map([[rg, sf], [ag, cf]]), i2 = (e) => r2.get(e) ?? e, a2 = (e, t, n, r) => {
 	let i = n;
 	i.type = "string";
-	let { minimum: a, maximum: o, format: s, patterns: c, contentEncoding: l, laxFormat: u } = e2(e);
-	if (typeof a == "number" && (i.minLength = a), typeof o == "number" && (i.maxLength = o), s && (i.format = t2[s] ?? s, i.format === "" && delete i.format, s === "time" || u) && delete i.format, l && (i.contentEncoding = l), c && c.size > 0) {
-		let e = [...c].map(r2);
+	let { minimum: a, maximum: o, format: s, patterns: c, contentEncoding: l, laxFormat: u } = t2(e);
+	if (typeof a == "number" && (i.minLength = a), typeof o == "number" && (i.maxLength = o), s && (i.format = n2[s] ?? s, i.format === "" && delete i.format, s === "time" || u) && delete i.format, l && (i.contentEncoding = l), c && c.size > 0) {
+		let e = [...c].map(i2);
 		e.length === 1 ? i.pattern = e[0].source : e.length > 1 && (i.allOf = [...e.map((e) => ({
 			...t.target === "draft-07" || t.target === "draft-04" || t.target === "openapi-3.0" ? { type: "string" } : {},
 			pattern: e.source
 		}))]);
 	}
-}, a2 = (e, t, n, r) => {
-	let i = n, { minimum: a, maximum: o, multipleOf: s, exclusiveMaximum: c, exclusiveMinimum: l, isInt: u } = e2(e);
+}, o2 = (e, t, n, r) => {
+	let i = n, { minimum: a, maximum: o, multipleOf: s, exclusiveMaximum: c, exclusiveMinimum: l, isInt: u } = t2(e);
 	i.type = u ? "integer" : "number";
 	let d = typeof l == "number" && l >= (a ?? -1e400), f = typeof c == "number" && c <= (o ?? 1e400), p = t.target === "draft-04" || t.target === "openapi-3.0";
 	if (d ? p ? (i.minimum = l, i.exclusiveMinimum = !0) : i.exclusiveMinimum = l : typeof a == "number" && (i.minimum = a), f ? p ? (i.maximum = c, i.exclusiveMaximum = !0) : i.exclusiveMaximum = c : typeof o == "number" && (i.maximum = o), s) {
 		let n = /* @__PURE__ */ new Set();
-		for (let a of s) Number.isFinite(a) && a !== 0 ? n.add(Math.abs(a)) : dv(e, t, i, r, `A multipleOf divisor of ${a} cannot be represented in JSON Schema`);
+		for (let a of s) Number.isFinite(a) && a !== 0 ? n.add(Math.abs(a)) : fv(e, t, i, r, `A multipleOf divisor of ${a} cannot be represented in JSON Schema`);
 		let [a, ...o] = n;
 		a !== void 0 && (i.multipleOf = a), o.length && (i.allOf = [...i.allOf ?? [], ...o.map((e) => ({ multipleOf: e }))]);
 	}
-}, o2 = (e, t, n, r) => {
-	n.type = "boolean";
 }, s2 = (e, t, n, r) => {
-	n.not = {};
+	n.type = "boolean";
 }, c2 = (e, t, n, r) => {
-	let i = so(e._zod.def.entries);
-	i.length === 0 ? n.not = {} : (i.every((e) => typeof e == "number") && (n.type = "number"), i.every((e) => typeof e == "string") && (n.type = "string"), n.enum = i);
+	n.not = {};
 }, l2 = (e, t, n, r) => {
+	let i = co(e._zod.def.entries);
+	i.length === 0 ? n.not = {} : (i.every((e) => typeof e == "number") && (n.type = "number"), i.every((e) => typeof e == "string") && (n.type = "string"), n.enum = i);
+}, u2 = (e, t, n, r) => {
 	let i = e._zod.def;
 	if (i.values.length === 0) {
 		n.not = {};
@@ -9796,9 +9810,9 @@ var t2 = {
 	}
 	let a = [];
 	for (let o of i.values) if (o === void 0) {
-		if (dv(e, t, n, r, "Literal `undefined` cannot be represented in JSON Schema")) return;
+		if (fv(e, t, n, r, "Literal `undefined` cannot be represented in JSON Schema")) return;
 	} else if (typeof o == "bigint") {
-		if (dv(e, t, n, r, "BigInt literals cannot be represented in JSON Schema")) return;
+		if (fv(e, t, n, r, "BigInt literals cannot be represented in JSON Schema")) return;
 		a.push(Number(o));
 	} else a.push(o);
 	if (a.length !== 0) {
@@ -9807,26 +9821,26 @@ var t2 = {
 			n.type = e === null ? "null" : typeof e, t.target === "draft-04" || t.target === "openapi-3.0" ? n.enum = [e] : n.const = e;
 		} else a.every((e) => typeof e == "number") && (n.type = "number"), a.every((e) => typeof e == "string") && (n.type = "string"), a.every((e) => typeof e == "boolean") && (n.type = "boolean"), a.every((e) => e === null) && (n.type = "null"), n.enum = a;
 	}
-}, u2 = (e, t, n, r) => {
-	dv(e, t, n, r, "Custom types cannot be represented in JSON Schema");
 }, d2 = (e, t, n, r) => {
-	dv(e, t, n, r, "Transforms cannot be represented in JSON Schema");
+	fv(e, t, n, r, "Custom types cannot be represented in JSON Schema");
 }, f2 = (e, t, n, r) => {
-	let i = n, a = e._zod.def, { minimum: o, maximum: s } = e2(e);
-	typeof o == "number" && (i.minItems = o), typeof s == "number" && (i.maxItems = s), i.type = "array", i.items = fv(a.element, t, {
+	fv(e, t, n, r, "Transforms cannot be represented in JSON Schema");
+}, p2 = (e, t, n, r) => {
+	let i = n, a = e._zod.def, { minimum: o, maximum: s } = t2(e);
+	typeof o == "number" && (i.minItems = o), typeof s == "number" && (i.maxItems = s), i.type = "array", i.items = pv(a.element, t, {
 		...r,
 		path: [...r.path, "items"]
 	});
 };
-function p2(e) {
+function m2(e) {
 	let t = e._zod.def;
-	return t.type === "pipe" && t.in._zod.traits.has("$ZodTransform") ? p2(t.out) : t.type === "catch" ? p2(t.innerType) : e._zod.optin;
+	return t.type === "pipe" && t.in._zod.traits.has("$ZodTransform") ? m2(t.out) : t.type === "catch" ? m2(t.innerType) : e._zod.optin;
 }
-var m2 = (e, t, n, r) => {
+var h2 = (e, t, n, r) => {
 	let i = n, a = e._zod.def, o = a.shape;
-	if (Object.getOwnPropertySymbols(o).length && dv(e, t, i, r, "Symbol keys cannot be represented in JSON Schema")) return;
+	if (Object.getOwnPropertySymbols(o).length && fv(e, t, i, r, "Symbol keys cannot be represented in JSON Schema")) return;
 	i.type = "object", i.properties = {};
-	for (let e in o) mo(i.properties, e, fv(o[e], t, {
+	for (let e in o) ho(i.properties, e, pv(o[e], t, {
 		...r,
 		path: [
 			...r.path,
@@ -9837,14 +9851,14 @@ var m2 = (e, t, n, r) => {
 	let s = [];
 	for (let e of Object.keys(o)) {
 		let n = a.shape[e];
-		(t.io === "input" ? p2(n) === void 0 : n._zod.optout === void 0) && s.push(e);
+		(t.io === "input" ? m2(n) === void 0 : n._zod.optout === void 0) && s.push(e);
 	}
-	s.length > 0 && (i.required = s), a.catchall?._zod.def.type === "never" ? i.additionalProperties = !1 : a.catchall ? a.catchall && (i.additionalProperties = fv(a.catchall, t, {
+	s.length > 0 && (i.required = s), a.catchall?._zod.def.type === "never" ? i.additionalProperties = !1 : a.catchall ? a.catchall && (i.additionalProperties = pv(a.catchall, t, {
 		...r,
 		path: [...r.path, "additionalProperties"]
 	})) : t.io === "output" && (i.additionalProperties = !1);
-}, h2 = (e, t, n, r) => {
-	let i = e._zod.def, a = i.inclusive === !1, o = i.options.map((e, n) => fv(e, t, {
+}, g2 = (e, t, n, r) => {
+	let i = e._zod.def, a = i.inclusive === !1, o = i.options.map((e, n) => pv(e, t, {
 		...r,
 		path: [
 			...r.path,
@@ -9853,15 +9867,15 @@ var m2 = (e, t, n, r) => {
 		]
 	}));
 	a ? n.oneOf = o : n.anyOf = o;
-}, g2 = (e, t, n, r) => {
-	let i = e._zod.def, a = fv(i.left, t, {
+}, _2 = (e, t, n, r) => {
+	let i = e._zod.def, a = pv(i.left, t, {
 		...r,
 		path: [
 			...r.path,
 			"allOf",
 			0
 		]
-	}), o = fv(i.right, t, {
+	}), o = pv(i.right, t, {
 		...r,
 		path: [
 			...r.path,
@@ -9871,19 +9885,19 @@ var m2 = (e, t, n, r) => {
 	}), s = (e) => "allOf" in e && Object.keys(e).length === 1, c = [...s(a) ? a.allOf : [a], ...s(o) ? o.allOf : [o]];
 	n.allOf = c, t.intersections.push(c);
 };
-function _2(e, t, n) {
+function e4(e, t, n) {
 	if (t.$ref) {
 		if (n.has(t)) return t;
 		n.add(t);
 		let r = e.get(t)?.def;
 		if (!r) return t;
-		let i = _2(e, r, n);
+		let i = e4(e, r, n);
 		return i === r ? t : i;
 	}
 	for (let r of ["anyOf", "oneOf"]) {
 		let i = t[r];
 		if (!Array.isArray(i)) continue;
-		let a = i.map((t) => _2(e, t, n));
+		let a = i.map((t) => e4(e, t, n));
 		a.some((e, t) => e !== i[t]) && (t = {
 			...t,
 			[r]: a
@@ -9892,17 +9906,17 @@ function _2(e, t, n) {
 	let r = Array.isArray(t.type) ? t.type : [t.type], i = !r.includes("string") && r.some((e) => e === "number" || e === "integer"), a = t.enum ?? (t.const === void 0 ? void 0 : [t.const]);
 	if (!i && !a?.some((e) => typeof e == "number")) return t;
 	let { minimum: o, maximum: s, exclusiveMinimum: c, exclusiveMaximum: l, multipleOf: u, format: d, id: f, ...p } = t;
-	return p.enum ? p.enum = p.enum.map((e) => typeof e == "number" ? String(e) : e) : typeof p.const == "number" && (p.const = String(p.const)), i && (p.type = "string", a || (p.pattern = (r.includes("number") ? gf : hf).source)), p;
+	return p.enum ? p.enum = p.enum.map((e) => typeof e == "number" ? String(e) : e) : typeof p.const == "number" && (p.const = String(p.const)), i && (p.type = "string", a || (p.pattern = (r.includes("number") ? _f : gf).source)), p;
 }
-var e4 = /* @__PURE__ */ new WeakMap();
-function t4(e) {
+var t4 = /* @__PURE__ */ new WeakMap();
+function n4(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e.seen.values()) n.def && !t.has(n.schema) && t.set(n.schema, n);
 	let n = /* @__PURE__ */ new Map();
-	for (let r of e4.get(e) ?? []) {
+	for (let r of t4.get(e) ?? []) {
 		let i = e.seen.get(r), a = (i?.def ?? i?.schema)?.propertyNames;
 		if (!a || a === !0 || n.has(a)) continue;
-		let o = _2(t, a, /* @__PURE__ */ new Set());
+		let o = e4(t, a, /* @__PURE__ */ new Set());
 		o !== a && n.set(a, o);
 	}
 	if (n.size) for (let t of e.seen.values()) for (let e of [t.schema, t.def]) {
@@ -9910,12 +9924,12 @@ function t4(e) {
 		t && (e.propertyNames = t);
 	}
 }
-var n4 = (e, t, n, r) => {
+var r4 = (e, t, n, r) => {
 	let i = n, a = e._zod.def;
 	i.type = "object";
-	let o = a.keyType, s = e2(o).patterns;
+	let o = a.keyType, s = t2(o).patterns;
 	if (a.mode === "loose" && s && s.size > 0) {
-		let e = fv(a.valueType, t, {
+		let e = pv(a.valueType, t, {
 			...r,
 			path: [
 				...r.path,
@@ -9924,82 +9938,82 @@ var n4 = (e, t, n, r) => {
 			]
 		});
 		i.patternProperties = {};
-		for (let t of s) mo(i.patternProperties, r2(t).source, e);
+		for (let t of s) ho(i.patternProperties, i2(t).source, e);
 	} else {
 		if (t.target === "draft-07" || t.target === "draft-2020-12") {
-			i.propertyNames = fv(a.keyType, t, {
+			i.propertyNames = pv(a.keyType, t, {
 				...r,
 				path: [...r.path, "propertyNames"]
 			});
-			let n = e4.get(t);
-			n || (n = [], e4.set(t, n), t.deferred.push(() => t4(t))), n.push(e);
+			let n = t4.get(t);
+			n || (n = [], t4.set(t, n), t.deferred.push(() => n4(t))), n.push(e);
 		}
-		i.additionalProperties = fv(a.valueType, t, {
+		i.additionalProperties = pv(a.valueType, t, {
 			...r,
 			path: [...r.path, "additionalProperties"]
 		});
 	}
-	let c = o._zod.values, l = t.io === "input" && p2(a.valueType) !== void 0;
+	let c = o._zod.values, l = t.io === "input" && m2(a.valueType) !== void 0;
 	if (c && !a.partial && !l) {
 		let e = [...c].filter((e) => typeof e == "string" || typeof e == "number");
 		e.length > 0 && (i.required = e.map(String));
 	}
-}, r4 = (e, t, n, r) => {
-	let i = e._zod.def, a = fv(i.innerType, t, r), o = t.seen.get(e);
-	t.target === "openapi-3.0" ? (o.ref = i.innerType, n.nullable = !0) : n.anyOf = [a, { type: "null" }];
 }, i4 = (e, t, n, r) => {
+	let i = e._zod.def, a = pv(i.innerType, t, r), o = t.seen.get(e);
+	t.target === "openapi-3.0" ? (o.ref = i.innerType, n.nullable = !0) : n.anyOf = [a, { type: "null" }];
+}, a4 = (e, t, n, r) => {
 	let i = e._zod.def;
-	fv(i.innerType, t, r);
+	pv(i.innerType, t, r);
 	let a = t.seen.get(e);
 	a.ref = i.innerType;
-}, a4 = Symbol();
-function o4(e, t, n, r, i) {
+}, o4 = Symbol();
+function s4(e, t, n, r, i) {
 	let a = !1, o = JSON.stringify(e, (e, t) => typeof t == "bigint" ? (a = !0, null) : t);
-	return a ? (dv(t, n, r, i, "BigInt defaults cannot be represented in JSON Schema"), a4) : JSON.parse(o);
+	return a ? (fv(t, n, r, i, "BigInt defaults cannot be represented in JSON Schema"), o4) : JSON.parse(o);
 }
-var s4 = (e, t, n, r) => {
+var c4 = (e, t, n, r) => {
 	let i = e._zod.def;
-	fv(i.innerType, t, r);
+	pv(i.innerType, t, r);
 	let a = t.seen.get(e);
 	a.ref = i.innerType;
-	let o = o4(i.defaultValue, e, t, n, r);
-	o !== a4 && (n.default = o);
-}, c4 = (e, t, n, r) => {
-	let i = e._zod.def;
-	fv(i.innerType, t, r);
-	let a = t.seen.get(e);
-	if (a.ref = i.innerType, t.io !== "input") return;
-	let o = o4(i.defaultValue, e, t, n, r);
-	o !== a4 && (n._prefault = o);
+	let o = s4(i.defaultValue, e, t, n, r);
+	o !== o4 && (n.default = o);
 }, l4 = (e, t, n, r) => {
 	let i = e._zod.def;
-	fv(i.innerType, t, r);
+	pv(i.innerType, t, r);
+	let a = t.seen.get(e);
+	if (a.ref = i.innerType, t.io !== "input") return;
+	let o = s4(i.defaultValue, e, t, n, r);
+	o !== o4 && (n._prefault = o);
+}, u4 = (e, t, n, r) => {
+	let i = e._zod.def;
+	pv(i.innerType, t, r);
 	let a = t.seen.get(e), o;
 	a.ref = i.innerType;
 	try {
 		o = i.catchValue(void 0);
 	} catch {
-		dv(e, t, n, r, "Dynamic catch values are not supported in JSON Schema");
+		fv(e, t, n, r, "Dynamic catch values are not supported in JSON Schema");
 		return;
 	}
 	n.default = o;
-}, u4 = (e, t, n, r) => {
+}, d4 = (e, t, n, r) => {
 	let i = e._zod.def, a = i.in._zod.traits.has("$ZodTransform"), o = t.io === "input" ? a ? i.out : i.in : i.out;
-	fv(o, t, r);
+	pv(o, t, r);
 	let s = t.seen.get(e);
 	s.ref = o;
-}, d4 = (e, t, n, r) => {
-	let i = e._zod.def;
-	fv(i.innerType, t, r);
-	let a = t.seen.get(e);
-	a.ref = i.innerType, n.readOnly = !0;
 }, f4 = (e, t, n, r) => {
 	let i = e._zod.def;
-	fv(i.innerType, t, r);
+	pv(i.innerType, t, r);
+	let a = t.seen.get(e);
+	a.ref = i.innerType, n.readOnly = !0;
+}, p4 = (e, t, n, r) => {
+	let i = e._zod.def;
+	pv(i.innerType, t, r);
 	let a = t.seen.get(e);
 	a.ref = i.innerType;
-}, p4 = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
-function m4(e, t, n) {
+}, m4 = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
+function h4(e, t, n) {
 	Object.defineProperty(e, t, {
 		configurable: !0,
 		enumerable: !1,
@@ -10020,13 +10034,13 @@ function m4(e, t, n) {
 		}
 	});
 }
-var h4 = /*@__PURE__*/ P("ZodError", (e, t) => {
-	ru.init(e, t), e.name = "ZodError";
+var g4 = /*@__PURE__*/ P("ZodError", (e, t) => {
+	iu.init(e, t), e.name = "ZodError";
 	let n = Object.getPrototypeOf(e);
-	p4.has(n) || (p4.add(n), m4(n, "format", (e) => (t) => ou(e, t)), m4(n, "flatten", (e) => (t) => au(e, t)), m4(n, "addIssue", (e) => (t) => {
-		e.issues.push(t), e.message = JSON.stringify(e.issues, lo, 2);
-	}), m4(n, "addIssues", (e) => (t) => {
-		e.issues.push(...t), e.message = JSON.stringify(e.issues, lo, 2);
+	m4.has(n) || (m4.add(n), h4(n, "format", (e) => (t) => su(e, t)), h4(n, "flatten", (e) => (t) => ou(e, t)), h4(n, "addIssue", (e) => (t) => {
+		e.issues.push(t), e.message = JSON.stringify(e.issues, uo, 2);
+	}), h4(n, "addIssues", (e) => (t) => {
+		e.issues.push(...t), e.message = JSON.stringify(e.issues, uo, 2);
 	}), Object.defineProperty(n, "isEmpty", {
 		configurable: !0,
 		enumerable: !1,
@@ -10034,14 +10048,14 @@ var h4 = /*@__PURE__*/ P("ZodError", (e, t) => {
 			return this.issues.length === 0;
 		}
 	}));
-}, void 0, { Parent: Error }), g4 = /* @__PURE__ */ cu(h4), _4 = /* @__PURE__ */ lu(h4), e3 = /* @__PURE__ */ uu(h4), t3 = /* @__PURE__ */ fu(h4), n3 = /* @__PURE__ */ ed(h4), r3 = /* @__PURE__ */ td(h4), i3 = /* @__PURE__ */ nd(h4), a3 = /* @__PURE__ */ rd(h4), o3 = /* @__PURE__ */ id(h4), s3 = /* @__PURE__ */ ad(h4), c3 = /* @__PURE__ */ od(h4), l3 = /* @__PURE__ */ sd(h4);
-function u3() {
-	gl.memoizer || _l({ memoizer: d0 });
+}, void 0, { Parent: Error }), _4 = /* @__PURE__ */ lu(g4), e3 = /* @__PURE__ */ uu(g4), t3 = /* @__PURE__ */ du(g4), n3 = /* @__PURE__ */ pu(g4), r3 = /* @__PURE__ */ td(g4), i3 = /* @__PURE__ */ nd(g4), a3 = /* @__PURE__ */ rd(g4), o3 = /* @__PURE__ */ id(g4), s3 = /* @__PURE__ */ ad(g4), c3 = /* @__PURE__ */ od(g4), l3 = /* @__PURE__ */ sd(g4), u3 = /* @__PURE__ */ cd(g4);
+function d3() {
+	_l.memoizer || eu({ memoizer: f0 });
 }
-var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError: f0() }), F.init(e, t), e.def = t, e.type = t.type, e), {
+var L = /*@__PURE__*/ P("ZodType", (e, t) => (_l.localeError || eu({ localeError: p0() }), F.init(e, t), e.def = t, e.type = t.type, e), {
 	check(...e) {
 		let t = this.def;
-		return this.clone(rs(t, { checks: [...t.checks ?? [], ...e.map((e) => typeof e == "function" ? { _zod: {
+		return this.clone(is(t, { checks: [...t.checks ?? [], ...e.map((e) => typeof e == "function" ? { _zod: {
 			check: e,
 			def: { check: "custom" },
 			onattach: []
@@ -10051,7 +10065,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 		return this.check(...e);
 	},
 	clone(e, t) {
-		return fs(this, e, t);
+		return ps(this, e, t);
 	},
 	brand() {
 		return this;
@@ -10060,36 +10074,36 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 		return e.add(this, t), this;
 	},
 	refine(e, t) {
-		return this.check(tx(e, t));
+		return this.check(nx(e, t));
 	},
 	superRefine(e, t) {
 		return this.check(function(e, t) {
-			return /* @__PURE__ */ cv(e, t);
+			return /* @__PURE__ */ lv(e, t);
 		}(e, t));
 	},
 	overwrite(e) {
-		return this.check(/* @__PURE__ */ sv(e));
+		return this.check(/* @__PURE__ */ cv(e));
 	},
 	optional() {
-		return s8(this);
+		return c8(this);
 	},
 	exactOptional() {
 		return function(e) {
-			return new c8({
+			return new l8({
 				type: "optional",
 				innerType: e
 			});
 		}(this);
 	},
 	nullable() {
-		return u8(this);
+		return d8(this);
 	},
 	nullish() {
-		return s8(u8(this));
+		return c8(d8(this));
 	},
 	nonoptional(e) {
 		return function(e, t) {
-			return new p8({
+			return new m8({
 				type: "nonoptional",
 				innerType: e,
 				...M(t)
@@ -10097,14 +10111,14 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 		}(this, e);
 	},
 	array() {
-		return ub(this);
+		return db(this);
 	},
 	or(e) {
-		return mb([this, e]);
+		return hb([this, e]);
 	},
 	and(e) {
 		return function(e, t) {
-			return new gb({
+			return new _b({
 				type: "intersection",
 				left: e,
 				right: t
@@ -10112,8 +10126,8 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 		}(this, e);
 	},
 	transform(e) {
-		return g8(this, function(e) {
-			return new a8({
+		return _8(this, function(e) {
+			return new o8({
 				type: "transform",
 				transform: e
 			});
@@ -10121,44 +10135,44 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 	},
 	default(e) {
 		return function(e, t) {
-			return new d8({
+			return new f8({
 				type: "default",
 				innerType: e,
 				get defaultValue() {
-					return typeof t == "function" ? t() : ls(t);
+					return typeof t == "function" ? t() : us(t);
 				}
 			});
 		}(this, e);
 	},
 	prefault(e) {
 		return function(e, t) {
-			return new f8({
+			return new p8({
 				type: "prefault",
 				innerType: e,
 				get defaultValue() {
-					return typeof t == "function" ? t() : ls(t);
+					return typeof t == "function" ? t() : us(t);
 				}
 			});
 		}(this, e);
 	},
 	catch(e) {
 		return function(e, t) {
-			return new m8({
+			return new h8({
 				type: "catch",
 				innerType: e,
 				catchValue: typeof t == "function" ? t : function(e) {
 					let t = () => e;
-					return t[ll] = !0, t;
+					return t[ul] = !0, t;
 				}(t)
 			});
 		}(this, e);
 	},
 	pipe(e) {
-		return g8(this, e);
+		return _8(this, e);
 	},
 	readonly() {
 		return function(e) {
-			return new _8({
+			return new ex({
 				type: "readonly",
 				innerType: e
 			});
@@ -10166,12 +10180,12 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 	},
 	describe(e) {
 		let t = this.clone();
-		return h0.add(t, { description: e }), t;
+		return g0.add(t, { description: e }), t;
 	},
 	meta(...e) {
-		if (e.length === 0) return h0.get(this);
+		if (e.length === 0) return g0.get(this);
 		let t = this.clone();
-		return h0.add(t, e[0]), t;
+		return g0.add(t, e[0]), t;
 	},
 	isOptional() {
 		return this.safeParse(void 0).success;
@@ -10183,84 +10197,84 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 		return t.length === 0 ? e(this) : e(this, ...t);
 	},
 	get "~standard"() {
-		return nl(this, "~standard", {
-			...om(this),
+		return rl(this, "~standard", {
+			...sm(this),
 			jsonSchema: {
-				input: oy(this, "input"),
-				output: oy(this, "output")
+				input: sy(this, "input"),
+				output: sy(this, "output")
 			}
 		});
 	},
 	set "~standard"(e) {
-		tl(this, "~standard", e);
+		nl(this, "~standard", e);
 	},
 	parse: function e(t, n) {
-		return g4(this, t, n, { callee: e });
+		return _4(this, t, n, { callee: e });
 	},
 	parseAsync: async function e(t, n) {
-		return await _4(this, t, n, { callee: e });
+		return await e3(this, t, n, { callee: e });
 	},
 	safeParse(e, t) {
-		return e3(this, e, t);
+		return t3(this, e, t);
 	},
 	async safeParseAsync(e, t) {
-		return t3(this, e, t);
+		return n3(this, e, t);
 	},
 	get spa() {
 		return this?.safeParseAsync;
 	},
 	set spa(e) {
-		tl(this, "spa", e);
+		nl(this, "spa", e);
 	},
 	validate(e, t) {
-		return hu(this, e, t);
+		return gu(this, e, t);
 	},
 	validateAsync(e, t) {
-		return _u(this, e, t);
+		return ed(this, e, t);
 	},
 	encode: function e(t, n) {
-		return n3(this, t, n, { callee: e });
-	},
-	decode: function e(t, n) {
 		return r3(this, t, n, { callee: e });
 	},
-	encodeAsync: async function e(t, n) {
-		return await i3(this, t, n, { callee: e });
+	decode: function e(t, n) {
+		return i3(this, t, n, { callee: e });
 	},
-	decodeAsync: async function e(t, n) {
+	encodeAsync: async function e(t, n) {
 		return await a3(this, t, n, { callee: e });
 	},
-	safeEncode(e, t) {
-		return o3(this, e, t);
+	decodeAsync: async function e(t, n) {
+		return await o3(this, t, n, { callee: e });
 	},
-	safeDecode(e, t) {
+	safeEncode(e, t) {
 		return s3(this, e, t);
 	},
-	async safeEncodeAsync(e, t) {
+	safeDecode(e, t) {
 		return c3(this, e, t);
 	},
-	async safeDecodeAsync(e, t) {
+	async safeEncodeAsync(e, t) {
 		return l3(this, e, t);
 	},
+	async safeDecodeAsync(e, t) {
+		return u3(this, e, t);
+	},
 	toJSONSchema(e) {
-		return ay(this, {})(e);
+		return oy(this, {})(e);
 	},
 	get description() {
-		return h0.get(this)?.description;
+		return g0.get(this)?.description;
 	},
 	get _def() {
 		return this._zod.def;
 	}
-}), d3 = /*@__PURE__*/ P("_ZodString", (e, t) => {
-	sm.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => i2(e, t, n, r);
-}, /*@__PURE__*/ rl({
-	format: (e) => e2(e).format ?? null,
-	minLength: (e) => e2(e).minimum ?? null,
-	maxLength: (e) => e2(e).maximum ?? null
+}), f3 = /*@__PURE__*/ P("_ZodString", (e, t) => {
+	cm.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => a2(e, t, n, r);
+}, /*@__PURE__*/ il({
+	format: (e) => t2(e).format ?? null,
+	minLength: (e) => t2(e).minimum ?? null,
+	maxLength: (e) => t2(e).maximum ?? null
 }, {
 	regex(...e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
-			return new pp({
+			return new mp({
 				check: "string_format",
 				format: "regex",
 				...M(t),
@@ -10270,7 +10284,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 	},
 	includes(...e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
-			return new gp({
+			return new _p({
 				check: "string_format",
 				format: "includes",
 				...M(t),
@@ -10280,7 +10294,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 	},
 	startsWith(...e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
-			return new _p({
+			return new em({
 				check: "string_format",
 				format: "starts_with",
 				...M(t),
@@ -10290,7 +10304,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 	},
 	endsWith(...e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
-			return new em({
+			return new tm({
 				check: "string_format",
 				format: "ends_with",
 				...M(t),
@@ -10299,20 +10313,20 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 		}(...e));
 	},
 	min(...e) {
-		return this.check(/* @__PURE__ */ av(...e));
-	},
-	max(...e) {
-		return this.check(/* @__PURE__ */ iv(...e));
-	},
-	length(...e) {
 		return this.check(/* @__PURE__ */ ov(...e));
 	},
+	max(...e) {
+		return this.check(/* @__PURE__ */ av(...e));
+	},
+	length(...e) {
+		return this.check(/* @__PURE__ */ sv(...e));
+	},
 	nonempty(...e) {
-		return this.check(/* @__PURE__ */ av(1, ...e));
+		return this.check(/* @__PURE__ */ ov(1, ...e));
 	},
 	lowercase(e) {
 		return this.check(/* @__PURE__ */ function(e) {
-			return new mp({
+			return new hp({
 				check: "string_format",
 				format: "lowercase",
 				...M(e)
@@ -10321,7 +10335,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 	},
 	uppercase(e) {
 		return this.check(/* @__PURE__ */ function(e) {
-			return new hp({
+			return new gp({
 				check: "string_format",
 				format: "uppercase",
 				...M(e)
@@ -10329,24 +10343,24 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 		}(e));
 	},
 	trim() {
-		return this.check(/* @__PURE__ */ sv((e) => e.trim()));
+		return this.check(/* @__PURE__ */ cv((e) => e.trim()));
 	},
 	normalize(...e) {
 		return this.check(/* @__PURE__ */ function(e) {
-			return /* @__PURE__ */ sv((t) => t.normalize(e));
+			return /* @__PURE__ */ cv((t) => t.normalize(e));
 		}(...e));
 	},
 	toLowerCase() {
-		return this.check(/* @__PURE__ */ sv((e) => e.toLowerCase()));
+		return this.check(/* @__PURE__ */ cv((e) => e.toLowerCase()));
 	},
 	toUpperCase() {
-		return this.check(/* @__PURE__ */ sv((e) => e.toUpperCase()));
+		return this.check(/* @__PURE__ */ cv((e) => e.toUpperCase()));
 	},
 	slugify() {
-		return this.check(/* @__PURE__ */ sv((e) => e.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "")));
+		return this.check(/* @__PURE__ */ cv((e) => e.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "")));
 	}
-})), f3 = /*@__PURE__*/ P("ZodString", (e, t) => {
-	sm.init(e, t), d3.init(e, t);
+})), p3 = /*@__PURE__*/ P("ZodString", (e, t) => {
+	cm.init(e, t), f3.init(e, t);
 }, {
 	email(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10357,7 +10371,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(_3, e));
+		}(e6, e));
 	},
 	url(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10368,7 +10382,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(n6, e));
+		}(r6, e));
 	},
 	jwt(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10379,7 +10393,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(_6, e));
+		}(eb, e));
 	},
 	emoji(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10390,7 +10404,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(r6, e));
+		}(i6, e));
 	},
 	guid(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10401,7 +10415,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(e6, e));
+		}(t6, e));
 	},
 	uuid(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10412,7 +10426,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(t6, e));
+		}(n6, e));
 	},
 	uuidv4(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10424,7 +10438,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				version: "v4",
 				...M(t)
 			});
-		}(t6, e));
+		}(n6, e));
 	},
 	uuidv6(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10436,7 +10450,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				version: "v6",
 				...M(t)
 			});
-		}(t6, e));
+		}(n6, e));
 	},
 	uuidv7(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10448,7 +10462,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				version: "v7",
 				...M(t)
 			});
-		}(t6, e));
+		}(n6, e));
 	},
 	nanoid(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10459,7 +10473,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(i6, e));
+		}(a6, e));
 	},
 	cuid(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10470,7 +10484,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(a6, e));
+		}(o6, e));
 	},
 	cuid2(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10481,7 +10495,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(o6, e));
+		}(s6, e));
 	},
 	ulid(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10492,7 +10506,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(s6, e));
+		}(c6, e));
 	},
 	base64(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10503,7 +10517,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(m6, e));
+		}(h6, e));
 	},
 	base64url(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10514,7 +10528,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(h6, e));
+		}(g6, e));
 	},
 	xid(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10525,7 +10539,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(c6, e));
+		}(l6, e));
 	},
 	ksuid(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10536,7 +10550,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(l6, e));
+		}(u6, e));
 	},
 	ipv4(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10547,7 +10561,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(u6, e));
+		}(d6, e));
 	},
 	ipv6(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10558,7 +10572,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(d6, e));
+		}(f6, e));
 	},
 	cidrv4(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10569,7 +10583,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(f6, e));
+		}(p6, e));
 	},
 	cidrv6(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10580,7 +10594,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(p6, e));
+		}(m6, e));
 	},
 	e164(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10591,7 +10605,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				abort: !1,
 				...M(t)
 			});
-		}(g6, e));
+		}(_6, e));
 	},
 	datetime(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10604,7 +10618,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				precision: null,
 				...M(t)
 			});
-		}(p3, e));
+		}(m3, e));
 	},
 	date(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10614,7 +10628,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				check: "string_format",
 				...M(t)
 			});
-		}(m3, e));
+		}(h3, e));
 	},
 	time(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10625,7 +10639,7 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				precision: null,
 				...M(t)
 			});
-		}(h3, e));
+		}(g3, e));
 	},
 	duration(e) {
 		return this.check(/* @__PURE__ */ function(e, t) {
@@ -10635,141 +10649,141 @@ var L = /*@__PURE__*/ P("ZodType", (e, t) => (gl.localeError || _l({ localeError
 				check: "string_format",
 				...M(t)
 			});
-		}(g3, e));
+		}(_3, e));
 	}
 });
 function R(e) {
 	return /* @__PURE__ */ function(e, t) {
-		return new e(g0({
+		return new e(_0({
 			type: "string",
 			...M(t)
 		}));
-	}(f3, e);
+	}(p3, e);
 }
 var z = /*@__PURE__*/ P("ZodStringFormat", (e, t) => {
-	I.init(e, t), d3.init(e, t);
-}), p3 = /*@__PURE__*/ P("ZodISODateTime", (e, t) => {
-	ch.init(e, t), z.init(e, t);
-}), m3 = /*@__PURE__*/ P("ZodISODate", (e, t) => {
+	I.init(e, t), f3.init(e, t);
+}), m3 = /*@__PURE__*/ P("ZodISODateTime", (e, t) => {
 	lh.init(e, t), z.init(e, t);
-}), h3 = /*@__PURE__*/ P("ZodISOTime", (e, t) => {
+}), h3 = /*@__PURE__*/ P("ZodISODate", (e, t) => {
 	uh.init(e, t), z.init(e, t);
-}), g3 = /*@__PURE__*/ P("ZodISODuration", (e, t) => {
+}), g3 = /*@__PURE__*/ P("ZodISOTime", (e, t) => {
 	dh.init(e, t), z.init(e, t);
-}), _3 = /*@__PURE__*/ P("ZodEmail", (e, t) => {
-	um.init(e, t), z.init(e, t);
-}), e6 = /*@__PURE__*/ P("ZodGUID", (e, t) => {
-	cm.init(e, t), z.init(e, t);
-}), t6 = /*@__PURE__*/ P("ZodUUID", (e, t) => {
-	lm.init(e, t), z.init(e, t);
-}), n6 = /*@__PURE__*/ P("ZodURL", (e, t) => {
-	eh.init(e, t), z.init(e, t);
-}), r6 = /*@__PURE__*/ P("ZodEmoji", (e, t) => {
-	th.init(e, t), z.init(e, t);
-}), i6 = /*@__PURE__*/ P("ZodNanoID", (e, t) => {
-	nh.init(e, t), z.init(e, t);
-}), a6 = /*@__PURE__*/ P("ZodCUID", (e, t) => {
-	rh.init(e, t), z.init(e, t);
-}), o6 = /*@__PURE__*/ P("ZodCUID2", (e, t) => {
-	ih.init(e, t), z.init(e, t);
-}), s6 = /*@__PURE__*/ P("ZodULID", (e, t) => {
-	ah.init(e, t), z.init(e, t);
-}), c6 = /*@__PURE__*/ P("ZodXID", (e, t) => {
-	oh.init(e, t), z.init(e, t);
-}), l6 = /*@__PURE__*/ P("ZodKSUID", (e, t) => {
-	sh.init(e, t), z.init(e, t);
-}), u6 = /*@__PURE__*/ P("ZodIPv4", (e, t) => {
+}), _3 = /*@__PURE__*/ P("ZodISODuration", (e, t) => {
 	fh.init(e, t), z.init(e, t);
-}), d6 = /*@__PURE__*/ P("ZodIPv6", (e, t) => {
-	hh.init(e, t), z.init(e, t);
-}), f6 = /*@__PURE__*/ P("ZodCIDRv4", (e, t) => {
+}), e6 = /*@__PURE__*/ P("ZodEmail", (e, t) => {
+	dm.init(e, t), z.init(e, t);
+}), t6 = /*@__PURE__*/ P("ZodGUID", (e, t) => {
+	lm.init(e, t), z.init(e, t);
+}), n6 = /*@__PURE__*/ P("ZodUUID", (e, t) => {
+	um.init(e, t), z.init(e, t);
+}), r6 = /*@__PURE__*/ P("ZodURL", (e, t) => {
+	th.init(e, t), z.init(e, t);
+}), i6 = /*@__PURE__*/ P("ZodEmoji", (e, t) => {
+	nh.init(e, t), z.init(e, t);
+}), a6 = /*@__PURE__*/ P("ZodNanoID", (e, t) => {
+	rh.init(e, t), z.init(e, t);
+}), o6 = /*@__PURE__*/ P("ZodCUID", (e, t) => {
+	ih.init(e, t), z.init(e, t);
+}), s6 = /*@__PURE__*/ P("ZodCUID2", (e, t) => {
+	ah.init(e, t), z.init(e, t);
+}), c6 = /*@__PURE__*/ P("ZodULID", (e, t) => {
+	oh.init(e, t), z.init(e, t);
+}), l6 = /*@__PURE__*/ P("ZodXID", (e, t) => {
+	sh.init(e, t), z.init(e, t);
+}), u6 = /*@__PURE__*/ P("ZodKSUID", (e, t) => {
+	ch.init(e, t), z.init(e, t);
+}), d6 = /*@__PURE__*/ P("ZodIPv4", (e, t) => {
+	ph.init(e, t), z.init(e, t);
+}), f6 = /*@__PURE__*/ P("ZodIPv6", (e, t) => {
 	gh.init(e, t), z.init(e, t);
-}), p6 = /*@__PURE__*/ P("ZodCIDRv6", (e, t) => {
-	eg.init(e, t), z.init(e, t);
-}), m6 = /*@__PURE__*/ P("ZodBase64", (e, t) => {
-	rg.init(e, t), z.init(e, t);
-}), h6 = /*@__PURE__*/ P("ZodBase64URL", (e, t) => {
-	og.init(e, t), z.init(e, t);
-}), g6 = /*@__PURE__*/ P("ZodE164", (e, t) => {
+}), p6 = /*@__PURE__*/ P("ZodCIDRv4", (e, t) => {
+	_h.init(e, t), z.init(e, t);
+}), m6 = /*@__PURE__*/ P("ZodCIDRv6", (e, t) => {
+	tg.init(e, t), z.init(e, t);
+}), h6 = /*@__PURE__*/ P("ZodBase64", (e, t) => {
+	ig.init(e, t), z.init(e, t);
+}), g6 = /*@__PURE__*/ P("ZodBase64URL", (e, t) => {
 	sg.init(e, t), z.init(e, t);
-}), _6 = /*@__PURE__*/ P("ZodJWT", (e, t) => {
-	lg.init(e, t), z.init(e, t);
-}), eb = /*@__PURE__*/ P("ZodNumber", (e, t) => {
-	ug.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => a2(e, t, n, r), e.isFinite = !0;
-}, /*@__PURE__*/ rl({
+}), _6 = /*@__PURE__*/ P("ZodE164", (e, t) => {
+	cg.init(e, t), z.init(e, t);
+}), eb = /*@__PURE__*/ P("ZodJWT", (e, t) => {
+	ug.init(e, t), z.init(e, t);
+}), tb = /*@__PURE__*/ P("ZodNumber", (e, t) => {
+	dg.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => o2(e, t, n, r), e.isFinite = !0;
+}, /*@__PURE__*/ il({
 	minValue: (e) => {
-		let { minimum: t, exclusiveMinimum: n } = e2(e);
+		let { minimum: t, exclusiveMinimum: n } = t2(e);
 		return Math.max(t ?? -1e400, n ?? -1e400);
 	},
 	maxValue: (e) => {
-		let { maximum: t, exclusiveMaximum: n } = e2(e);
+		let { maximum: t, exclusiveMaximum: n } = t2(e);
 		return Math.min(t ?? 1e400, n ?? 1e400);
 	},
 	isInt: (e) => {
-		let { isInt: t, multipleOf: n } = e2(e);
+		let { isInt: t, multipleOf: n } = t2(e);
 		return !!t || !!n?.some(Number.isSafeInteger);
 	},
-	format: (e) => e2(e).format ?? null
+	format: (e) => t2(e).format ?? null
 }, {
 	gt(e, t) {
-		return this.check(/* @__PURE__ */ tv(e, t));
+		return this.check(/* @__PURE__ */ nv(e, t));
 	},
 	gte(e, t) {
-		return this.check(/* @__PURE__ */ nv(e, t));
+		return this.check(/* @__PURE__ */ rv(e, t));
 	},
 	min(e, t) {
-		return this.check(/* @__PURE__ */ nv(e, t));
+		return this.check(/* @__PURE__ */ rv(e, t));
 	},
 	lt(e, t) {
-		return this.check(/* @__PURE__ */ _0(e, t));
+		return this.check(/* @__PURE__ */ ev(e, t));
 	},
 	lte(e, t) {
-		return this.check(/* @__PURE__ */ ev(e, t));
+		return this.check(/* @__PURE__ */ tv(e, t));
 	},
 	max(e, t) {
-		return this.check(/* @__PURE__ */ ev(e, t));
+		return this.check(/* @__PURE__ */ tv(e, t));
 	},
 	int(e) {
-		return this.check(rb(e));
+		return this.check(ib(e));
 	},
 	safe(e) {
-		return this.check(rb(e));
+		return this.check(ib(e));
 	},
 	positive(e) {
-		return this.check(/* @__PURE__ */ tv(0, e));
-	},
-	nonnegative(e) {
 		return this.check(/* @__PURE__ */ nv(0, e));
 	},
-	negative(e) {
-		return this.check(/* @__PURE__ */ _0(0, e));
+	nonnegative(e) {
+		return this.check(/* @__PURE__ */ rv(0, e));
 	},
-	nonpositive(e) {
+	negative(e) {
 		return this.check(/* @__PURE__ */ ev(0, e));
 	},
+	nonpositive(e) {
+		return this.check(/* @__PURE__ */ tv(0, e));
+	},
 	multipleOf(e, t) {
-		return this.check(/* @__PURE__ */ rv(e, t));
+		return this.check(/* @__PURE__ */ iv(e, t));
 	},
 	step(e, t) {
-		return this.check(/* @__PURE__ */ rv(e, t));
+		return this.check(/* @__PURE__ */ iv(e, t));
 	},
 	finite() {
 		return this;
 	}
 }));
-function tb(e) {
+function nb(e) {
 	return /* @__PURE__ */ function(e, t) {
-		return new e(g0({
+		return new e(_0({
 			type: "number",
 			checks: [],
 			...M(t)
 		}));
-	}(eb, e);
+	}(tb, e);
 }
-var nb = /*@__PURE__*/ P("ZodNumberFormat", (e, t) => {
-	dg.init(e, t), eb.init(e, t);
+var rb = /*@__PURE__*/ P("ZodNumberFormat", (e, t) => {
+	fg.init(e, t), tb.init(e, t);
 });
-function rb(e) {
+function ib(e) {
 	return /* @__PURE__ */ function(e, t) {
 		return new e({
 			type: "number",
@@ -10778,158 +10792,158 @@ function rb(e) {
 			format: "safeint",
 			...M(t)
 		});
-	}(nb, e);
+	}(rb, e);
 }
-var ib = /*@__PURE__*/ P("ZodBoolean", (e, t) => {
-	fg.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => o2(e, t, n, r);
+var ab = /*@__PURE__*/ P("ZodBoolean", (e, t) => {
+	pg.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => s2(e, t, n, r);
 });
-function ab(e) {
+function ob(e) {
 	return /* @__PURE__ */ function(e, t) {
 		return new e({
 			type: "boolean",
 			...M(t)
 		});
-	}(ib, e);
+	}(ab, e);
 }
-var ob = /*@__PURE__*/ P("ZodUnknown", (e, t) => {
-	pg.init(e, t), L.init(e, t), e._zod.processJSONSchema = (e, t, n) => void 0;
+var sb = /*@__PURE__*/ P("ZodUnknown", (e, t) => {
+	mg.init(e, t), L.init(e, t), e._zod.processJSONSchema = (e, t, n) => void 0;
 });
-function sb() {
+function cb() {
 	return /* @__PURE__ */ function(e) {
 		return new e({ type: "unknown" });
-	}(ob);
+	}(sb);
 }
-var cb = /*@__PURE__*/ P("ZodNever", (e, t) => {
-	mg.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => s2(e, t, n, r);
-}), lb = /*@__PURE__*/ P("ZodArray", (e, t) => {
-	u3(), e_.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => f2(e, t, n, r), e.element = t.element;
+var lb = /*@__PURE__*/ P("ZodNever", (e, t) => {
+	hg.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => c2(e, t, n, r);
+}), ub = /*@__PURE__*/ P("ZodArray", (e, t) => {
+	d3(), t_.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => p2(e, t, n, r), e.element = t.element;
 }, {
 	min(e, t) {
-		return this.check(/* @__PURE__ */ av(e, t));
+		return this.check(/* @__PURE__ */ ov(e, t));
 	},
 	nonempty(e) {
-		return this.check(/* @__PURE__ */ av(1, e));
+		return this.check(/* @__PURE__ */ ov(1, e));
 	},
 	max(e, t) {
-		return this.check(/* @__PURE__ */ iv(e, t));
+		return this.check(/* @__PURE__ */ av(e, t));
 	},
 	length(e, t) {
-		return this.check(/* @__PURE__ */ ov(e, t));
+		return this.check(/* @__PURE__ */ sv(e, t));
 	},
 	unwrap() {
 		return this.element;
 	}
 });
-function ub(e, t) {
+function db(e, t) {
 	return /* @__PURE__ */ function(e, t, n) {
 		return new e({
 			type: "array",
 			element: t,
 			...M(n)
 		});
-	}(lb, e, t);
+	}(ub, e, t);
 }
-var db = /*@__PURE__*/ P("ZodObject", (e, t) => {
-	u3(), o_.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => m2(e, t, n, r), cl(e, "shape", (e) => e._zod.def.shape, !1);
+var fb = /*@__PURE__*/ P("ZodObject", (e, t) => {
+	d3(), s_.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => h2(e, t, n, r), ll(e, "shape", (e) => e._zod.def.shape, !1);
 }, {
 	keyof() {
-		return n8(Object.keys(this._zod.def.shape));
+		return r8(Object.keys(this._zod.def.shape));
 	},
 	catchall(e) {
-		return this.clone(rs(this._zod.def, { catchall: e }));
+		return this.clone(is(this._zod.def, { catchall: e }));
 	},
 	passthrough() {
-		return this.clone(rs(this._zod.def, { catchall: sb() }));
+		return this.clone(is(this._zod.def, { catchall: cb() }));
 	},
 	loose() {
-		return this.clone(rs(this._zod.def, { catchall: sb() }));
+		return this.clone(is(this._zod.def, { catchall: cb() }));
 	},
 	strict() {
-		return this.clone(rs(this._zod.def, { catchall: function(e) {
+		return this.clone(is(this._zod.def, { catchall: function(e) {
 			return /* @__PURE__ */ function(e, t) {
 				return new e({
 					type: "never",
 					...M(t)
 				});
-			}(cb, e);
+			}(lb, e);
 		}() }));
 	},
 	strip() {
-		return this.clone(rs(this._zod.def, { catchall: void 0 }));
+		return this.clone(is(this._zod.def, { catchall: void 0 }));
 	},
 	extend(e) {
-		return tc(this, e);
+		return nc(this, e);
 	},
 	safeExtend(e) {
 		return function(e, t) {
-			if (!cs(t)) throw Error("Invalid input to safeExtend: expected a plain object");
-			return fs(e, rs(e._zod.def, { shape: nc(e, t) }));
+			if (!ls(t)) throw Error("Invalid input to safeExtend: expected a plain object");
+			return ps(e, is(e._zod.def, { shape: rc(e, t) }));
 		}(this, e);
 	},
 	merge(e) {
-		return rc(this, e);
+		return ic(this, e);
 	},
 	pick(e) {
-		return gs(this, e);
+		return _s(this, e);
 	},
 	omit(e) {
-		return ec(this, e);
+		return tc(this, e);
 	},
 	partial(...e) {
-		return ic(o8, this, e[0]);
+		return ac(s8, this, e[0]);
 	},
 	exactPartial(...e) {
-		return ic(c8, this, e[0], "exactPartial");
+		return ac(l8, this, e[0], "exactPartial");
 	},
 	required(...e) {
-		return ac(p8, this, e[0]);
+		return oc(m8, this, e[0]);
 	}
 });
-function fb(e, t) {
-	return new db({
+function pb(e, t) {
+	return new fb({
 		type: "object",
 		shape: e ?? {},
 		...M(t)
 	});
 }
-var pb = /*@__PURE__*/ P("ZodUnion", (e, t) => {
-	c_.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => h2(e, t, n, r), e.options = t.options;
+var mb = /*@__PURE__*/ P("ZodUnion", (e, t) => {
+	l_.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => g2(e, t, n, r), e.options = t.options;
 });
-function mb(e, t) {
-	return new pb({
+function hb(e, t) {
+	return new mb({
 		type: "union",
 		options: e,
 		...M(t)
 	});
 }
-var hb = /*@__PURE__*/ P("ZodDiscriminatedUnion", (e, t) => {
-	pb.init(e, t), u_.init(e, t);
-}), gb = /*@__PURE__*/ P("ZodIntersection", (e, t) => {
-	d_.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => g2(e, t, n, r);
-}), _b = /*@__PURE__*/ P("ZodRecord", (e, t) => {
-	u3(), m_.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => n4(e, t, n, r), e.keyType = t.keyType, e.valueType = t.valueType;
+var gb = /*@__PURE__*/ P("ZodDiscriminatedUnion", (e, t) => {
+	mb.init(e, t), d_.init(e, t);
+}), _b = /*@__PURE__*/ P("ZodIntersection", (e, t) => {
+	f_.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => _2(e, t, n, r);
+}), e8 = /*@__PURE__*/ P("ZodRecord", (e, t) => {
+	d3(), h_.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => r4(e, t, n, r), e.keyType = t.keyType, e.valueType = t.valueType;
 });
-function e8(e, t, n) {
-	return !t || !t._zod ? new _b({
+function t8(e, t, n) {
+	return !t || !t._zod ? new e8({
 		type: "record",
 		keyType: R(),
 		valueType: e,
 		...M(t)
-	}) : new _b({
+	}) : new e8({
 		type: "record",
 		keyType: e,
 		valueType: t,
 		...M(n)
 	});
 }
-var t8 = /*@__PURE__*/ P("ZodEnum", (e, t) => {
-	h_.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => c2(e, t, n, r), e.enum = t.entries, e.options = [...e._zod.values];
+var n8 = /*@__PURE__*/ P("ZodEnum", (e, t) => {
+	g_.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => l2(e, t, n, r), e.enum = t.entries, e.options = [...e._zod.values];
 	let n = new Set(Object.keys(t.entries));
 	e.extract = (e, r) => {
 		let i = {};
 		for (let r of e) if (n.has(r)) i[r] = t.entries[r];
 		else throw Error(`Key ${r} not found in enum`);
-		return new t8({
+		return new n8({
 			...t,
 			checks: [],
 			...M(r),
@@ -10939,7 +10953,7 @@ var t8 = /*@__PURE__*/ P("ZodEnum", (e, t) => {
 		let i = { ...t.entries };
 		for (let t of e) if (n.has(t)) delete i[t];
 		else throw Error(`Key ${t} not found in enum`);
-		return new t8({
+		return new n8({
 			...t,
 			checks: [],
 			...M(r),
@@ -10947,83 +10961,83 @@ var t8 = /*@__PURE__*/ P("ZodEnum", (e, t) => {
 		});
 	};
 });
-function n8(e, t) {
-	return new t8({
+function r8(e, t) {
+	return new n8({
 		type: "enum",
 		entries: Array.isArray(e) ? Object.fromEntries(e.map((e) => [e, e])) : e,
 		...M(t)
 	});
 }
-var r8 = /*@__PURE__*/ P("ZodLiteral", (e, t) => {
-	g_.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => l2(e, t, n, r), e.values = new Set(t.values), Object.defineProperty(e, "value", { get() {
+var i8 = /*@__PURE__*/ P("ZodLiteral", (e, t) => {
+	__.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => u2(e, t, n, r), e.values = new Set(t.values), Object.defineProperty(e, "value", { get() {
 		if (t.values.length > 1) throw Error("This schema contains multiple valid literal values. Use `.values` instead.");
 		return t.values[0];
 	} });
 });
-function i8(e, t) {
-	return new r8({
+function a8(e, t) {
+	return new i8({
 		type: "literal",
 		values: Array.isArray(e) ? e : [e],
 		...M(t)
 	});
 }
-var a8 = /*@__PURE__*/ P("ZodTransform", (e, t) => {
-	u3(), __.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => d2(e, t, n, r), e._zod.parse = (n, r) => {
-		if (r.direction === "backward") throw new hl(e.constructor.name);
+var o8 = /*@__PURE__*/ P("ZodTransform", (e, t) => {
+	d3(), e1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => f2(e, t, n, r), e._zod.parse = (n, r) => {
+		if (r.direction === "backward") throw new gl(e.constructor.name);
 		n.addIssue = (r) => {
-			if (typeof r == "string") n.issues.push(_c(r, n.value, t));
+			if (typeof r == "string") n.issues.push(el(r, n.value, t));
 			else {
 				let t = r;
-				t.fatal && (t.continue = !1), t.code ??= "custom", "input" in t || (t.input = n.value), t.inst ??= e, n.issues.push(_c(t));
+				t.fatal && (t.continue = !1), t.code ??= "custom", "input" in t || (t.input = n.value), t.inst ??= e, n.issues.push(el(t));
 			}
 		};
 		let i = t.transform(n.value, n);
 		return i instanceof Promise ? i.then((e) => (n.value = e, n)) : (n.value = i, n);
 	};
-}), o8 = /*@__PURE__*/ P("ZodOptional", (e, t) => {
-	t1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => f4(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
+}), s8 = /*@__PURE__*/ P("ZodOptional", (e, t) => {
+	n1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => p4(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
 });
-function s8(e) {
-	return new o8({
+function c8(e) {
+	return new s8({
 		type: "optional",
 		innerType: e
 	});
 }
-var c8 = /*@__PURE__*/ P("ZodExactOptional", (e, t) => {
-	n1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => f4(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
-}), l8 = /*@__PURE__*/ P("ZodNullable", (e, t) => {
-	r1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => r4(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
+var l8 = /*@__PURE__*/ P("ZodExactOptional", (e, t) => {
+	r1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => p4(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
+}), u8 = /*@__PURE__*/ P("ZodNullable", (e, t) => {
+	i1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => i4(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
 });
-function u8(e) {
-	return new l8({
+function d8(e) {
+	return new u8({
 		type: "nullable",
 		innerType: e
 	});
 }
-var d8 = /*@__PURE__*/ P("ZodDefault", (e, t) => {
-	i1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => s4(e, t, n, r), e.unwrap = () => e._zod.def.innerType, e.removeDefault = e.unwrap;
-}), f8 = /*@__PURE__*/ P("ZodPrefault", (e, t) => {
-	o1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => c4(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
-}), p8 = /*@__PURE__*/ P("ZodNonOptional", (e, t) => {
-	s1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => i4(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
-}), m8 = /*@__PURE__*/ P("ZodCatch", (e, t) => {
-	u1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => l4(e, t, n, r), e.unwrap = () => e._zod.def.innerType, e.removeCatch = e.unwrap;
-}), h8 = /*@__PURE__*/ P("ZodPipe", (e, t) => {
-	d1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => u4(e, t, n, r), e.in = t.in, e.out = t.out;
+var f8 = /*@__PURE__*/ P("ZodDefault", (e, t) => {
+	a1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => c4(e, t, n, r), e.unwrap = () => e._zod.def.innerType, e.removeDefault = e.unwrap;
+}), p8 = /*@__PURE__*/ P("ZodPrefault", (e, t) => {
+	s1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => l4(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
+}), m8 = /*@__PURE__*/ P("ZodNonOptional", (e, t) => {
+	c1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => a4(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
+}), h8 = /*@__PURE__*/ P("ZodCatch", (e, t) => {
+	d1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => u4(e, t, n, r), e.unwrap = () => e._zod.def.innerType, e.removeCatch = e.unwrap;
+}), g8 = /*@__PURE__*/ P("ZodPipe", (e, t) => {
+	f1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => d4(e, t, n, r), e.in = t.in, e.out = t.out;
 });
-function g8(e, t) {
-	return new h8({
+function _8(e, t) {
+	return new g8({
 		type: "pipe",
 		in: e,
 		out: t
 	});
 }
-var _8 = /*@__PURE__*/ P("ZodReadonly", (e, t) => {
-	p1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => d4(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
-}), ex = /*@__PURE__*/ P("ZodCustom", (e, t) => {
-	h1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => u2(e, t, n, r);
+var ex = /*@__PURE__*/ P("ZodReadonly", (e, t) => {
+	m1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => f4(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
+}), tx = /*@__PURE__*/ P("ZodCustom", (e, t) => {
+	g1.init(e, t), L.init(e, t), e._zod.processJSONSchema = (t, n, r) => d2(e, t, n, r);
 });
-function tx(e, t = {}) {
+function nx(e, t = {}) {
 	return /* @__PURE__ */ function(e, t, n) {
 		return new e({
 			type: "custom",
@@ -11031,10 +11045,10 @@ function tx(e, t = {}) {
 			fn: t,
 			...M(n)
 		});
-	}(ex, e, t);
+	}(tx, e, t);
 }
 // src/engine/types/ids.ts
-var nx = [
+var rx = [
 	"WAKE",
 	"EXPLORE",
 	"INTERACT",
@@ -11042,41 +11056,41 @@ var nx = [
 	"COUNT",
 	"SLEEP",
 	"DREAM"
-], rx = R().regex(/^[a-z0-9_]+$/, "ids use lowercase letters, digits and _"), ix = n8(nx), ax = mb([
+], ix = R().regex(/^[a-z0-9_]+$/, "ids use lowercase letters, digits and _"), ax = r8(rx), ox = hb([
 	R(),
-	tb(),
-	ab()
-]), ox = ub(sb()), sx = fb({
-	status: n8([
+	nb(),
+	ob()
+]), sx = db(cb()), cx = pb({
+	status: r8([
 		"draft",
 		"review",
 		"final"
 	]).optional(),
 	notes: R().optional(),
-	tags: ub(R()).optional()
-}).optional(), cx = R().regex(/^[a-z0-9_]+#[A-Za-z0-9_.]+$/, "knot references look like \"file#knot\""), lx = fb({
-	id: rx,
+	tags: db(R()).optional()
+}).optional(), lx = R().regex(/^[a-z0-9_]+#[A-Za-z0-9_.]+$/, "knot references look like \"file#knot\""), ux = pb({
+	id: ix,
 	name: R().min(1),
 	asset: R().min(1),
-	look: e8(R(), ax).optional(),
+	look: t8(R(), ox).optional(),
 	personality: R(),
-	traits: ub(R()),
-	initialGoals: ub(R()),
-	initialConcerns: ub(R()),
-	initialKnowledge: e8(R(), ax).optional(),
+	traits: db(R()),
+	initialGoals: db(R()),
+	initialConcerns: db(R()),
+	initialKnowledge: t8(R(), ox).optional(),
 	inkFile: R().min(1),
-	inkBindings: e8(R(), R()).optional(),
-	conversations: ub(fb({
-		knot: cx,
-		conditions: ox.optional(),
-		priority: tb().optional()
+	inkBindings: t8(R(), R()).optional(),
+	conversations: db(pb({
+		knot: lx,
+		conditions: sx.optional(),
+		priority: nb().optional()
 	})),
-	dreamAssociations: ub(R()),
+	dreamAssociations: db(R()),
 	defaultLocation: R().nullable(),
-	meta: sx
-}), ux = fb({
-	id: rx,
-	type: n8([
+	meta: cx
+}), dx = pb({
+	id: ix,
+	type: r8([
 		"mandatory_story",
 		"conditional_story",
 		"conversation",
@@ -11088,7 +11102,7 @@ var nx = [
 		"octopus_intervention"
 	]),
 	description: R().min(1),
-	triggers: ub(n8([
+	triggers: db(r8([
 		"phaseEnter",
 		"countBeat",
 		"refusal",
@@ -11097,92 +11111,92 @@ var nx = [
 		"talk",
 		"idle"
 	])).min(1),
-	dayMin: tb().int().optional(),
-	dayMax: tb().int().optional(),
-	phases: ub(ix).optional(),
-	conditions: ox,
-	priority: tb(),
-	weight: tb().positive().optional(),
-	essential: ab().optional(),
+	dayMin: nb().int().optional(),
+	dayMax: nb().int().optional(),
+	phases: db(ax).optional(),
+	conditions: sx,
+	priority: nb(),
+	weight: nb().positive().optional(),
+	essential: ob().optional(),
 	location: R().optional(),
-	characters: ub(R()).optional(),
+	characters: db(R()).optional(),
 	content: function(e, t, n) {
-		return new hb({
+		return new gb({
 			type: "union",
 			options: t,
 			discriminator: e,
 			...M(n)
 		});
 	}("kind", [
-		fb({
-			kind: i8("ink"),
-			knot: cx
+		pb({
+			kind: a8("ink"),
+			knot: lx
 		}),
-		fb({
-			kind: i8("command"),
-			command: fb({ type: R() }).loose()
+		pb({
+			kind: a8("command"),
+			command: pb({ type: R() }).loose()
 		}),
-		fb({ kind: i8("none") })
+		pb({ kind: a8("none") })
 	]),
-	effectsOnStart: ox.optional(),
-	effects: ox,
-	once: ab().optional(),
-	leavable: ab().optional(),
-	repeat: fb({
-		max: tb().int().positive().optional(),
-		cooldownSeqs: tb().int().positive().optional()
+	effectsOnStart: sx.optional(),
+	effects: sx,
+	once: ob().optional(),
+	leavable: ob().optional(),
+	repeat: pb({
+		max: nb().int().positive().optional(),
+		cooldownSeqs: nb().int().positive().optional()
 	}).optional(),
-	meta: sx
-}), dx = fb({
-	key: rx,
+	meta: cx
+}), fx = pb({
+	key: ix,
 	description: R(),
-	initial: ax.optional()
-}), fx = fb({
-	id: rx,
+	initial: ox.optional()
+}), px = pb({
+	id: ix,
 	name: R(),
 	asset: R(),
-	unlockedByDefault: ab(),
-	adjacent: ub(R()),
-	anytime: ab().optional()
-}), px = fb({
-	id: rx,
+	unlockedByDefault: ob(),
+	adjacent: db(R()),
+	anytime: ob().optional()
+}), mx = pb({
+	id: ix,
 	name: R(),
 	asset: R(),
-	kind: n8([
+	kind: r8([
 		"item",
 		"building",
 		"material"
 	]),
 	dreamIngredient: R().optional()
-}), mx = fb({
-	id: rx,
-	dayMin: tb().int(),
-	dayMax: tb().int().optional(),
-	target: tb().int().positive(),
-	line: ub(R()).min(1),
-	conditions: ox.optional(),
-	priority: tb().optional()
-}), hx = fb({
-	initial: ix,
-	initialDay: tb().int(),
+}), hx = pb({
+	id: ix,
+	dayMin: nb().int(),
+	dayMax: nb().int().optional(),
+	target: nb().int().positive(),
+	line: db(R()).min(1),
+	conditions: sx.optional(),
+	priority: nb().optional()
+}), gx = pb({
+	initial: ax,
+	initialDay: nb().int(),
 	initialSkin: R().optional(),
-	freeMovement: ub(ix),
-	transitions: ub(fb({
-		from: ix,
-		to: ix,
-		on: n8([
+	freeMovement: db(ax),
+	transitions: db(pb({
+		from: ax,
+		to: ax,
+		on: r8([
 			"auto",
 			"goToSleep",
 			"countingComplete",
 			"dreamComplete",
 			"morningDone"
 		]),
-		conditions: ox,
+		conditions: sx,
 		blockedMessage: R().optional(),
-		effects: ox.optional(),
-		advancesDay: ab().optional()
+		effects: sx.optional(),
+		advancesDay: ob().optional()
 	}))
-}), gx = /* @__PURE__ */ new Set([
+}), _x = /* @__PURE__ */ new Set([
 	"happy",
 	"excited",
 	"calm",
@@ -11191,7 +11205,7 @@ var nx = [
 	"cross",
 	"skeptical",
 	"afraid"
-]), _x = /* @__PURE__ */ new Set([
+]), e5 = /* @__PURE__ */ new Set([
 	"auto",
 	"glass",
 	"down",
@@ -11204,7 +11218,7 @@ var nx = [
 	"think",
 	"wave"
 ]);
-function e5(e, t, n) {
+function t5(e, t, n) {
 	let r = [], i = (e, t) => r.push({
 		level: "error",
 		where: e,
@@ -11221,7 +11235,7 @@ function e5(e, t, n) {
 			if (!a.success) for (let e of a.error.issues) i(n(t, r), `${e.path.join(".") || "(root)"}: ${e.message}`);
 		});
 	}, s = (e, t, n) => `${n} ${e?.id ?? e?.key ?? `#${t + 1}`}`;
-	o(lx, e.characters, (e, t) => s(e, t, "character")), o(ux, e.events, (e, t) => s(e, t, "event")), o(dx, e.flags, (e, t) => s(e, t, "flag")), o(dx, e.counters, (e, t) => s(e, t, "counter")), o(fx, e.locations, (e, t) => s(e, t, "location")), o(px, e.objects, (e, t) => s(e, t, "object")), o(mx, e.countingNights, (e, t) => s(e, t, "counting night")), o(hx, [e.phases], () => "world/phases.json");
+	o(ux, e.characters, (e, t) => s(e, t, "character")), o(dx, e.events, (e, t) => s(e, t, "event")), o(fx, e.flags, (e, t) => s(e, t, "flag")), o(fx, e.counters, (e, t) => s(e, t, "counter")), o(px, e.locations, (e, t) => s(e, t, "location")), o(mx, e.objects, (e, t) => s(e, t, "object")), o(hx, e.countingNights, (e, t) => s(e, t, "counting night")), o(gx, [e.phases], () => "world/phases.json");
 	let c = (e, n) => {
 		let r = /* @__PURE__ */ new Map();
 		for (let e of n) r.set(e, (r.get(e) ?? 0) + 1);
@@ -11231,7 +11245,7 @@ function e5(e, t, n) {
 	let l = new Set(e.characters.map((e) => e.id)), u = new Set(e.events.map((e) => e.id)), d = new Set(e.flags.map((e) => e.key)), f = new Set(e.counters.map((e) => e.key)), p = new Set(e.locations.map((e) => e.id)), m = new Set(e.countingNights.flatMap((e) => e.line)), h = (e, t) => {
 		let n = "", r = 3;
 		for (let i of t) {
-			let t = t5(e, i);
+			let t = n5(e, i);
 			t < r && ([n, r] = [i, t]);
 		}
 		return n ? ` (did you mean "${n}"?)` : "";
@@ -11246,17 +11260,22 @@ function e5(e, t, n) {
 	let v = new Set(e.characters.flatMap((e) => Object.keys(e.inkBindings ?? {})));
 	for (let e of Object.values(_)) for (let t of e.vars) v.has(t) || a(`dialogue/${e.file}.ink`, `VAR ${t} has no binding in any character's inkBindings, so it keeps its default`);
 	for (let [t, n] of Object.entries(e.ink)) {
-		for (let e of n.matchAll(/set_flag\(\s*"([^"]+)"/g)) ee.add(e[1]), g(`dialogue/${t}.ink`, "flag", e[1], d);
-		for (let e of n.matchAll(/inc\(\s*"([^"]+)"/g)) g(`dialogue/${t}.ink`, "counter", e[1], f);
-		for (let e of n.matchAll(/(?:change_relationship|remember|know|set_refusing)\(\s*"([^"]+)"/g)) g(`dialogue/${t}.ink`, "character", e[1], l);
-		for (let e of n.matchAll(/trigger_event\(\s*"([^"]+)"/g)) g(`dialogue/${t}.ink`, "event", e[1], u);
-		let e = n.split("\n");
-		e.forEach((e, n) => {
-			for (let r of e.replace(/\/\/.*/, "").matchAll(/#\s*(mood|pose)\b\s*:?([^#\]]*)/g)) g(`dialogue/${t}.ink:${n + 1}`, r[1], r[2].trim(), r[1] === "mood" ? gx : _x);
-		}), e.forEach((n, r) => {
-			if (n.trim().startsWith("//") || !/#\s*timeout:/.test(n)) return;
-			let i = e.slice(r + 1, r + 12).join("\n");
-			/#default\b/.test(i) || a(`dialogue/${t}.ink:${r + 1}`, "timeout without a #default choice: the last choice will be used on silence");
+		let e = n.replace(/^\s*\/\/.*$/gm, "");
+		for (let n of e.matchAll(/set_flag\(\s*"([^"]+)"/g)) ee.add(n[1]), g(`dialogue/${t}.ink`, "flag", n[1], d);
+		for (let n of e.matchAll(/inc\(\s*"([^"]+)"/g)) g(`dialogue/${t}.ink`, "counter", n[1], f);
+		for (let n of e.matchAll(/(?:change_relationship|remember|know|set_refusing)\(\s*"([^"]+)"/g)) g(`dialogue/${t}.ink`, "character", n[1], l);
+		for (let n of e.matchAll(/trigger_event\(\s*"([^"]+)"/g)) g(`dialogue/${t}.ink`, "event", n[1], u);
+		for (let n of e.matchAll(/\bget\(\s*"([^"]*)"/g)) {
+			let [e, r] = n[1].split(".");
+			ma(n[1]) ? e === "flags" ? g(`dialogue/${t}.ink`, "flag", r, d) : e === "counters" ? g(`dialogue/${t}.ink`, "counter", r, f) : e === "characters" && g(`dialogue/${t}.ink`, "character", r, l) : i(`dialogue/${t}.ink`, `"${n[1]}" is not a readable state path`);
+		}
+		let r = n.split("\n");
+		r.forEach((e, n) => {
+			for (let r of e.replace(/\/\/.*/, "").matchAll(/#\s*(mood|pose)\b\s*:?([^#\]}]*)/g)) g(`dialogue/${t}.ink:${n + 1}`, r[1], r[2].trim(), r[1] === "mood" ? _x : e5);
+		}), r.forEach((e, n) => {
+			if (e.trim().startsWith("//") || !/#\s*timeout:/.test(e)) return;
+			let i = r.slice(n + 1, n + 12).join("\n");
+			/#default\b/.test(i) || a(`dialogue/${t}.ink:${n + 1}`, "timeout without a #default choice: the last choice will be used on silence");
 		});
 	}
 	let te = (e) => {
@@ -11266,11 +11285,11 @@ function e5(e, t, n) {
 		let r = n.split("#")[0];
 		r in e.ink ? _[r]?.json && !te(n) && i(t, `knot "${n}" not found in ${r}.ink${h(n.split("#")[1], new Set(_[r].knots))}`) : i(t, `dialogue file "${r}.ink" is missing`);
 	}, ne = (e, t) => {
-		if (!t || typeof t != "object" || !(t.type in to)) return i(e, `unsupported condition type "${t?.type}"`);
+		if (!t || typeof t != "object" || !(t.type in no)) return i(e, `unsupported condition type "${t?.type}"`);
 		switch (t.type) {
 			case "flag": return g(e, "flag", t.key, d);
 			case "number":
-				if (!pa(t.key)) return i(e, `"${t.key}" is not a readable state path`);
+				if (!ma(t.key)) return i(e, `"${t.key}" is not a readable state path`);
 				t.key.startsWith("counters.") && g(e, "counter", t.key.slice(9), f), t.key.startsWith("flags.") && g(e, "flag", t.key.slice(6), d);
 				return;
 			case "eventHappened":
@@ -11283,7 +11302,7 @@ function e5(e, t, n) {
 			case "not": return ne(e, t.condition);
 		}
 	}, re = (e, t) => {
-		if (!t || typeof t != "object" || !(t.type in oo)) return i(e, `unsupported effect type "${t?.type}"`);
+		if (!t || typeof t != "object" || !(t.type in so)) return i(e, `unsupported effect type "${t?.type}"`);
 		switch (t.type) {
 			case "setFlag": return ee.add(t.key), g(e, "flag", t.key, d);
 			case "incrementCounter": return g(e, "counter", t.key, f);
@@ -11306,7 +11325,7 @@ function e5(e, t, n) {
 		t.inkFile in e.ink || i(n, `dialogue file "${t.inkFile}.ink" is missing`), t.conversations?.forEach((e) => {
 			y(n, e.knot), (e.conditions ?? []).forEach((e) => ne(n, e));
 		});
-		for (let [e, r] of Object.entries(t.inkBindings ?? {})) pa(r) || i(n, `binding ${e} -> "${r}" is not a readable state path`);
+		for (let [e, r] of Object.entries(t.inkBindings ?? {})) ma(r) || i(n, `binding ${e} -> "${r}" is not a readable state path`);
 		t.defaultLocation && g(n, "location", t.defaultLocation, p);
 	}
 	for (let t of e.countingNights) for (let e of t.line) e !== "flock" && !l.has(e) && !/^[a-z_]+$/.test(e) && i(`counting night ${t.id}`, `"${e}" is not a sheep id`);
@@ -11326,7 +11345,7 @@ function e5(e, t, n) {
 		compiledInk: _
 	};
 }
-function t5(e, t) {
+function n5(e, t) {
 	if (Math.abs(e.length - t.length) > 3) return 99;
 	let n = Array.from({ length: e.length + 1 }, (e, n) => [n, ...Array(t.length).fill(0)]);
 	for (let e = 1; e <= t.length; e++) n[0][e] = e;
@@ -11409,24 +11428,24 @@ var B = class e {
 		let n = new e();
 		return n._components.push(...this._components), n._components.push(t), n;
 	}
-}, n5, V, H, r5;
+}, r5, V, H, i5;
 function U(e, t) {
-	return e instanceof t ? s5(e) : null;
+	return e instanceof t ? c5(e) : null;
 }
 function W(e, t) {
-	if (e instanceof t) return s5(e);
+	if (e instanceof t) return c5(e);
 	throw Error(`${e} is not of type ${t}`);
 }
-function i5(e) {
+function a5(e) {
 	return e.hasValidName && e.name ? e : null;
 }
-function a5(e) {
+function o5(e) {
 	return e === void 0 ? null : e;
 }
-function o5(e) {
+function s5(e) {
 	return typeof e == "object" && typeof e.Equals == "function";
 }
-function s5(e, t) {
+function c5(e, t) {
 	return e;
 }
 B.parentId = "^", function(e) {
@@ -11458,12 +11477,12 @@ B.parentId = "^", function(e) {
 	e.AssertType = function(e, n, r) {
 		t(e instanceof n, r);
 	}, e.Assert = t;
-}(n5 ||= {});
-var c5 = class extends Error {};
+}(r5 ||= {});
+var l5 = class extends Error {};
 function G(e) {
-	throw new c5(`${e} is null or undefined`);
+	throw new l5(`${e} is null or undefined`);
 }
-var l5 = class {
+var u5 = class {
 	constructor() {
 		this.parent = null, this._debugMetadata = null, this._path = null;
 	}
@@ -11494,7 +11513,7 @@ var l5 = class {
 			else {
 				let e = [], t = this, n = U(t.parent, X);
 				for (; n !== null;) {
-					let r = i5(t);
+					let r = a5(t);
 					if (r != null && r.hasValidName) {
 						if (r.name === null) return G("namedChild.name");
 						e.unshift(new B.Component(r.name));
@@ -11510,7 +11529,7 @@ var l5 = class {
 		if (e === null) return G("path");
 		if (e.isRelative) {
 			let t = U(this, X);
-			return t === null && (n5.Assert(this.parent !== null, "Can't resolve relative path because we don't have a parent"), t = U(this.parent, X), n5.Assert(t !== null, "Expected parent to be a container"), n5.Assert(e.GetComponent(0).isParent), e = e.tail), t === null ? G("nearestContainer") : t.ContentAtPath(e);
+			return t === null && (r5.Assert(this.parent !== null, "Can't resolve relative path because we don't have a parent"), t = U(this.parent, X), r5.Assert(t !== null, "Expected parent to be a container"), r5.Assert(e.GetComponent(0).isParent), e = e.tail), t === null ? G("nearestContainer") : t.ContentAtPath(e);
 		}
 		{
 			let t = this.rootContentContainer;
@@ -11548,7 +11567,7 @@ var l5 = class {
 	Equals(e) {
 		return e === this;
 	}
-}, u5 = class {
+}, d5 = class {
 	constructor(e) {
 		e = e === void 0 ? "" : e.toString(), this.string = e;
 	}
@@ -11618,7 +11637,7 @@ var l5 = class {
 	static isLikeInkListItem(e) {
 		return typeof e == "object" && !(!e.hasOwnProperty("originName") || !e.hasOwnProperty("itemName")) && (typeof e.originName == "string" || typeof e.originName === null) && (typeof e.itemName == "string" || typeof e.itemName === null);
 	}
-}, d5 = class e extends Map {
+}, f5 = class e extends Map {
 	constructor() {
 		if (super(arguments[0] instanceof e ? arguments[0] : []), this.origins = null, this._originNames = [], arguments[0] instanceof e) {
 			let e = arguments[0], t = e.originNames;
@@ -11834,7 +11853,7 @@ var l5 = class {
 		return null;
 	}
 	toString() {
-		let e = this.orderedItems, t = new u5();
+		let e = this.orderedItems, t = new d5();
 		for (let n = 0; n < e.length; n++) {
 			n > 0 && t.Append(", ");
 			let r = e[n].Key;
@@ -11846,12 +11865,12 @@ var l5 = class {
 	valueOf() {
 		return NaN;
 	}
-}, f5 = class extends Error {
+}, p5 = class extends Error {
 	constructor(e) {
 		super(e), this.useEndLineNumber = !1, this.message = e, this.name = "StoryException";
 	}
 };
-function p5(e, t, n) {
+function m5(e, t, n) {
 	if (e === null) return {
 		result: n,
 		exists: !1
@@ -11865,21 +11884,21 @@ function p5(e, t, n) {
 		exists: !0
 	};
 }
-var m5 = class e extends l5 {
+var h5 = class e extends u5 {
 	static Create(e, t) {
 		if (t) {
 			if (t === V.Int && Number.isInteger(Number(e))) return new J(Number(e));
-			if (t === V.Float && !isNaN(e)) return new g5(Number(e));
+			if (t === V.Float && !isNaN(e)) return new _5(Number(e));
 		}
-		return typeof e == "boolean" ? new h5(!!e) : typeof e == "string" ? new Y(String(e)) : Number.isInteger(Number(e)) ? new J(Number(e)) : isNaN(e) ? e instanceof B ? new _5(W(e, B)) : e instanceof d5 ? new t7(W(e, d5)) : null : new g5(Number(e));
+		return typeof e == "boolean" ? new g5(!!e) : typeof e == "string" ? new Y(String(e)) : Number.isInteger(Number(e)) ? new J(Number(e)) : isNaN(e) ? e instanceof B ? new e7(W(e, B)) : e instanceof f5 ? new n7(W(e, f5)) : null : new _5(Number(e));
 	}
 	Copy() {
-		return W(e.Create(this.valueObject), l5);
+		return W(e.Create(this.valueObject), u5);
 	}
 	BadCastException(e) {
-		return new f5("Can't cast " + this.valueObject + " from " + this.valueType + " to " + e);
+		return new p5("Can't cast " + this.valueObject + " from " + this.valueType + " to " + e);
 	}
-}, q = class extends m5 {
+}, q = class extends h5 {
 	constructor(e) {
 		super(), this.value = e;
 	}
@@ -11889,7 +11908,7 @@ var m5 = class e extends l5 {
 	toString() {
 		return this.value === null ? G("Value.value") : this.value.toString();
 	}
-}, h5 = class extends q {
+}, g5 = class extends q {
 	constructor(e) {
 		super(e || !1);
 	}
@@ -11903,7 +11922,7 @@ var m5 = class e extends l5 {
 		if (this.value === null) return G("Value.value");
 		if (e == this.valueType) return this;
 		if (e == V.Int) return new J(+!!this.value);
-		if (e == V.Float) return new g5(+!!this.value);
+		if (e == V.Float) return new _5(+!!this.value);
 		if (e == V.String) return new Y(this.value ? "true" : "false");
 		throw this.BadCastException(e);
 	}
@@ -11923,12 +11942,12 @@ var m5 = class e extends l5 {
 	Cast(e) {
 		if (this.value === null) return G("Value.value");
 		if (e == this.valueType) return this;
-		if (e == V.Bool) return new h5(this.value !== 0);
-		if (e == V.Float) return new g5(this.value);
+		if (e == V.Bool) return new g5(this.value !== 0);
+		if (e == V.Float) return new _5(this.value);
 		if (e == V.String) return new Y("" + this.value);
 		throw this.BadCastException(e);
 	}
-}, g5 = class extends q {
+}, _5 = class extends q {
 	constructor(e) {
 		super(e || 0);
 	}
@@ -11941,7 +11960,7 @@ var m5 = class e extends l5 {
 	Cast(e) {
 		if (this.value === null) return G("Value.value");
 		if (e == this.valueType) return this;
-		if (e == V.Bool) return new h5(this.value !== 0);
+		if (e == V.Bool) return new g5(this.value !== 0);
 		if (e == V.Int) return new J(this.value);
 		if (e == V.String) return new Y("" + this.value);
 		throw this.BadCastException(e);
@@ -11993,12 +12012,12 @@ var m5 = class e extends l5 {
 					exists: !0
 				};
 			}(this.value);
-			if (t.exists) return new g5(t.result);
+			if (t.exists) return new _5(t.result);
 			throw this.BadCastException(e);
 		}
 		throw this.BadCastException(e);
 	}
-}, _5 = class extends q {
+}, e7 = class extends q {
 	constructor() {
 		super(arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : null);
 	}
@@ -12021,7 +12040,7 @@ var m5 = class e extends l5 {
 	toString() {
 		return "DivertTargetValue(" + this.targetPath + ")";
 	}
-}, e7 = class e extends q {
+}, t7 = class e extends q {
 	constructor(e) {
 		let t = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : -1;
 		super(e), this._contextIndex = t;
@@ -12054,7 +12073,7 @@ var m5 = class e extends l5 {
 	Copy() {
 		return new e(this.variableName, this.contextIndex);
 	}
-}, t7 = class e extends q {
+}, n7 = class e extends q {
 	get isTruthy() {
 		return this.value === null ? G("this.value") : this.value.Count > 0;
 	}
@@ -12069,7 +12088,7 @@ var m5 = class e extends l5 {
 		}
 		if (e == V.Float) {
 			let e = this.value.maxItem;
-			return e.Key.isNull ? new g5(0) : new g5(e.Value);
+			return e.Key.isNull ? new _5(0) : new _5(e.Value);
 		}
 		if (e == V.String) {
 			let e = this.value.maxItem;
@@ -12079,10 +12098,10 @@ var m5 = class e extends l5 {
 		throw this.BadCastException(e);
 	}
 	constructor(e, t) {
-		super(null), e || t ? e instanceof d5 ? this.value = new d5(e) : e instanceof K && typeof t == "number" && (this.value = new d5({
+		super(null), e || t ? e instanceof f5 ? this.value = new f5(e) : e instanceof K && typeof t == "number" && (this.value = new f5({
 			Key: e,
 			Value: t
-		})) : this.value = new d5();
+		})) : this.value = new f5();
 	}
 	static RetainListOriginsForAssignment(t, n) {
 		let r = U(t, e), i = U(n, e);
@@ -12093,7 +12112,7 @@ var m5 = class e extends l5 {
 	let e = V ||= {};
 	e[e.Bool = -1] = "Bool", e[e.Int = 0] = "Int", e[e.Float = 1] = "Float", e[e.List = 2] = "List", e[e.String = 3] = "String", e[e.DivertTarget = 4] = "DivertTarget", e[e.VariablePointer = 5] = "VariablePointer";
 }
-var n7 = class e {
+var r7 = class e {
 	constructor() {
 		this.obj = null, this.approximate = !1;
 	}
@@ -12107,7 +12126,7 @@ var n7 = class e {
 		let t = new e();
 		return t.obj = this.obj, t.approximate = this.approximate, t;
 	}
-}, X = class e extends l5 {
+}, X = class e extends u5 {
 	constructor() {
 		super(...arguments), this.name = null, this._content = [], this.namedContent = /* @__PURE__ */ new Map(), this.visitsShouldBeCounted = !1, this.turnIndexShouldBeCounted = !1, this.countingAtStartOnly = !1, this._pathToFirstLeafContent = null;
 	}
@@ -12123,11 +12142,11 @@ var n7 = class e {
 	get namedOnlyContent() {
 		let e = /* @__PURE__ */ new Map();
 		for (let [t, n] of this.namedContent) {
-			let r = W(n, l5);
+			let r = W(n, u5);
 			e.set(t, r);
 		}
 		for (let t of this.content) {
-			let n = i5(t);
+			let n = a5(t);
 			n != null && n.hasValidName && e.delete(n.name);
 		}
 		return e.size == 0 && (e = null), e;
@@ -12136,7 +12155,7 @@ var n7 = class e {
 		let t = this.namedOnlyContent;
 		if (t != null) for (let [e] of t) this.namedContent.delete(e);
 		if (e != null) for (let [, t] of e) {
-			let e = i5(t);
+			let e = a5(t);
 			e != null && this.AddToNamedContentOnly(e);
 		}
 	}
@@ -12167,17 +12186,17 @@ var n7 = class e {
 		}
 	}
 	TryAddNamedContent(e) {
-		let t = i5(e);
+		let t = a5(e);
 		t != null && t.hasValidName && this.AddToNamedContentOnly(t);
 	}
 	AddToNamedContentOnly(e) {
-		if (n5.AssertType(e, l5, "Can only add Runtime.Objects to a Runtime.Container"), W(e, l5).parent = this, e.name === null) return G("namedContentObj.name");
+		if (r5.AssertType(e, u5, "Can only add Runtime.Objects to a Runtime.Container"), W(e, u5).parent = this, e.name === null) return G("namedContentObj.name");
 		this.namedContent.set(e.name, e);
 	}
 	ContentAtPath(t) {
 		let n = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0, r = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : -1;
 		r == -1 && (r = t.length);
-		let i = new n7();
+		let i = new r7();
 		i.approximate = !1;
 		let a = this, o = this;
 		for (let s = n; s < r; ++s) {
@@ -12213,13 +12232,13 @@ var n7 = class e {
 		if (e.isParent) return this.parent;
 		{
 			if (e.name === null) return G("component.name");
-			let t = p5(this.namedContent, e.name, null);
-			return t.exists ? W(t.result, l5) : null;
+			let t = m5(this.namedContent, e.name, null);
+			return t.exists ? W(t.result, u5) : null;
 		}
 	}
 	BuildStringOfHierarchy() {
 		let t;
-		if (arguments.length == 0) return t = new u5(), this.BuildStringOfHierarchy(t, 0, null), t.toString();
+		if (arguments.length == 0) return t = new d5(), this.BuildStringOfHierarchy(t, 0, null), t.toString();
 		t = arguments[0];
 		let n = arguments[1], r = arguments[2];
 		function i() {
@@ -12231,10 +12250,10 @@ var n7 = class e {
 			o instanceof e ? o.BuildStringOfHierarchy(t, n, r) : (i(), o instanceof Y ? (t.Append("\""), t.Append(o.toString().replace("\n", "\\n")), t.Append("\"")) : t.Append(o.toString())), a != this.content.length - 1 && t.Append(","), o instanceof e || o != r || t.Append("  <---"), t.AppendLine();
 		}
 		let a = /* @__PURE__ */ new Map();
-		for (let [e, t] of this.namedContent) this.content.indexOf(W(t, l5)) >= 0 || a.set(e, t);
+		for (let [e, t] of this.namedContent) this.content.indexOf(W(t, u5)) >= 0 || a.set(e, t);
 		if (a.size > 0) {
 			i(), t.AppendLine("-- named: --");
-			for (let [, i] of a) n5.AssertType(i, e, "Can only print out named Containers"), i.BuildStringOfHierarchy(t, n, r), t.AppendLine();
+			for (let [, i] of a) r5.AssertType(i, e, "Can only print out named Containers"), i.BuildStringOfHierarchy(t, n, r), t.AppendLine();
 		}
 		n--, i(), t.Append("]");
 	}
@@ -12243,11 +12262,11 @@ var n7 = class e {
 	var t;
 	(t = e.CountFlags ||= {})[t.Start = 0] = "Start", t[t.Visits = 1] = "Visits", t[t.Turns = 2] = "Turns", t[t.CountStartOnly = 4] = "CountStartOnly";
 })(X ||= {});
-var r7 = class extends l5 {
+var i7 = class extends u5 {
 	toString() {
 		return "Glue";
 	}
-}, Z = class e extends l5 {
+}, Z = class e extends u5 {
 	get commandType() {
 		return this._commandType;
 	}
@@ -12371,7 +12390,7 @@ var Q = class e {
 	static get Null() {
 		return new e(null, -1);
 	}
-}, i7 = class e extends l5 {
+}, a7 = class e extends u5 {
 	get targetPath() {
 		if (this._targetPath != null && this._targetPath.isRelative) {
 			let e = this.targetPointer.Resolve();
@@ -12414,11 +12433,11 @@ var Q = class e {
 		if (this.hasVariableTarget) return "Divert(variable: " + this.variableDivertName + ")";
 		if (this.targetPath == null) return "Divert(null)";
 		{
-			let e = new u5(), t = this.targetPath.toString();
+			let e = new d5(), t = this.targetPath.toString();
 			return e.Append("Divert"), this.isConditional && e.Append("?"), this.pushesToStack && (this.stackPushType == H.Function ? e.Append(" function") : e.Append(" tunnel")), e.Append(" -> "), e.Append(this.targetPathString), e.Append(" ("), e.Append(t), e.Append(")"), e.toString();
 		}
 	}
-}, a7 = class extends l5 {
+}, o7 = class extends u5 {
 	constructor() {
 		let e = !(arguments.length > 0 && arguments[0] !== void 0) || arguments[0];
 		super(), this._pathOnChoice = null, this.hasCondition = !1, this.hasStartContent = !1, this.hasChoiceOnlyContent = !1, this.isInvisibleDefault = !1, this.onceOnly = !0, this.onceOnly = e;
@@ -12452,7 +12471,7 @@ var Q = class e {
 	toString() {
 		return this.pathOnChoice === null ? G("ChoicePoint.pathOnChoice") : "Choice: -> " + this.pathOnChoice.toString();
 	}
-}, o7 = class extends l5 {
+}, s7 = class extends u5 {
 	get containerForCount() {
 		return this.pathForCount === null ? null : this.ResolvePath(this.pathForCount).container;
 	}
@@ -12469,18 +12488,18 @@ var Q = class e {
 	toString() {
 		return this.name == null ? "read_count(" + this.pathStringForCount + ")" : "var(" + this.name + ")";
 	}
-}, s7 = class extends l5 {
+}, c7 = class extends u5 {
 	constructor(e, t) {
 		super(), this.variableName = e || null, this.isNewDeclaration = !!t, this.isGlobal = !1;
 	}
 	toString() {
 		return "VarAssign to " + this.variableName;
 	}
-}, c7 = class extends l5 {
+}, l7 = class extends u5 {
 	toString() {
 		return "Void";
 	}
-}, $ = class e extends l5 {
+}, $ = class e extends u5 {
 	static CallWithName(t) {
 		return new e(t);
 	}
@@ -12504,8 +12523,8 @@ var Q = class e {
 		if (this.numberOfParameters != e.length) throw Error("Unexpected number of parameters");
 		let t = !1;
 		for (let n of e) {
-			if (n instanceof c7) throw new f5("Attempting to perform " + this.name + " on a void value. Did you forget to \"return\" a value from a function you called here?");
-			n instanceof t7 && (t = !0);
+			if (n instanceof l7) throw new p5("Attempting to perform " + this.name + " on a void value. Did you forget to \"return\" a value from a function you called here?");
+			n instanceof n7 && (t = !0);
 		}
 		if (e.length == 2 && t) return this.CallBinaryListOperation(e);
 		let n = this.CoerceValuesToSingleType(e), r = n[0].valueType;
@@ -12518,7 +12537,7 @@ var Q = class e {
 			let o = this._operationFuncs.get(r);
 			if (!o) {
 				let e = V[r];
-				throw new f5("Cannot perform operation " + this.name + " on " + e);
+				throw new p5("Cannot perform operation " + this.name + " on " + e);
 			}
 			if (a == 2) {
 				let e = W(t[1], q), n = o;
@@ -12536,21 +12555,21 @@ var Q = class e {
 		throw Error("Unexpected number of parameters to NativeFunctionCall: " + t.length);
 	}
 	CallBinaryListOperation(e) {
-		if ((this.name == "+" || this.name == "-") && e[0] instanceof t7 && e[1] instanceof J) return this.CallListIncrementOperation(e);
+		if ((this.name == "+" || this.name == "-") && e[0] instanceof n7 && e[1] instanceof J) return this.CallListIncrementOperation(e);
 		let t = W(e[0], q), n = W(e[1], q);
 		if (!(this.name != "&&" && this.name != "||" || t.valueType == V.List && n.valueType == V.List)) {
 			if (this._operationFuncs === null) return G("NativeFunctionCall._operationFuncs");
 			let e = this._operationFuncs.get(V.Int);
-			return e === null ? G("NativeFunctionCall.CallBinaryListOperation op") : new h5(function(e) {
+			return e === null ? G("NativeFunctionCall.CallBinaryListOperation op") : new g5(function(e) {
 				if (typeof e == "boolean") return e;
 				throw Error(`${e} is not a boolean`);
 			}(e(+!!t.isTruthy, +!!n.isTruthy)));
 		}
 		if (t.valueType == V.List && n.valueType == V.List) return this.CallType([t, n]);
-		throw new f5("Can not call use " + this.name + " operation on " + V[t.valueType] + " and " + V[n.valueType]);
+		throw new p5("Can not call use " + this.name + " operation on " + V[t.valueType] + " and " + V[n.valueType]);
 	}
 	CallListIncrementOperation(e) {
-		let t = W(e[0], t7), n = W(e[1], J), r = new d5();
+		let t = W(e[0], n7), n = W(e[1], J), r = new f5();
 		if (t.value === null) return G("NativeFunctionCall.CallListIncrementOperation listVal.value");
 		for (let [e, i] of t.value) {
 			let a = K.fromSerializedKey(e);
@@ -12568,29 +12587,29 @@ var Q = class e {
 				e.exists && r.Add(e.result, s);
 			}
 		}
-		return new t7(r);
+		return new n7(r);
 	}
 	CoerceValuesToSingleType(e) {
 		let t = V.Int, n = null;
 		for (let r of e) {
 			let e = W(r, q);
-			e.valueType > t && (t = e.valueType), e.valueType == V.List && (n = U(e, t7));
+			e.valueType > t && (t = e.valueType), e.valueType == V.List && (n = U(e, n7));
 		}
 		let r = [];
 		if (V[t] == V[V.List]) for (let t of e) {
 			let e = W(t, q);
 			if (e.valueType == V.List) r.push(e);
 			else {
-				if (e.valueType != V.Int) throw new f5("Cannot mix Lists and " + V[e.valueType] + " values in this operation");
+				if (e.valueType != V.Int) throw new p5("Cannot mix Lists and " + V[e.valueType] + " values in this operation");
 				{
 					let t = parseInt(e.valueObject);
-					if ((n = W(n, t7)).value === null) return G("NativeFunctionCall.CoerceValuesToSingleType specialCaseList.value");
+					if ((n = W(n, n7)).value === null) return G("NativeFunctionCall.CoerceValuesToSingleType specialCaseList.value");
 					let i = n.value.originOfMaxItem;
 					if (i === null) return G("NativeFunctionCall.CoerceValuesToSingleType list");
 					let a = i.TryGetItemWithValue(t, K.Null);
-					if (!a.exists) throw new f5("Could not find List item with the value " + t + " in " + i.name);
+					if (!a.exists) throw new p5("Could not find List item with the value " + t + " in " + i.name);
 					{
-						let e = new t7(a.result, t);
+						let e = new n7(a.result, t);
 						r.push(e);
 					}
 				}
@@ -12652,14 +12671,14 @@ var Q = class e {
 	}
 };
 $.Add = "+", $.Subtract = "-", $.Divide = "/", $.Multiply = "*", $.Mod = "%", $.Negate = "_", $.Equal = "==", $.Greater = ">", $.Less = "<", $.GreaterThanOrEquals = ">=", $.LessThanOrEquals = "<=", $.NotEquals = "!=", $.Not = "!", $.And = "&&", $.Or = "||", $.Min = "MIN", $.Max = "MAX", $.Pow = "POW", $.Floor = "FLOOR", $.Ceiling = "CEILING", $.Int = "INT", $.Float = "FLOAT", $.Has = "?", $.Hasnt = "!?", $.Intersect = "^", $.ListMin = "LIST_MIN", $.ListMax = "LIST_MAX", $.All = "LIST_ALL", $.Count = "LIST_COUNT", $.ValueOfList = "LIST_VALUE", $.Invert = "LIST_INVERT", $._nativeFunctions = null;
-var l7 = class extends l5 {
+var u7 = class extends u5 {
 	constructor(e) {
 		super(), this.text = e.toString() || "";
 	}
 	toString() {
 		return "# " + this.text;
 	}
-}, u7 = class e extends l5 {
+}, d7 = class e extends u5 {
 	constructor() {
 		super(...arguments), this.text = "", this.index = 0, this.threadAtGeneration = null, this.sourcePath = "", this.targetPath = null, this.isInvisibleDefault = !1, this.tags = null, this.originalThreadIndex = 0;
 	}
@@ -12673,7 +12692,7 @@ var l7 = class extends l5 {
 		let t = new e();
 		return t.text = this.text, t.sourcePath = this.sourcePath, t.index = this.index, t.targetPath = this.targetPath, t.originalThreadIndex = this.originalThreadIndex, t.isInvisibleDefault = this.isInvisibleDefault, this.threadAtGeneration !== null && (t.threadAtGeneration = this.threadAtGeneration.Copy()), t;
 	}
-}, d7 = class {
+}, f7 = class {
 	constructor(e, t) {
 		this._name = e || "", this._items = null, this._itemNameToValues = t || /* @__PURE__ */ new Map();
 	}
@@ -12725,13 +12744,13 @@ var l7 = class extends l5 {
 			exists: !1
 		};
 	}
-}, f7 = class {
+}, p7 = class {
 	constructor(e) {
 		this._lists = /* @__PURE__ */ new Map(), this._allUnambiguousListValueCache = /* @__PURE__ */ new Map();
 		for (let t of e) {
 			this._lists.set(t.name, t);
 			for (let [e, n] of t.items) {
-				let t = K.fromSerializedKey(e), r = new t7(t, n);
+				let t = K.fromSerializedKey(e), r = new n7(t, n);
 				if (!t.itemName) throw Error("item.itemName is null or undefined.");
 				this._allUnambiguousListValueCache.set(t.itemName, r), this._allUnambiguousListValueCache.set(t.fullName, r);
 			}
@@ -12761,7 +12780,7 @@ var l7 = class extends l5 {
 		let t = this._allUnambiguousListValueCache.get(e);
 		return t === void 0 ? null : t;
 	}
-}, p7 = class e {
+}, m7 = class e {
 	static JArrayToRuntimeObjList(e) {
 		let t = arguments.length > 1 && arguments[1] !== void 0 && arguments[1], n = e.length;
 		t && n--;
@@ -12791,29 +12810,29 @@ var l7 = class extends l5 {
 	static WriteRuntimeObject(t, n) {
 		let r = U(n, X);
 		if (r) return void this.WriteRuntimeContainer(t, r);
-		let i = U(n, i7);
+		let i = U(n, a7);
 		if (i) {
 			let e, n = "->";
 			i.isExternal ? n = "x()" : i.pushesToStack && (i.stackPushType == H.Function ? n = "f()" : i.stackPushType == H.Tunnel && (n = "->t->")), e = i.hasVariableTarget ? i.variableDivertName : i.targetPathString, t.WriteObjectStart(), t.WriteProperty(n, e), i.hasVariableTarget && t.WriteProperty("var", !0), i.isConditional && t.WriteProperty("c", !0), i.externalArgs > 0 && t.WriteIntProperty("exArgs", i.externalArgs), t.WriteObjectEnd();
 			return;
 		}
-		let a = U(n, a7);
+		let a = U(n, o7);
 		if (a) return t.WriteObjectStart(), t.WriteProperty("*", a.pathStringOnChoice), t.WriteIntProperty("flg", a.flags), void t.WriteObjectEnd();
-		let o = U(n, h5);
+		let o = U(n, g5);
 		if (o) return void t.WriteBool(o.value);
 		let s = U(n, J);
 		if (s) return void t.WriteInt(s.value);
-		let c = U(n, g5);
+		let c = U(n, _5);
 		if (c) return void t.WriteFloat(c.value);
 		let l = U(n, Y);
 		if (l) return void (l.isNewline ? t.Write("\n", !1) : (t.WriteStringStart(), t.WriteStringInner("^"), t.WriteStringInner(l.value), t.WriteStringEnd()));
-		let u = U(n, t7);
+		let u = U(n, n7);
 		if (u) return void this.WriteInkList(t, u);
-		let d = U(n, _5);
+		let d = U(n, e7);
 		if (d) return t.WriteObjectStart(), d.value === null ? G("divTargetVal.value") : (t.WriteProperty("^->", d.value.componentsString), void t.WriteObjectEnd());
-		let f = U(n, e7);
+		let f = U(n, t7);
 		if (f) return t.WriteObjectStart(), t.WriteProperty("^var", f.value), t.WriteIntProperty("ci", f.contextIndex), void t.WriteObjectEnd();
-		if (U(n, r7)) return void t.Write("<>");
+		if (U(n, i7)) return void t.Write("<>");
 		let p = U(n, Z);
 		if (p) return void t.Write(e._controlCommandNames[p.commandType]);
 		let m = U(n, $);
@@ -12822,24 +12841,24 @@ var l7 = class extends l5 {
 			e == "^" && (e = "L^"), t.Write(e);
 			return;
 		}
-		let h = U(n, o7);
+		let h = U(n, s7);
 		if (h) {
 			t.WriteObjectStart();
 			let e = h.pathStringForCount;
 			e == null ? t.WriteProperty("VAR?", h.name) : t.WriteProperty("CNT?", e), t.WriteObjectEnd();
 			return;
 		}
-		let g = U(n, s7);
+		let g = U(n, c7);
 		if (g) {
 			t.WriteObjectStart();
 			let e = g.isGlobal ? "VAR=" : "temp=";
 			t.WriteProperty(e, g.variableName), g.isNewDeclaration || t.WriteProperty("re", !0), t.WriteObjectEnd();
 			return;
 		}
-		if (U(n, c7)) return void t.Write("void");
-		let ee = U(n, l7);
+		if (U(n, l7)) return void t.Write("void");
+		let ee = U(n, u7);
 		if (ee) return t.WriteObjectStart(), t.WriteProperty("#", ee.text), void t.WriteObjectEnd();
-		let _ = U(n, u7);
+		let _ = U(n, d7);
 		if (!_) throw Error("Failed to convert runtime object to Json token: " + n);
 		this.WriteChoice(t, _);
 	}
@@ -12861,49 +12880,49 @@ var l7 = class extends l5 {
 		if (typeof t == "number" && !isNaN(t) || typeof t == "boolean") return q.Create(t);
 		if (typeof t == "string") {
 			let n = t.toString(), r = /^([0-9]+.[0-9]+f)$/.exec(n);
-			if (r) return new g5(parseFloat(r[0]));
+			if (r) return new _5(parseFloat(r[0]));
 			let i = n[0];
 			if (i == "^") return new Y(n.substring(1));
 			if (i == "\n" && n.length == 1) return new Y("\n");
-			if (n == "<>") return new r7();
+			if (n == "<>") return new i7();
 			for (let t = 0; t < e._controlCommandNames.length; ++t) if (n == e._controlCommandNames[t]) return new Z(t);
 			if (n == "L^" && (n = "^"), $.CallExistsWithName(n)) return $.CallWithName(n);
 			if (n == "->->") return Z.PopTunnel();
 			if (n == "~ret") return Z.PopFunction();
-			if (n == "void") return new c7();
+			if (n == "void") return new l7();
 		}
 		if (typeof t == "object" && !Array.isArray(t)) {
 			let e, n = t;
-			if (n["^->"]) return e = n["^->"], new _5(new B(e.toString()));
+			if (n["^->"]) return e = n["^->"], new e7(new B(e.toString()));
 			if (n["^var"]) {
 				e = n["^var"];
-				let t = new e7(e.toString());
+				let t = new t7(e.toString());
 				return "ci" in n && (e = n.ci, t.contextIndex = parseInt(e)), t;
 			}
 			let r = !1, i = !1, a = H.Function, o = !1;
 			if ((e = n["->"]) ? r = !0 : (e = n["f()"]) ? (r = !0, i = !0, a = H.Function) : (e = n["->t->"]) ? (r = !0, i = !0, a = H.Tunnel) : (e = n["x()"]) && (r = !0, o = !0, i = !1, a = H.Function), r) {
-				let t = new i7();
+				let t = new a7();
 				t.pushesToStack = i, t.stackPushType = a, t.isExternal = o;
 				let r = e.toString();
 				return (e = n.var) ? t.variableDivertName = r : t.targetPathString = r, t.isConditional = !!n.c, o && (e = n.exArgs) && (t.externalArgs = parseInt(e)), t;
 			}
 			if (e = n["*"]) {
-				let t = new a7();
+				let t = new o7();
 				return t.pathStringOnChoice = e.toString(), (e = n.flg) && (t.flags = parseInt(e)), t;
 			}
-			if (e = n["VAR?"]) return new o7(e.toString());
+			if (e = n["VAR?"]) return new s7(e.toString());
 			if (e = n["CNT?"]) {
-				let t = new o7();
+				let t = new s7();
 				return t.pathStringForCount = e.toString(), t;
 			}
 			let s = !1, c = !1;
 			if ((e = n["VAR="]) ? (s = !0, c = !0) : (e = n["temp="]) && (s = !0, c = !1), s) {
-				let t = new s7(e.toString(), !n.re);
+				let t = new c7(e.toString(), !n.re);
 				return t.isGlobal = c, t;
 			}
-			if (n["#"] !== void 0) return e = n["#"], new l7(e.toString());
+			if (n["#"] !== void 0) return e = n["#"], new u7(e.toString());
 			if (e = n.list) {
-				let t = e, r = new d5();
+				let t = e, r = new f5();
 				if (e = n.origins) {
 					let t = e;
 					r.SetInitialOriginNames(t);
@@ -12912,7 +12931,7 @@ var l7 = class extends l5 {
 					let n = t[e], i = new K(e), a = parseInt(n);
 					r.Add(i, a);
 				}
-				return new t7(r);
+				return new n7(r);
 			}
 			if (n.originalChoicePath != null) return this.JObjectToChoice(n);
 		}
@@ -12951,7 +12970,7 @@ var l7 = class extends l5 {
 		return t;
 	}
 	static JObjectToChoice(e) {
-		let t = new u7();
+		let t = new d7();
 		return t.text = e.text.toString(), t.index = parseInt(e.index), t.sourcePath = e.originalChoicePath.toString(), t.originalThreadIndex = parseInt(e.originalThreadIndex), t.pathStringOnChoice = e.targetPath.toString(), t.tags = this.JArrayToTags(e), t.isInvisibleDefault = !!e.isInvisibleDefault, t;
 	}
 	static JArrayToTags(e) {
@@ -13004,19 +13023,19 @@ var l7 = class extends l5 {
 				let e = i[n];
 				a.set(n, parseInt(e));
 			}
-			let o = new d7(r, a);
+			let o = new f7(r, a);
 			n.push(o);
 		}
-		return new f7(n);
+		return new p7(n);
 	}
 };
-p7._controlCommandNames = (() => {
+m7._controlCommandNames = (() => {
 	let e = [];
 	e[Z.CommandType.EvalStart] = "ev", e[Z.CommandType.EvalOutput] = "out", e[Z.CommandType.EvalEnd] = "/ev", e[Z.CommandType.Duplicate] = "du", e[Z.CommandType.PopEvaluatedValue] = "pop", e[Z.CommandType.PopFunction] = "~ret", e[Z.CommandType.PopTunnel] = "->->", e[Z.CommandType.BeginString] = "str", e[Z.CommandType.EndString] = "/str", e[Z.CommandType.NoOp] = "nop", e[Z.CommandType.ChoiceCount] = "choiceCnt", e[Z.CommandType.Turns] = "turn", e[Z.CommandType.TurnsSince] = "turns", e[Z.CommandType.ReadCount] = "readc", e[Z.CommandType.Random] = "rnd", e[Z.CommandType.SeedRandom] = "srnd", e[Z.CommandType.VisitIndex] = "visit", e[Z.CommandType.SequenceShuffleIndex] = "seq", e[Z.CommandType.StartThread] = "thread", e[Z.CommandType.Done] = "done", e[Z.CommandType.End] = "end", e[Z.CommandType.ListFromInt] = "listInt", e[Z.CommandType.ListRange] = "range", e[Z.CommandType.ListRandom] = "lrnd", e[Z.CommandType.BeginTag] = "#", e[Z.CommandType.EndTag] = "/#";
 	for (let t = 0; t < Z.CommandType.TOTAL_VALUES; ++t) if (e[t] == null) throw Error("Control command not accounted for in serialisation");
 	return e;
 })();
-var m7 = class e {
+var h7 = class e {
 	get elements() {
 		return this.callStack;
 	}
@@ -13034,13 +13053,13 @@ var m7 = class e {
 		return this._threads[this._threads.length - 1];
 	}
 	set currentThread(e) {
-		n5.Assert(this._threads.length == 1, "Shouldn't be directly setting the current thread when we have a stack of them"), this._threads.length = 0, this._threads.push(e);
+		r5.Assert(this._threads.length == 1, "Shouldn't be directly setting the current thread when we have a stack of them"), this._threads.length = 0, this._threads.push(e);
 	}
 	get canPop() {
 		return this.callStack.length > 1;
 	}
 	constructor() {
-		if (this._threadCounter = 0, this._startOfRoot = Q.Null, arguments[0] instanceof i9) {
+		if (this._threadCounter = 0, this._startOfRoot = Q.Null, arguments[0] instanceof a9) {
 			let e = arguments[0];
 			this._startOfRoot = Q.StartOf(e.rootContentContainer), this.Reset();
 		} else {
@@ -13103,7 +13122,7 @@ var m7 = class e {
 	GetTemporaryVariableWithName(e) {
 		let t = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : -1;
 		t == -1 && (t = this.currentElementIndex + 1);
-		let n = p5(this.callStack[t - 1].temporaryVariables, e, null);
+		let n = m5(this.callStack[t - 1].temporaryVariables, e, null);
 		return n.exists ? n.result : null;
 	}
 	SetTemporaryVariable(e, t, n) {
@@ -13111,8 +13130,8 @@ var m7 = class e {
 		r == -1 && (r = this.currentElementIndex + 1);
 		let i = this.callStack[r - 1];
 		if (!n && !i.temporaryVariables.get(e)) throw Error("Could not find temporary variable to set: " + e);
-		let a = p5(i.temporaryVariables, e, null);
-		a.exists && t7.RetainListOriginsForAssignment(a.result, t), i.temporaryVariables.set(e, t);
+		let a = m5(i.temporaryVariables, e, null);
+		a.exists && n7.RetainListOriginsForAssignment(a.result, t), i.temporaryVariables.set(e, t);
 	}
 	ContextForVariableNamed(e) {
 		return this.currentElement.temporaryVariables.get(e) ? this.currentElementIndex + 1 : 0;
@@ -13127,7 +13146,7 @@ var m7 = class e {
 		return this.currentThread.callstack;
 	}
 	get callStackTrace() {
-		let e = new u5();
+		let e = new d5();
 		for (let t = 0; t < this._threads.length; t++) {
 			let n = this._threads[t], r = t == this._threads.length - 1;
 			e.AppendFormat("=== THREAD {0}/{1} {2}===\n", t + 1, this._threads.length, r ? "(current) " : "");
@@ -13144,7 +13163,7 @@ var m7 = class e {
 	}
 };
 {
-	let e = m7 ||= {};
+	let e = h7 ||= {};
 	class t {
 		constructor(e, t) {
 			let n = arguments.length > 2 && arguments[2] !== void 0 && arguments[2];
@@ -13171,7 +13190,7 @@ var m7 = class e {
 						e.approximate && (o.container === null ? n.Warning("When loading state, exact internal story location couldn't be found: '" + r + "' and it may not be recoverable. Has the story changed since this save data was created?") : n.Warning("When loading state, exact internal story location couldn't be found: '" + r + "', so it was approximated to '" + o.container.path.toString() + "' to recover. Has the story changed since this save data was created?"));
 					}
 					let c = !!i.exp, l = new t(a, o, c), u = i.temp;
-					u === void 0 ? l.temporaryVariables.clear() : l.temporaryVariables = p7.JObjectToDictionaryRuntimeObjs(u), this.callstack.push(l);
+					u === void 0 ? l.temporaryVariables.clear() : l.temporaryVariables = m7.JObjectToDictionaryRuntimeObjs(u), this.callstack.push(l);
 				}
 				let i = e.previousContentObject;
 				if (i !== void 0) {
@@ -13193,7 +13212,7 @@ var m7 = class e {
 					if (t.currentPointer.container === null) return G("el.currentPointer.container");
 					e.WriteProperty("cPath", t.currentPointer.container.path.componentsString), e.WriteIntProperty("idx", t.currentPointer.index);
 				}
-				e.WriteProperty("exp", t.inExpressionEvaluation), e.WriteIntProperty("type", t.type), t.temporaryVariables.size > 0 && (e.WritePropertyStart("temp"), p7.WriteDictionaryRuntimeObjs(e, t.temporaryVariables), e.WritePropertyEnd()), e.WriteObjectEnd();
+				e.WriteProperty("exp", t.inExpressionEvaluation), e.WriteIntProperty("type", t.type), t.temporaryVariables.size > 0 && (e.WritePropertyStart("temp"), m7.WriteDictionaryRuntimeObjs(e, t.temporaryVariables), e.WritePropertyEnd()), e.WriteObjectEnd();
 			}
 			if (e.WriteArrayEnd(), e.WritePropertyEnd(), e.WriteIntProperty("threadIndex", this.threadIndex), !this.previousPointer.isNull) {
 				let t = this.previousPointer.Resolve();
@@ -13205,7 +13224,7 @@ var m7 = class e {
 	}
 	e.Thread = n;
 }
-var h7 = class e extends class {} {
+var g7 = class e extends class {} {
 	variableChangedEvent(e, t) {
 		for (let n of this.variableChangedEventCallbacks) n(e, t);
 	}
@@ -13240,7 +13259,7 @@ var h7 = class e extends class {} {
 			return this.patch !== null && (t = this.patch.TryGetGlobal(e, null), t.exists) ? t.result.valueObject : ((t = this._globalVariables.get(e)) === void 0 && (t = this._defaultGlobalVariables.get(e)), t === void 0 ? null : t.valueObject);
 		}
 		{
-			if (this._defaultGlobalVariables.get(e) === void 0) throw new f5("Cannot assign to a variable (" + e + ") that hasn't been declared in the story");
+			if (this._defaultGlobalVariables.get(e) === void 0) throw new p5("Cannot assign to a variable (" + e + ") that hasn't been declared in the story");
 			let n = q.Create(t);
 			if (n == null) throw Error(t == null ? "Cannot pass null to VariableState" : "Invalid value passed to VariableState: " + t.toString());
 			this.SetGlobal(e, n);
@@ -13272,7 +13291,7 @@ var h7 = class e extends class {} {
 		for (let [t, n] of this._defaultGlobalVariables) {
 			let r = e[t];
 			if (r !== void 0) {
-				let e = p7.JTokenToRuntimeObject(r);
+				let e = m7.JTokenToRuntimeObject(r);
 				if (e === null) return G("tokenInkObject");
 				this._globalVariables.set(t, e);
 			} else this._globalVariables.set(t, n);
@@ -13286,7 +13305,7 @@ var h7 = class e extends class {} {
 				let e = this._defaultGlobalVariables.get(i);
 				if (this.RuntimeObjectsEqual(a, e)) continue;
 			}
-			t.WritePropertyStart(i), p7.WriteRuntimeObject(t, a), t.WritePropertyEnd();
+			t.WritePropertyStart(i), m7.WriteRuntimeObject(t, a), t.WritePropertyEnd();
 		}
 		t.WriteObjectEnd();
 	}
@@ -13294,22 +13313,22 @@ var h7 = class e extends class {} {
 		if (e === null) return G("obj1");
 		if (t === null) return G("obj2");
 		if (e.constructor !== t.constructor) return !1;
-		let n = U(e, h5);
-		if (n !== null) return n.value === W(t, h5).value;
+		let n = U(e, g5);
+		if (n !== null) return n.value === W(t, g5).value;
 		let r = U(e, J);
 		if (r !== null) return r.value === W(t, J).value;
-		let i = U(e, g5);
-		if (i !== null) return i.value === W(t, g5).value;
+		let i = U(e, _5);
+		if (i !== null) return i.value === W(t, _5).value;
 		let a = U(e, q), o = U(t, q);
-		if (a !== null && o !== null) return o5(a.valueObject) && o5(o.valueObject) ? a.valueObject.Equals(o.valueObject) : a.valueObject === o.valueObject;
+		if (a !== null && o !== null) return s5(a.valueObject) && s5(o.valueObject) ? a.valueObject.Equals(o.valueObject) : a.valueObject === o.valueObject;
 		throw Error("FastRoughDefinitelyEquals: Unsupported runtime object type: " + e.constructor.name);
 	}
 	GetVariableWithName(e) {
-		let t = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : -1, n = this.GetRawVariableWithName(e, t), r = U(n, e7);
+		let t = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : -1, n = this.GetRawVariableWithName(e, t), r = U(n, t7);
 		return r !== null && (n = this.ValueAtVariablePointer(r)), n;
 	}
 	TryGetDefaultVariableValue(e) {
-		let t = p5(this._defaultGlobalVariables, e, null);
+		let t = m5(this._defaultGlobalVariables, e, null);
 		return t.exists ? t.result : null;
 	}
 	GlobalVariableExistsWithName(e) {
@@ -13318,7 +13337,7 @@ var h7 = class e extends class {} {
 	GetRawVariableWithName(e, t) {
 		if (t == 0 || t == -1) {
 			let t = null;
-			if (this.patch !== null && (t = this.patch.TryGetGlobal(e, null), t.exists) || (t = p5(this._globalVariables, e, null), t.exists) || this._defaultGlobalVariables !== null && (t = p5(this._defaultGlobalVariables, e, null), t.exists)) return t.result;
+			if (this.patch !== null && (t = this.patch.TryGetGlobal(e, null), t.exists) || (t = m5(this._globalVariables, e, null), t.exists) || this._defaultGlobalVariables !== null && (t = m5(this._defaultGlobalVariables, e, null), t.exists)) return t.result;
 			if (this._listDefsOrigin === null) return G("VariablesState._listDefsOrigin");
 			let n = this._listDefsOrigin.FindSingleItemListWithName(e);
 			if (n) return n;
@@ -13333,12 +13352,12 @@ var h7 = class e extends class {} {
 		if (n === null) return G("name");
 		let r = -1, i = !1;
 		if (i = e.isNewDeclaration ? e.isGlobal : this.GlobalVariableExistsWithName(n), e.isNewDeclaration) {
-			let e = U(t, e7);
+			let e = U(t, t7);
 			e !== null && (t = this.ResolveVariablePointer(e));
 		} else {
 			let e = null;
 			do
-				(e = U(this.GetRawVariableWithName(n, r), e7)) != null && (n = e.variableName, r = e.contextIndex, i = r == 0);
+				(e = U(this.GetRawVariableWithName(n, r), t7)) != null && (n = e.variableName, r = e.contextIndex, i = r == 0);
 			while (e != null);
 		}
 		i ? this.SetGlobal(n, t) : this._callStack.SetTemporaryVariable(n, t, e.isNewDeclaration, r);
@@ -13347,12 +13366,12 @@ var h7 = class e extends class {} {
 		this._defaultGlobalVariables = new Map(this._globalVariables);
 	}
 	RetainListOriginsForAssignment(e, t) {
-		let n = W(e, t7), r = W(t, t7);
+		let n = W(e, n7), r = W(t, n7);
 		n.value && r.value && r.value.Count == 0 && r.value.SetInitialOriginNames(n.value.originNames);
 	}
 	SetGlobal(e, t) {
 		let n = null;
-		if (this.patch === null && (n = p5(this._globalVariables, e, null)), this.patch !== null && ((n = this.patch.TryGetGlobal(e, null)).exists || (n = p5(this._globalVariables, e, null))), t7.RetainListOriginsForAssignment(n.result, t), e === null) return G("variableName");
+		if (this.patch === null && (n = m5(this._globalVariables, e, null)), this.patch !== null && ((n = this.patch.TryGetGlobal(e, null)).exists || (n = m5(this._globalVariables, e, null))), n7.RetainListOriginsForAssignment(n.result, t), e === null) return G("variableName");
 		if (this.patch === null ? this._globalVariables.set(e, t) : this.patch.SetGlobal(e, t), this.variableChangedEvent !== null && n !== null && t !== n.result) {
 			if (this._batchObservingVariableChanges) {
 				if (this._changedVariablesForBatchObs === null) return G("this._changedVariablesForBatchObs");
@@ -13362,7 +13381,7 @@ var h7 = class e extends class {} {
 	}
 	ResolveVariablePointer(e) {
 		let t = e.contextIndex;
-		return t == -1 && (t = this.GetContextIndexOfVariableNamed(e.variableName)), U(this.GetRawVariableWithName(e.variableName, t), e7) ?? new e7(e.variableName, t);
+		return t == -1 && (t = this.GetContextIndexOfVariableNamed(e.variableName)), U(this.GetRawVariableWithName(e.variableName, t), t7) ?? new t7(e.variableName, t);
 	}
 	GetContextIndexOfVariableNamed(e) {
 		return this.GlobalVariableExistsWithName(e) ? 0 : this._callStack.currentElementIndex;
@@ -13371,8 +13390,8 @@ var h7 = class e extends class {} {
 		this.variableChangedEventCallbacks.push(e);
 	}
 };
-h7.dontSaveDefaultValues = !0;
-var g7 = class {
+g7.dontSaveDefaultValues = !0;
+var _7 = class {
 	constructor(e) {
 		this.seed = e % 0x7fffffff, this.seed <= 0 && (this.seed += 0x7ffffffe);
 	}
@@ -13382,7 +13401,7 @@ var g7 = class {
 	nextFloat() {
 		return (this.next() - 1) / 0x7ffffffe;
 	}
-}, _7 = class {
+}, e9 = class {
 	get globals() {
 		return this._globals;
 	}
@@ -13440,7 +13459,7 @@ var g7 = class {
 			exists: !1
 		};
 	}
-}, e9 = class e {
+}, t9 = class e {
 	static TextToDictionary(t) {
 		return new e.Reader(t).ToDictionary();
 	}
@@ -13449,7 +13468,7 @@ var g7 = class {
 	}
 };
 {
-	let e = e9 ||= {};
+	let e = t9 ||= {};
 	e.Reader = class {
 		constructor(e) {
 			if (JSON.parse("0", ((e, t, n) => n != null))) {
@@ -13592,18 +13611,18 @@ var g7 = class {
 		};
 	}(t = e.Writer ||= {});
 }
-var t9 = class {
+var n9 = class {
 	constructor() {
 		let e = arguments[0], t = arguments[1];
-		if (this.name = e, this.callStack = new m7(t), arguments[2]) {
+		if (this.name = e, this.callStack = new h7(t), arguments[2]) {
 			let e = arguments[2];
-			this.callStack.SetJsonToken(e.callstack, t), this.outputStream = p7.JArrayToRuntimeObjList(e.outputStream), this.currentChoices = p7.JArrayToRuntimeObjList(e.currentChoices);
+			this.callStack.SetJsonToken(e.callstack, t), this.outputStream = m7.JArrayToRuntimeObjList(e.outputStream), this.currentChoices = m7.JArrayToRuntimeObjList(e.currentChoices);
 			let n = e.choiceThreads;
 			n !== void 0 && this.LoadFlowChoiceThreads(n, t);
 		} else this.outputStream = [], this.currentChoices = [];
 	}
 	WriteJson(e) {
-		e.WriteObjectStart(), e.WriteProperty("callstack", ((e) => this.callStack.WriteJson(e))), e.WriteProperty("outputStream", ((e) => p7.WriteListRuntimeObjs(e, this.outputStream)));
+		e.WriteObjectStart(), e.WriteProperty("callstack", ((e) => this.callStack.WriteJson(e))), e.WriteProperty("outputStream", ((e) => m7.WriteListRuntimeObjs(e, this.outputStream)));
 		let t = !1;
 		for (let n of this.currentChoices) {
 			if (n.threadAtGeneration === null) return G("c.threadAtGeneration");
@@ -13611,7 +13630,7 @@ var t9 = class {
 		}
 		t && (e.WriteObjectEnd(), e.WritePropertyEnd()), e.WriteProperty("currentChoices", ((e) => {
 			e.WriteArrayStart();
-			for (let t of this.currentChoices) p7.WriteChoice(e, t);
+			for (let t of this.currentChoices) m7.WriteChoice(e, t);
 			e.WriteArrayEnd();
 		})), e.WriteObjectEnd();
 	}
@@ -13621,13 +13640,13 @@ var t9 = class {
 			if (r !== null) n.threadAtGeneration = r.Copy();
 			else {
 				let r = e[`${n.originalThreadIndex}`];
-				n.threadAtGeneration = new m7.Thread(r, t);
+				n.threadAtGeneration = new h7.Thread(r, t);
 			}
 		}
 	}
-}, n9 = class e {
+}, r9 = class e {
 	ToJson() {
-		let e = new e9.Writer();
+		let e = new t9.Writer();
 		return this.WriteJson(e), e.toString();
 	}
 	toJson() {
@@ -13635,7 +13654,7 @@ var t9 = class {
 		return this.ToJson(e);
 	}
 	LoadJson(e) {
-		let t = e9.TextToDictionary(e);
+		let t = t9.TextToDictionary(e);
 		this.LoadJsonObj(t), this.onDidLoadState !== null && this.onDidLoadState();
 	}
 	VisitCountAtPathString(e) {
@@ -13645,7 +13664,7 @@ var t9 = class {
 			if (n === null) throw Error("Content at path not found: " + e);
 			if ((t = this._patch.TryGetVisitCount(n, 0)).exists) return t.result;
 		}
-		return (t = p5(this._visitCounts, e, null)).exists ? t.result : 0;
+		return (t = m5(this._visitCounts, e, null)).exists ? t.result : 0;
 	}
 	VisitCountForContainer(e) {
 		if (e === null) return G("container");
@@ -13654,7 +13673,7 @@ var t9 = class {
 			let t = this._patch.TryGetVisitCount(e, 0);
 			if (t.exists) return t.result;
 		}
-		let t = e.path.toString(), n = p5(this._visitCounts, t, null);
+		let t = e.path.toString(), n = m5(this._visitCounts, t, null);
 		return n.exists ? n.result : 0;
 	}
 	IncrementVisitCountForContainer(e) {
@@ -13663,7 +13682,7 @@ var t9 = class {
 			t++, this._patch.SetVisitCount(e, t);
 			return;
 		}
-		let t = e.path.toString(), n = p5(this._visitCounts, t, null);
+		let t = e.path.toString(), n = m5(this._visitCounts, t, null);
 		n.exists ? this._visitCounts.set(t, n.result + 1) : this._visitCounts.set(t, 1);
 	}
 	RecordTurnIndexVisitToContainer(e) {
@@ -13676,7 +13695,7 @@ var t9 = class {
 			let t = this._patch.TryGetTurnIndex(e, 0);
 			if (t.exists) return this.currentTurnIndex - t.result;
 		}
-		let t = e.path.toString(), n = p5(this._turnIndices, t, 0);
+		let t = e.path.toString(), n = m5(this._turnIndices, t, 0);
 		return n.exists ? this.currentTurnIndex - n.result : -1;
 	}
 	get callstackDepth() {
@@ -13746,7 +13765,7 @@ var t9 = class {
 	}
 	get currentText() {
 		if (this._outputStreamTextDirty) {
-			let e = new u5(), t = !1;
+			let e = new d5(), t = !1;
 			for (let n of this.outputStream) {
 				let r = U(n, Y);
 				if (t || r === null) {
@@ -13759,7 +13778,7 @@ var t9 = class {
 		return this._currentText;
 	}
 	CleanOutputWhitespace(e) {
-		let t = new u5(), n = -1, r = 0;
+		let t = new d5(), n = -1, r = 0;
 		for (let i = 0; i < e.length; i++) {
 			let a = e.charAt(i), o = a == " " || a == "	";
 			o && n == -1 && (n = i), o || (a != "\n" && n > 0 && n != r && t.Append(" "), n = -1), a == "\n" && (r = i + 1), o || t.Append(a);
@@ -13769,7 +13788,7 @@ var t9 = class {
 	get currentTags() {
 		if (this._outputStreamTagsDirty) {
 			this._currentTags = [];
-			let e = !1, t = new u5();
+			let e = !1, t = new d5();
 			for (let n of this.outputStream) {
 				let r = U(n, Z);
 				if (r != null) {
@@ -13790,7 +13809,7 @@ var t9 = class {
 					let e = U(n, Y);
 					e !== null && t.Append(e.value);
 				} else {
-					let e = U(n, l7);
+					let e = U(n, u7);
 					e != null && e.text != null && e.text.length > 0 && this._currentTags.push(e.text);
 				}
 			}
@@ -13822,9 +13841,9 @@ var t9 = class {
 		this.callStack.currentElement.inExpressionEvaluation = e;
 	}
 	constructor(e) {
-		this.kInkSaveStateVersion = 10, this.kMinCompatibleLoadVersion = 8, this.onDidLoadState = null, this._currentErrors = null, this._currentWarnings = null, this.divertedPointer = Q.Null, this._currentTurnIndex = 0, this.storySeed = 0, this.previousRandom = 0, this.didSafeExit = !1, this._currentText = null, this._currentTags = null, this._outputStreamTextDirty = !0, this._outputStreamTagsDirty = !0, this._patch = null, this._aliveFlowNames = null, this._namedFlows = null, this.kDefaultFlowName = "DEFAULT_FLOW", this._aliveFlowNamesDirty = !0, this.story = e, this._currentFlow = new t9(this.kDefaultFlowName, e), this.OutputStreamDirty(), this._aliveFlowNamesDirty = !0, this._evaluationStack = [], this._variablesState = new h7(this.callStack, e.listDefinitions), this._visitCounts = /* @__PURE__ */ new Map(), this._turnIndices = /* @__PURE__ */ new Map(), this.currentTurnIndex = -1;
+		this.kInkSaveStateVersion = 10, this.kMinCompatibleLoadVersion = 8, this.onDidLoadState = null, this._currentErrors = null, this._currentWarnings = null, this.divertedPointer = Q.Null, this._currentTurnIndex = 0, this.storySeed = 0, this.previousRandom = 0, this.didSafeExit = !1, this._currentText = null, this._currentTags = null, this._outputStreamTextDirty = !0, this._outputStreamTagsDirty = !0, this._patch = null, this._aliveFlowNames = null, this._namedFlows = null, this.kDefaultFlowName = "DEFAULT_FLOW", this._aliveFlowNamesDirty = !0, this.story = e, this._currentFlow = new n9(this.kDefaultFlowName, e), this.OutputStreamDirty(), this._aliveFlowNamesDirty = !0, this._evaluationStack = [], this._variablesState = new g7(this.callStack, e.listDefinitions), this._visitCounts = /* @__PURE__ */ new Map(), this._turnIndices = /* @__PURE__ */ new Map(), this.currentTurnIndex = -1;
 		let t = (/* @__PURE__ */ new Date()).getTime();
-		this.storySeed = new g7(t).next() % 100, this.previousRandom = 0, this.GoToStart();
+		this.storySeed = new _7(t).next() % 100, this.previousRandom = 0, this.GoToStart();
 	}
 	GoToStart() {
 		this.callStack.currentElement.currentPointer = Q.StartOf(this.story.mainContentContainer);
@@ -13832,8 +13851,8 @@ var t9 = class {
 	SwitchFlow_Internal(e) {
 		if (e === null) throw Error("Must pass a non-null string to Story.SwitchFlow");
 		if (this._namedFlows === null && (this._namedFlows = /* @__PURE__ */ new Map(), this._namedFlows.set(this.kDefaultFlowName, this._currentFlow)), e === this._currentFlow.name) return;
-		let t, n = p5(this._namedFlows, e, null);
-		n.exists ? t = n.result : (t = new t9(e, this.story), this._namedFlows.set(e, t), this._aliveFlowNamesDirty = !0), this._currentFlow = t, this.variablesState.callStack = this._currentFlow.callStack, this.OutputStreamDirty();
+		let t, n = m5(this._namedFlows, e, null);
+		n.exists ? t = n.result : (t = new n9(e, this.story), this._namedFlows.set(e, t), this._aliveFlowNamesDirty = !0), this._currentFlow = t, this.variablesState.callStack = this._currentFlow.callStack, this.OutputStreamDirty();
 	}
 	SwitchToDefaultFlow_Internal() {
 		this._namedFlows !== null && this.SwitchFlow_Internal(this.kDefaultFlowName);
@@ -13846,7 +13865,7 @@ var t9 = class {
 	}
 	CopyAndStartPatching(t) {
 		let n = new e(this.story);
-		if (n._patch = new _7(this._patch), n._currentFlow.name = this._currentFlow.name, n._currentFlow.callStack = new m7(this._currentFlow.callStack), n._currentFlow.outputStream.push(...this._currentFlow.outputStream), n.OutputStreamDirty(), t) for (let e of this._currentFlow.currentChoices) n._currentFlow.currentChoices.push(e.Clone());
+		if (n._patch = new e9(this._patch), n._currentFlow.name = this._currentFlow.name, n._currentFlow.callStack = new h7(this._currentFlow.callStack), n._currentFlow.outputStream.push(...this._currentFlow.outputStream), n.OutputStreamDirty(), t) for (let e of this._currentFlow.currentChoices) n._currentFlow.currentChoices.push(e.Clone());
 		else n._currentFlow.currentChoices.push(...this._currentFlow.currentChoices);
 		if (this._namedFlows !== null) {
 			n._namedFlows = /* @__PURE__ */ new Map();
@@ -13872,11 +13891,11 @@ var t9 = class {
 	WriteJson(e) {
 		if (e.WriteObjectStart(), e.WritePropertyStart("flows"), e.WriteObjectStart(), this._namedFlows !== null) for (let [t, n] of this._namedFlows) e.WriteProperty(t, ((e) => n.WriteJson(e)));
 		else e.WriteProperty(this._currentFlow.name, ((e) => this._currentFlow.WriteJson(e)));
-		if (e.WriteObjectEnd(), e.WritePropertyEnd(), e.WriteProperty("currentFlowName", this._currentFlow.name), e.WriteProperty("variablesState", ((e) => this.variablesState.WriteJson(e))), e.WriteProperty("evalStack", ((e) => p7.WriteListRuntimeObjs(e, this.evaluationStack))), !this.divertedPointer.isNull) {
+		if (e.WriteObjectEnd(), e.WritePropertyEnd(), e.WriteProperty("currentFlowName", this._currentFlow.name), e.WriteProperty("variablesState", ((e) => this.variablesState.WriteJson(e))), e.WriteProperty("evalStack", ((e) => m7.WriteListRuntimeObjs(e, this.evaluationStack))), !this.divertedPointer.isNull) {
 			if (this.divertedPointer.path === null) return G("divertedPointer");
 			e.WriteProperty("currentDivertTarget", this.divertedPointer.path.componentsString);
 		}
-		e.WriteProperty("visitCounts", ((e) => p7.WriteIntDictionary(e, this._visitCounts))), e.WriteProperty("turnIndices", ((e) => p7.WriteIntDictionary(e, this._turnIndices))), e.WriteIntProperty("turnIdx", this.currentTurnIndex), e.WriteIntProperty("storySeed", this.storySeed), e.WriteIntProperty("previousRandom", this.previousRandom), e.WriteIntProperty("inkSaveVersion", this.kInkSaveStateVersion), e.WriteIntProperty("inkFormatVersion", i9.inkVersionCurrent), e.WriteObjectEnd();
+		e.WriteProperty("visitCounts", ((e) => m7.WriteIntDictionary(e, this._visitCounts))), e.WriteProperty("turnIndices", ((e) => m7.WriteIntDictionary(e, this._turnIndices))), e.WriteIntProperty("turnIdx", this.currentTurnIndex), e.WriteIntProperty("storySeed", this.storySeed), e.WriteIntProperty("previousRandom", this.previousRandom), e.WriteIntProperty("inkSaveVersion", this.kInkSaveStateVersion), e.WriteIntProperty("inkFormatVersion", a9.inkVersionCurrent), e.WriteObjectEnd();
 	}
 	LoadJsonObj(e) {
 		let t = e, n = t.inkSaveVersion;
@@ -13888,8 +13907,8 @@ var t9 = class {
 			Object.keys(e).length === 1 ? this._namedFlows = null : this._namedFlows === null ? this._namedFlows = /* @__PURE__ */ new Map() : this._namedFlows.clear();
 			let n = Object.entries(e);
 			for (let [t, r] of n) {
-				let n = t, i = r, a = new t9(n, this.story, i);
-				if (Object.keys(e).length === 1) this._currentFlow = new t9(n, this.story, i);
+				let n = t, i = r, a = new n9(n, this.story, i);
+				if (Object.keys(e).length === 1) this._currentFlow = new n9(n, this.story, i);
 				else {
 					if (this._namedFlows === null) return G("this._namedFlows");
 					this._namedFlows.set(n, a);
@@ -13900,17 +13919,17 @@ var t9 = class {
 				this._currentFlow = this._namedFlows.get(e);
 			}
 		} else {
-			this._namedFlows = null, this._currentFlow.name = this.kDefaultFlowName, this._currentFlow.callStack.SetJsonToken(t.callstackThreads, this.story), this._currentFlow.outputStream = p7.JArrayToRuntimeObjList(t.outputStream), this._currentFlow.currentChoices = p7.JArrayToRuntimeObjList(t.currentChoices);
+			this._namedFlows = null, this._currentFlow.name = this.kDefaultFlowName, this._currentFlow.callStack.SetJsonToken(t.callstackThreads, this.story), this._currentFlow.outputStream = m7.JArrayToRuntimeObjList(t.outputStream), this._currentFlow.currentChoices = m7.JArrayToRuntimeObjList(t.currentChoices);
 			let e = t.choiceThreads;
 			this._currentFlow.LoadFlowChoiceThreads(e, this.story);
 		}
-		this.OutputStreamDirty(), this._aliveFlowNamesDirty = !0, this.variablesState.SetJsonToken(t.variablesState), this.variablesState.callStack = this._currentFlow.callStack, this._evaluationStack = p7.JArrayToRuntimeObjList(t.evalStack);
+		this.OutputStreamDirty(), this._aliveFlowNamesDirty = !0, this.variablesState.SetJsonToken(t.variablesState), this.variablesState.callStack = this._currentFlow.callStack, this._evaluationStack = m7.JArrayToRuntimeObjList(t.evalStack);
 		let i = t.currentDivertTarget;
 		if (i != null) {
 			let e = new B(i.toString());
 			this.divertedPointer = this.story.PointerAtPath(e);
 		}
-		this._visitCounts = p7.JObjectToIntDictionary(t.visitCounts), this._turnIndices = p7.JObjectToIntDictionary(t.turnIndices), this.currentTurnIndex = parseInt(t.turnIdx), this.storySeed = parseInt(t.storySeed), this.previousRandom = parseInt(t.previousRandom);
+		this._visitCounts = m7.JObjectToIntDictionary(t.visitCounts), this._turnIndices = m7.JObjectToIntDictionary(t.turnIndices), this.currentTurnIndex = parseInt(t.turnIdx), this.storySeed = parseInt(t.storySeed), this.previousRandom = parseInt(t.previousRandom);
 	}
 	ResetErrors() {
 		this._currentErrors = null, this._currentWarnings = null;
@@ -13975,7 +13994,7 @@ var t9 = class {
 		return o;
 	}
 	PushToOutputStreamIndividual(e) {
-		let t = U(e, r7), n = U(e, Y), r = !0;
+		let t = U(e, i7), n = U(e, Y), r = !0;
 		if (t) this.TrimNewlinesFromOutputStream(), r = !0;
 		else if (n) {
 			let e = -1, t = this.callStack.currentElement;
@@ -13983,7 +14002,7 @@ var t9 = class {
 			let i = -1;
 			for (let t = this.outputStream.length - 1; t >= 0; t--) {
 				let n = this.outputStream[t], r = n instanceof Z ? n : null;
-				if ((n instanceof r7 ? n : null) != null) {
+				if ((n instanceof i7 ? n : null) != null) {
 					i = t;
 					break;
 				}
@@ -14022,7 +14041,7 @@ var t9 = class {
 	RemoveExistingGlue() {
 		for (let e = this.outputStream.length - 1; e >= 0; e--) {
 			let t = this.outputStream[e];
-			if (t instanceof r7) this.outputStream.splice(e, 1);
+			if (t instanceof i7) this.outputStream.splice(e, 1);
 			else if (t instanceof Z) break;
 		}
 		this.OutputStreamDirty();
@@ -14049,7 +14068,7 @@ var t9 = class {
 		return !1;
 	}
 	PushEvaluationStack(e) {
-		let t = U(e, t7);
+		let t = U(e, n7);
 		if (t) {
 			let e = t.value;
 			if (e === null) return G("rawList");
@@ -14067,9 +14086,9 @@ var t9 = class {
 		this.evaluationStack.push(e);
 	}
 	PopEvaluationStack(e) {
-		if (e === void 0) return a5(this.evaluationStack.pop());
+		if (e === void 0) return o5(this.evaluationStack.pop());
 		if (e > this.evaluationStack.length) throw Error("trying to pop too many objects");
-		return a5(this.evaluationStack.splice(this.evaluationStack.length - e, e));
+		return o5(this.evaluationStack.splice(this.evaluationStack.length - e, e));
 	}
 	PeekEvaluationStack() {
 		return this.evaluationStack[this.evaluationStack.length - 1];
@@ -14078,7 +14097,7 @@ var t9 = class {
 		this.callStack.Reset(), this._currentFlow.currentChoices.length = 0, this.currentPointer = Q.Null, this.previousPointer = Q.Null, this.didSafeExit = !0;
 	}
 	TrimWhitespaceFromFunctionEnd() {
-		n5.Assert(this.callStack.currentElement.type == H.Function);
+		r5.Assert(this.callStack.currentElement.type == H.Function);
 		let e = this.callStack.currentElement.functionStartInOutputStream;
 		e == -1 && (e = 0);
 		for (let t = this.outputStream.length - 1; t >= e; t--) {
@@ -14103,7 +14122,7 @@ var t9 = class {
 	}
 	PassArgumentsToEvaluationStack(e) {
 		if (e !== null) for (let t = 0; t < e.length; t++) {
-			if (!(typeof e[t] == "number" || typeof e[t] == "string" || typeof e[t] == "boolean" || e[t] instanceof d5)) throw Error("ink arguments when calling EvaluateFunction / ChoosePathStringWithParameters must benumber, string, bool or InkList. Argument was " + (a5(e[t]) === null ? "null" : e[t].constructor.name));
+			if (!(typeof e[t] == "number" || typeof e[t] == "string" || typeof e[t] == "boolean" || e[t] instanceof f5)) throw Error("ink arguments when calling EvaluateFunction / ChoosePathStringWithParameters must benumber, string, bool or InkList. Argument was " + (o5(e[t]) === null ? "null" : e[t].constructor.name));
 			this.PushEvaluationStack(q.Create(e[t]));
 		}
 	}
@@ -14118,7 +14137,7 @@ var t9 = class {
 			t === null && (t = e);
 		}
 		if (this.PopCallStack(H.FunctionEvaluationFromGame), t) {
-			if (t instanceof c7) return null;
+			if (t instanceof l7) return null;
 			let e = W(t, q);
 			return e.valueType == V.DivertTarget ? "-> " + e.valueObject.toString() : e.valueObject;
 		}
@@ -14130,7 +14149,7 @@ var t9 = class {
 	OutputStreamDirty() {
 		this._outputStreamTextDirty = !0, this._outputStreamTagsDirty = !0;
 	}
-}, r9 = class {
+}, i9 = class {
 	constructor() {
 		this.startTime = void 0;
 	}
@@ -14146,10 +14165,10 @@ var t9 = class {
 };
 (function(e) {
 	e[e.Author = 0] = "Author", e[e.Warning = 1] = "Warning", e[e.Error = 2] = "Error";
-})(r5 ||= {}), Number.isInteger || (Number.isInteger = function(e) {
+})(i5 ||= {}), Number.isInteger || (Number.isInteger = function(e) {
 	return typeof e == "number" && isFinite(e) && e > -0x20000000000000 && e < 0x20000000000000 && Math.floor(e) === e;
 });
-var i9 = class e extends l5 {
+var a9 = class e extends u5 {
 	get currentChoices() {
 		let e = [];
 		if (this._state === null) return G("this._state");
@@ -14201,9 +14220,9 @@ var i9 = class e extends l5 {
 		if (arguments[0] instanceof X) t = arguments[0], arguments[1] !== void 0 && (n = arguments[1]), this._mainContentContainer = t;
 		else if (typeof arguments[0] == "string") {
 			let e = arguments[0];
-			r = e9.TextToDictionary(e);
+			r = t9.TextToDictionary(e);
 		} else r = arguments[0];
-		if (n != null && (this._listDefinitions = new f7(n)), this._externals = /* @__PURE__ */ new Map(), r !== null) {
+		if (n != null && (this._listDefinitions = new p7(n)), this._externals = /* @__PURE__ */ new Map(), r !== null) {
 			let t = r, n = t.inkVersion;
 			if (n == null) throw Error("ink version number not found. Are you sure it's a valid .ink.json file?");
 			let i = parseInt(n);
@@ -14212,12 +14231,12 @@ var i9 = class e extends l5 {
 			i != e.inkVersionCurrent && console.warn(`WARNING: Version of ink ${e.inkVersionCurrent} used to build story doesn't match current version of engine (${i}). Non-critical, but recommend synchronising.`);
 			let a, o = t.root;
 			if (o == null) throw Error("Root node for ink not found. Are you sure it's a valid .ink.json file?");
-			(a = t.listDefs) && (this._listDefinitions = p7.JTokenToListDefinitions(a)), this._mainContentContainer = W(p7.JTokenToRuntimeObject(o), X), this.ResetState();
+			(a = t.listDefs) && (this._listDefinitions = m7.JTokenToListDefinitions(a)), this._mainContentContainer = W(m7.JTokenToRuntimeObject(o), X), this.ResetState();
 		}
 	}
 	ToJson(t) {
 		let n = !1;
-		if ((t ||= (n = !0, new e9.Writer())).WriteObjectStart(), t.WriteIntProperty("inkVersion", e.inkVersionCurrent), t.WriteProperty("root", ((e) => p7.WriteRuntimeContainer(e, this._mainContentContainer))), this._listDefinitions != null) {
+		if ((t ||= (n = !0, new t9.Writer())).WriteObjectStart(), t.WriteIntProperty("inkVersion", e.inkVersionCurrent), t.WriteProperty("root", ((e) => m7.WriteRuntimeContainer(e, this._mainContentContainer))), this._listDefinitions != null) {
 			t.WritePropertyStart("listDefs"), t.WriteObjectStart();
 			for (let e of this._listDefinitions.lists) {
 				t.WritePropertyStart(e.name), t.WriteObjectStart();
@@ -14232,7 +14251,7 @@ var i9 = class e extends l5 {
 		if (t.WriteObjectEnd(), n) return t.toString();
 	}
 	ResetState() {
-		this.IfAsyncWeCant("ResetState"), this._state = new n9(this), this._state.variablesState.ObserveVariableChange(this.VariableStateDidChangeEvent.bind(this)), this.ResetGlobals();
+		this.IfAsyncWeCant("ResetState"), this._state = new r9(this), this._state.variablesState.ObserveVariableChange(this.VariableStateDidChangeEvent.bind(this)), this.ResetGlobals();
 	}
 	ResetErrors() {
 		if (this._state === null) return G("this._state");
@@ -14280,7 +14299,7 @@ var i9 = class e extends l5 {
 			if (this._asyncContinueActive = t, !this.canContinue) throw Error("Can't continue - should check canContinue before calling Continue");
 			this._state.didSafeExit = !1, this._state.ResetOutput(), this._recursiveContinueCount == 1 && this._state.variablesState.StartVariableObservation();
 		}
-		let n = new r9();
+		let n = new i9();
 		n.Start();
 		let r = !1;
 		this._sawLookaheadUnsafeFunctionAfterNewline = !1;
@@ -14288,7 +14307,7 @@ var i9 = class e extends l5 {
 			try {
 				r = this.ContinueSingleStep();
 			} catch (e) {
-				if (!(e instanceof f5)) throw e;
+				if (!(e instanceof p5)) throw e;
 				this.AddError(e.message, void 0, e.useEndLineNumber);
 				break;
 			}
@@ -14298,11 +14317,11 @@ var i9 = class e extends l5 {
 		let i = null;
 		if (!r && this.canContinue || (this._stateSnapshotAtLastNewline !== null && this.RestoreStateSnapshot(), this.canContinue || (this.state.callStack.canPopThread && this.AddError("Thread available to pop, threads should always be flat by the end of evaluation?"), this.state.generatedChoices.length != 0 || this.state.didSafeExit || this._temporaryEvaluationContainer != null || (this.state.callStack.CanPop(H.Tunnel) ? this.AddError("unexpectedly reached end of content. Do you need a '->->' to return from a tunnel?") : this.state.callStack.CanPop(H.Function) ? this.AddError("unexpectedly reached end of content. Do you need a '~ return'?") : this.state.callStack.canPop ? this.AddError("unexpectedly reached end of content for unknown reason. Please debug compiler!") : this.AddError("ran out of content. Do you need a '-> DONE' or '-> END'?"))), this.state.didSafeExit = !1, this._sawLookaheadUnsafeFunctionAfterNewline = !1, this._recursiveContinueCount == 1 && (i = this._state.variablesState.CompleteVariableObservation()), this._asyncContinueActive = !1, this.onDidContinue !== null && this.onDidContinue()), this._recursiveContinueCount--, this._profiler != null && this._profiler.PostContinue(), this.state.hasError || this.state.hasWarning) {
 			if (this.onError === null) {
-				let e = new u5();
-				throw e.Append("Ink had "), this.state.hasError && (e.Append(`${this.state.currentErrors.length}`), e.Append(this.state.currentErrors.length == 1 ? " error" : " errors"), this.state.hasWarning && e.Append(" and ")), this.state.hasWarning && (e.Append(`${this.state.currentWarnings.length}`), e.Append(this.state.currentWarnings.length == 1 ? " warning" : " warnings"), this.state.hasWarning && e.Append(" and ")), e.Append(". It is strongly suggested that you assign an error handler to story.onError. The first issue was: "), e.Append(this.state.hasError ? this.state.currentErrors[0] : this.state.currentWarnings[0]), new f5(e.toString());
+				let e = new d5();
+				throw e.Append("Ink had "), this.state.hasError && (e.Append(`${this.state.currentErrors.length}`), e.Append(this.state.currentErrors.length == 1 ? " error" : " errors"), this.state.hasWarning && e.Append(" and ")), this.state.hasWarning && (e.Append(`${this.state.currentWarnings.length}`), e.Append(this.state.currentWarnings.length == 1 ? " warning" : " warnings"), this.state.hasWarning && e.Append(" and ")), e.Append(". It is strongly suggested that you assign an error handler to story.onError. The first issue was: "), e.Append(this.state.hasError ? this.state.currentErrors[0] : this.state.currentWarnings[0]), new p5(e.toString());
 			}
-			if (this.state.hasError) for (let e of this.state.currentErrors) this.onError(e, r5.Error);
-			if (this.state.hasWarning) for (let e of this.state.currentWarnings) this.onError(e, r5.Warning);
+			if (this.state.hasError) for (let e of this.state.currentErrors) this.onError(e, i5.Error);
+			if (this.state.hasWarning) for (let e of this.state.currentWarnings) this.onError(e, i5.Warning);
 			this.ResetErrors();
 		}
 		i != null && Object.keys(i).length > 0 && this._state.variablesState.NotifyObservers(i);
@@ -14335,7 +14354,7 @@ var i9 = class e extends l5 {
 	}
 	ContinueMaximally() {
 		this.IfAsyncWeCant("ContinueMaximally");
-		let e = new u5();
+		let e = new d5();
 		for (; this.canContinue;) e.Append(this.Continue());
 		return e.toString();
 	}
@@ -14377,16 +14396,16 @@ var i9 = class e extends l5 {
 		let r = t.Resolve(), i = this.PerformLogicAndFlowControl(r);
 		if (this.state.currentPointer.isNull) return;
 		i && (e = !1);
-		let a = U(r, a7);
+		let a = U(r, o7);
 		if (a) {
 			let t = this.ProcessChoice(a);
 			t && this.state.generatedChoices.push(t), r = null, e = !1;
 		}
 		if (r instanceof X && (e = !1), e) {
-			let e = U(r, e7);
+			let e = U(r, t7);
 			if (e && e.contextIndex == -1) {
 				let t = this.state.callStack.ContextForVariableNamed(e.variableName);
-				r = new e7(e.variableName, t);
+				r = new t7(e.variableName, t);
 			}
 			this.state.inExpressionEvaluation ? this.state.PushEvaluationStack(r) : this.state.PushToOutputStream(r);
 		}
@@ -14414,8 +14433,8 @@ var i9 = class e extends l5 {
 	}
 	PopChoiceStringAndTags(e) {
 		let t = W(this.state.PopEvaluationStack(), Y);
-		for (; this.state.evaluationStack.length > 0 && U(this.state.PeekEvaluationStack(), l7) != null;) {
-			let t = U(this.state.PopEvaluationStack(), l7);
+		for (; this.state.evaluationStack.length > 0 && U(this.state.PeekEvaluationStack(), u7) != null;) {
+			let t = U(this.state.PopEvaluationStack(), u7);
 			t && e.push(t.text);
 		}
 		return t.value;
@@ -14428,13 +14447,13 @@ var i9 = class e extends l5 {
 		}
 		let n = "", r = "", i = [];
 		if (e.hasChoiceOnlyContent && (r = this.PopChoiceStringAndTags(i) || ""), e.hasStartContent && (n = this.PopChoiceStringAndTags(i) || ""), e.onceOnly && this.state.VisitCountForContainer(e.choiceTarget) > 0 && (t = !1), !t) return null;
-		let a = new u7();
+		let a = new d7();
 		return a.targetPath = e.pathOnChoice, a.sourcePath = e.path.toString(), a.isInvisibleDefault = e.isInvisibleDefault, a.threadAtGeneration = this.state.callStack.ForkThread(), a.tags = i.reverse(), a.text = (n + r).replace(/^[ \t]+|[ \t]+$/g, ""), a;
 	}
 	IsTruthy(e) {
 		if (e instanceof q) {
 			let t = e;
-			if (t instanceof _5) {
+			if (t instanceof e7) {
 				let e = t;
 				return this.Error("Shouldn't use a divert target (to " + e.targetPath + ") as a conditional value. Did you intend a function call 'likeThis()' or a read count check 'likeThis'? (no arrows)"), !1;
 			}
@@ -14444,7 +14463,7 @@ var i9 = class e extends l5 {
 	}
 	PerformLogicAndFlowControl(e) {
 		if (e == null) return !1;
-		if (e instanceof i7) {
+		if (e instanceof a7) {
 			let t = e;
 			if (t.isConditional) {
 				let e = this.state.PopEvaluationStack();
@@ -14453,11 +14472,11 @@ var i9 = class e extends l5 {
 			if (t.hasVariableTarget) {
 				let e = t.variableDivertName, n = this.state.variablesState.GetVariableWithName(e);
 				if (n == null) this.Error("Tried to divert using a target from a variable that could not be found (" + e + ")");
-				else if (!(n instanceof _5)) {
+				else if (!(n instanceof e7)) {
 					let t = U(n, J), r = "Tried to divert to a target from a variable, but the variable (" + e + ") didn't contain a divert target, it ";
 					t instanceof J && t.value == 0 ? r += "was empty/null (the value 0)." : r += "contained '" + n + "'.", this.Error(r);
 				}
-				let r = W(n, _5);
+				let r = W(n, e7);
 				this.state.divertedPointer = this.PointerAtPath(r.targetPath);
 			} else {
 				if (t.isExternal) return this.CallExternalFunction(t.targetPathString, t.externalArgs), !0;
@@ -14477,7 +14496,7 @@ var i9 = class e extends l5 {
 				case Z.CommandType.EvalOutput:
 					if (this.state.evaluationStack.length > 0) {
 						let e = this.state.PopEvaluationStack();
-						if (!(e instanceof c7)) {
+						if (!(e instanceof l7)) {
 							let t = new Y(e.toString());
 							this.state.PushToOutputStream(t);
 						}
@@ -14495,7 +14514,7 @@ var i9 = class e extends l5 {
 					let e = t.commandType == Z.CommandType.PopFunction ? H.Function : H.Tunnel, n = null;
 					if (e == H.Tunnel) {
 						let e = this.state.PopEvaluationStack();
-						(n = U(e, _5)) === null && this.Assert(e instanceof c7, "Expected void if ->-> doesn't override target");
+						(n = U(e, e7)) === null && this.Assert(e instanceof l7, "Expected void if ->-> doesn't override target");
 					}
 					if (this.state.TryExitFunctionEvaluationFromGame()) break;
 					if (this.state.callStack.currentElement.type == e && this.state.callStack.canPop) this.state.PopCallStack(), n && (this.state.divertedPointer = this.PointerAtPath(n.targetPath));
@@ -14529,9 +14548,9 @@ var i9 = class e extends l5 {
 							r instanceof Y && e.push(r);
 						}
 						this.state.PopFromOutputStream(t);
-						let n = new u5();
+						let n = new d5();
 						for (let t of e.reverse()) n.Append(t.toString());
-						let r = new l7(this.state.CleanOutputWhitespace(n.toString()));
+						let r = new u7(this.state.CleanOutputWhitespace(n.toString()));
 						this.state.PushEvaluationStack(r);
 					} else this.state.PushToOutputStream(t);
 					break;
@@ -14542,12 +14561,12 @@ var i9 = class e extends l5 {
 						n++;
 						let a = U(i, Z);
 						if (a && a.commandType == Z.CommandType.BeginString) break;
-						i instanceof l7 && t.push(i), i instanceof Y && e.push(i);
+						i instanceof u7 && t.push(i), i instanceof Y && e.push(i);
 					}
 					this.state.PopFromOutputStream(n);
 					for (let e of t) this.state.PushToOutputStream(e);
 					e = e.reverse();
-					let r = new u5();
+					let r = new d5();
 					for (let t of e) r.Append(t.toString());
 					this.state.inExpressionEvaluation = !0, this.state.PushEvaluationStack(new Y(r.toString()));
 					break;
@@ -14562,12 +14581,12 @@ var i9 = class e extends l5 {
 				case Z.CommandType.TurnsSince:
 				case Z.CommandType.ReadCount:
 					let i = this.state.PopEvaluationStack();
-					if (!(i instanceof _5)) {
+					if (!(i instanceof e7)) {
 						let e = "";
 						i instanceof J && (e = ". Did you accidentally pass a read count ('knot_name') instead of a target ('-> knot_name')?"), this.Error("TURNS_SINCE / READ_COUNT expected a divert target (knot, stitch, label name), but saw " + i + e);
 						break;
 					}
-					let a, o = W(i, _5), s = U(this.ContentAtPath(o.targetPath).correctObj, X);
+					let a, o = W(i, e7), s = U(this.ContentAtPath(o.targetPath).correctObj, X);
 					s == null ? (a = t.commandType == Z.CommandType.TurnsSince ? -1 : 0, this.Warning("Failed to find container for " + t.toString() + " lookup at " + o.targetPath.toString())) : a = t.commandType == Z.CommandType.TurnsSince ? this.state.TurnsSinceForContainer(s) : this.state.VisitCountForContainer(s), this.state.PushEvaluationStack(new J(a));
 					break;
 				case Z.CommandType.Random: {
@@ -14578,7 +14597,7 @@ var i9 = class e extends l5 {
 					if (t.value === null) return G("minInt.value");
 					let n = e.value - t.value + 1;
 					(!isFinite(n) || n > 2 ** 53 - 1) && (n = 2 ** 53 - 1, this.Error("RANDOM was called with a range that exceeds the size that ink numbers can use.")), n <= 0 && this.Error("RANDOM was called with minimum as " + t.value + " and maximum as " + e.value + ". The maximum must be larger");
-					let r = new g7(this.state.storySeed + this.state.previousRandom).next(), i = r % n + t.value;
+					let r = new _7(this.state.storySeed + this.state.previousRandom).next(), i = r % n + t.value;
 					this.state.PushEvaluationStack(new J(i)), this.state.previousRandom = r;
 					break;
 				}
@@ -14586,7 +14605,7 @@ var i9 = class e extends l5 {
 					let c = U(this.state.PopEvaluationStack(), J);
 					if (c == null || c instanceof J == 0) return this.Error("Invalid value passed to SEED_RANDOM");
 					if (c.value === null) return G("minInt.value");
-					this.state.storySeed = c.value, this.state.previousRandom = 0, this.state.PushEvaluationStack(new c7());
+					this.state.storySeed = c.value, this.state.previousRandom = 0, this.state.PushEvaluationStack(new l7());
 					break;
 				case Z.CommandType.VisitIndex:
 					let l = this.state.VisitCountForContainer(this.state.currentPointer.container) - 1;
@@ -14605,53 +14624,53 @@ var i9 = class e extends l5 {
 					break;
 				case Z.CommandType.ListFromInt:
 					let d = U(this.state.PopEvaluationStack(), J), f = W(this.state.PopEvaluationStack(), Y);
-					if (d === null) throw new f5("Passed non-integer when creating a list element from a numerical value.");
+					if (d === null) throw new p5("Passed non-integer when creating a list element from a numerical value.");
 					let p = null;
 					if (this.listDefinitions === null) return G("this.listDefinitions");
 					let m = this.listDefinitions.TryListGetDefinition(f.value, null);
-					if (!m.exists) throw new f5("Failed to find LIST called " + f.value);
+					if (!m.exists) throw new p5("Failed to find LIST called " + f.value);
 					{
 						if (d.value === null) return G("minInt.value");
 						let e = m.result.TryGetItemWithValue(d.value, K.Null);
-						e.exists && (p = new t7(e.result, d.value));
+						e.exists && (p = new n7(e.result, d.value));
 					}
-					p ??= new t7(), this.state.PushEvaluationStack(p);
+					p ??= new n7(), this.state.PushEvaluationStack(p);
 					break;
 				case Z.CommandType.ListRange:
-					let h = U(this.state.PopEvaluationStack(), q), g = U(this.state.PopEvaluationStack(), q), ee = U(this.state.PopEvaluationStack(), t7);
-					if (ee === null || g === null || h === null) throw new f5("Expected list, minimum and maximum for LIST_RANGE");
+					let h = U(this.state.PopEvaluationStack(), q), g = U(this.state.PopEvaluationStack(), q), ee = U(this.state.PopEvaluationStack(), n7);
+					if (ee === null || g === null || h === null) throw new p5("Expected list, minimum and maximum for LIST_RANGE");
 					if (ee.value === null) return G("targetList.value");
 					let _ = ee.value.ListWithSubRange(g.valueObject, h.valueObject);
-					this.state.PushEvaluationStack(new t7(_));
+					this.state.PushEvaluationStack(new n7(_));
 					break;
 				case Z.CommandType.ListRandom: {
 					let e = this.state.PopEvaluationStack();
-					if (e === null) throw new f5("Expected list for LIST_RANDOM");
+					if (e === null) throw new p5("Expected list for LIST_RANDOM");
 					let t = e.value, n = null;
 					if (t === null) throw G("list");
-					if (t.Count == 0) n = new d5();
+					if (t.Count == 0) n = new f5();
 					else {
-						let e = new g7(this.state.storySeed + this.state.previousRandom).next(), r = e % t.Count, i = t.entries();
+						let e = new _7(this.state.storySeed + this.state.previousRandom).next(), r = e % t.Count, i = t.entries();
 						for (let e = 0; e <= r - 1; e++) i.next();
 						let a = i.next().value, o = {
 							Key: K.fromSerializedKey(a[0]),
 							Value: a[1]
 						};
 						if (o.Key.originName === null) return G("randomItem.Key.originName");
-						n = new d5(o.Key.originName, this), n.Add(o.Key, o.Value), this.state.previousRandom = e;
+						n = new f5(o.Key.originName, this), n.Add(o.Key, o.Value), this.state.previousRandom = e;
 					}
-					this.state.PushEvaluationStack(new t7(n));
+					this.state.PushEvaluationStack(new n7(n));
 					break;
 				}
 				default: this.Error("unhandled ControlCommand: " + t);
 			}
 			return !0;
 		}
-		if (e instanceof s7) {
+		if (e instanceof c7) {
 			let t = e, n = this.state.PopEvaluationStack();
 			return this.state.variablesState.Assign(t, n), !0;
 		}
-		if (e instanceof o7) {
+		if (e instanceof s7) {
 			let t = e, n = null;
 			if (t.pathForCount != null) {
 				let e = t.containerForCount;
@@ -14702,7 +14721,7 @@ var i9 = class e extends l5 {
 		if (r == null) throw Error("Function doesn't exist: '" + e + "'");
 		let i = [];
 		i.push(...this.state.outputStream), this._state.ResetOutput(), this.state.StartFunctionEvaluationFromGame(r, t);
-		let a = new u5();
+		let a = new d5();
 		for (; this.canContinue;) a.Append(this.Continue());
 		let o = a.toString();
 		this._state.ResetOutput(i);
@@ -14733,7 +14752,7 @@ var i9 = class e extends l5 {
 		}
 		a.reverse();
 		let o = n.function(a), s = null;
-		o == null ? s = new c7() : (s = q.Create(o), this.Assert(s !== null, "Could not create ink value from returned object of type " + typeof o)), this.state.PushEvaluationStack(s);
+		o == null ? s = new l7() : (s = q.Create(o), this.Assert(s !== null, "Could not create ink value from returned object of type " + typeof o)), this.state.PushEvaluationStack(s);
 	}
 	BindExternalFunctionGeneral(e, t) {
 		let n = !(arguments.length > 2 && arguments[2] !== void 0) || arguments[2];
@@ -14759,7 +14778,7 @@ var i9 = class e extends l5 {
 	}
 	ValidateExternalBindings() {
 		let e = null, t = null, n = arguments[1] || /* @__PURE__ */ new Set();
-		if (arguments[0] instanceof X && (e = arguments[0]), arguments[0] instanceof l5 && (t = arguments[0]), e === null && t === null) {
+		if (arguments[0] instanceof X && (e = arguments[0]), arguments[0] instanceof u5 && (t = arguments[0]), e === null && t === null) {
 			if (this.ValidateExternalBindings(this._mainContentContainer, n), this._hasValidatedExternals = !0, n.size == 0) this._hasValidatedExternals = !0;
 			else {
 				let e = "Error: Missing function binding for external";
@@ -14767,9 +14786,9 @@ var i9 = class e extends l5 {
 			}
 		} else if (e != null) {
 			for (let t of e.content) t != null && t.hasValidName || this.ValidateExternalBindings(t, n);
-			for (let [, t] of e.namedContent) this.ValidateExternalBindings(U(t, l5), n);
+			for (let [, t] of e.namedContent) this.ValidateExternalBindings(U(t, u5), n);
 		} else if (t != null) {
-			let e = U(t, i7);
+			let e = U(t, a7);
 			if (e && e.isExternal) {
 				let t = e.targetPathString;
 				if (t === null) return G("name");
@@ -14840,17 +14859,17 @@ var i9 = class e extends l5 {
 		return i;
 	}
 	BuildStringOfHierarchy() {
-		let e = new u5();
+		let e = new d5();
 		return this.mainContentContainer.BuildStringOfHierarchy(e, 0, this.state.currentPointer.Resolve()), e.toString();
 	}
 	BuildStringOfContainer(e) {
-		let t = new u5();
+		let t = new d5();
 		return e.BuildStringOfHierarchy(t, 0, this.state.currentPointer.Resolve()), t.toString();
 	}
 	NextContent() {
 		if (this.state.previousPointer = this.state.currentPointer.copy(), !(!this.state.divertedPointer.isNull && (this.state.currentPointer = this.state.divertedPointer.copy(), this.state.divertedPointer = Q.Null, this.VisitChangedContainersDueToDivert(), !this.state.currentPointer.isNull)) && !this.IncrementContentPointer()) {
 			let e = !1;
-			this.state.callStack.CanPop(H.Function) ? (this.state.PopCallStack(H.Function), this.state.inExpressionEvaluation && this.state.PushEvaluationStack(new c7()), e = !0) : this.state.callStack.canPopThread ? (this.state.callStack.PopThread(), e = !0) : this.state.TryExitFunctionEvaluationFromGame(), e && !this.state.currentPointer.isNull && this.NextContent();
+			this.state.callStack.CanPop(H.Function) ? (this.state.PopCallStack(H.Function), this.state.inExpressionEvaluation && this.state.PushEvaluationStack(new l7()), e = !0) : this.state.callStack.canPopThread ? (this.state.callStack.PopThread(), e = !0) : this.state.TryExitFunctionEvaluationFromGame(), e && !this.state.currentPointer.isNull && this.NextContent();
 		}
 	}
 	IncrementContentPointer() {
@@ -14882,7 +14901,7 @@ var i9 = class e extends l5 {
 		if (r === null) return G("seqCount");
 		let i = r / n, a = r % n, o = t.path.toString(), s = 0;
 		for (let e = 0, t = o.length; e < t; e++) s += o.charCodeAt(e) || 0;
-		let c = s + i + this.state.storySeed, l = new g7(Math.floor(c)), u = [];
+		let c = s + i + this.state.storySeed, l = new _7(Math.floor(c)), u = [];
 		for (let e = 0; e < n; ++e) u.push(e);
 		for (let e = 0; e <= a; ++e) {
 			let t = l.next() % u.length, n = u[t];
@@ -14891,7 +14910,7 @@ var i9 = class e extends l5 {
 		throw Error("Should never reach here");
 	}
 	Error(e) {
-		let t = arguments.length > 1 && arguments[1] !== void 0 && arguments[1], n = new f5(e);
+		let t = arguments.length > 1 && arguments[1] !== void 0 && arguments[1], n = new p5(e);
 		throw n.useEndLineNumber = t, n;
 	}
 	Warning(e) {
@@ -14920,80 +14939,214 @@ var i9 = class e extends l5 {
 		return this._temporaryEvaluationContainer ? this._temporaryEvaluationContainer : this._mainContentContainer;
 	}
 };
-i9.inkVersionCurrent = 21, function(e) {
+a9.inkVersionCurrent = 21, function(e) {
 	var t;
 	(t = e.OutputStateChange ||= {})[t.NoChange = 0] = "NoChange", t[t.ExtendedBeyondNewline = 1] = "ExtendedBeyondNewline", t[t.NewlineRemoved = 2] = "NewlineRemoved";
-}(i9 ||= {});
+}(a9 ||= {});
+// src/engine/dialogue/whatIf.ts
+function o9(e, t) {
+	let n = e.variablesState, r = n.SetGlobal.bind(n), i = !1, a = (e, t) => {
+		i = !0;
+		try {
+			n.$(e, t);
+		} finally {
+			i = !1;
+		}
+	};
+	return n.SetGlobal = (e, n) => {
+		let o = t();
+		!i && e && o && e in o ? a(e, o[e]) : r(e, n);
+	}, () => {
+		for (let [e, r] of Object.entries(t() ?? {})) n.GlobalVariableExistsWithName(e) && a(e, r);
+	};
+}
 // src/engine/dialogue/route.ts
-var a9 = (e) => Number(e?.find((e) => e.startsWith("ln:"))?.slice(3) ?? 0);
-function o9(e, t, n, r = () => !1, i = 3e3) {
-	let a = new i9(e);
-	for (let [e, t] of Object.entries(ta)) a.BindExternalFunction(e, () => e === "get" ? 0 : null, t.params.length === 0);
-	a.onError = () => {};
-	let o = [], s = /* @__PURE__ */ new Set(), c = a.state.ToJson(), l = 0, u = (e, t) => {
-		for (let i = 0; a.canContinue; i++) {
-			let o = a.Continue(), s = a9(a.currentTags);
-			if (s === n) return {
+var s9 = (e) => Number(e?.find((e) => e.startsWith("ln:"))?.slice(3) ?? 0);
+function c9(e, t, n, r = () => !1, { held: i = {}, read: a = () => void 0 } = {}, o = 3e3) {
+	let s = new a9(e), c = {}, l = (e) => i[e] ?? c[e] ?? a(e) ?? 0, u = {
+		get: l,
+		set_flag: (e, t) => void (c = {
+			...c,
+			[`flags.${e}`]: t
+		}),
+		inc: (e, t) => void (c = {
+			...c,
+			[`counters.${e}`]: Number(l(`counters.${e}`)) + t
+		}),
+		change_relationship: (e, t) => void (c = {
+			...c,
+			[`characters.${e}.relationship`]: Number(l(`characters.${e}.relationship`)) + t
+		}),
+		know: (e, t, n) => void (c = {
+			...c,
+			[`characters.${e}.knowledge.${t}`]: n
+		})
+	};
+	for (let e of Object.keys(ta)) s.BindExternalFunction(e, (...t) => u[e]?.(...t) ?? null);
+	let d = o9(s, () => i);
+	s.onError = () => {};
+	let f = [], p = /* @__PURE__ */ new Set(), m = s.state.ToJson(), h = 0, g = (e, t) => {
+		for (let i = 0; s.canContinue; i++) {
+			let a = s.Continue(), o = s9(s.currentTags);
+			if (o === n) return {
 				knot: e,
 				picks: t,
 				asks: !1
 			};
-			if (s && r(s, e) || i > 500 || o === null) return null;
+			if (o && r(o, e) || i > 500 || a === null) return null;
 		}
-		let i = a.currentChoices.map((e) => a9(e.tags));
+		let i = s.currentChoices.map((e) => s9(e.tags));
 		if (i.includes(n)) return {
 			knot: e,
 			picks: t,
 			asks: !0
 		};
-		let c = a.state.ToJson(), { flows: l, variablesState: u } = JSON.parse(c), d = JSON.stringify(l).match(/"temp":\{[^}]*\}/g), f = JSON.stringify([
+		let a = s.state.ToJson(), { flows: o, variablesState: l } = JSON.parse(a), u = JSON.stringify(o).match(/"temp":\{[^}]*\}/g), d = JSON.stringify([
 			i,
+			l,
 			u,
-			d
+			c
 		]);
-		if (s.has(f)) return null;
-		s.add(f);
-		for (let n = 0; n < i.length; n++) o.push({
+		if (p.has(d)) return null;
+		p.add(d);
+		for (let n = 0; n < i.length; n++) f.push({
 			knot: e,
 			picks: [...t, n],
-			state: c,
+			state: a,
+			mem: c,
 			pick: n
 		});
 		return null;
 	};
 	try {
 		for (let e of t) {
-			a.state.LoadJson(c), a.ChoosePathString(e);
-			let t = u(e, []);
+			s.state.LoadJson(m), d(), c = {}, s.ChoosePathString(e);
+			let t = g(e, []);
 			if (t) return t;
 		}
-		for (; o.length && l++ < i;) {
-			let e = o;
-			o = [];
+		for (; f.length && h++ < o;) {
+			let e = f;
+			f = [];
 			for (let t of e) {
-				a.state.LoadJson(t.state), a.ChooseChoiceIndex(t.pick);
-				let e = u(t.knot, t.picks);
+				s.state.LoadJson(t.state), c = t.mem, s.ChooseChoiceIndex(t.pick);
+				let e = g(t.knot, t.picks);
 				if (e) return e;
 			}
 		}
 	} catch {}
 	return null;
 }
+// src/engine/dialogue/terms.ts
+var l9 = String.raw`(?:get\(\s*"([\w.]+)"\s*\)|([A-Za-z_]\w*))`, u9 = RegExp(`^(not\\s+|!\\s*)?${l9}$`), d9 = RegExp(`^${l9}\\s*(>=|<|==)\\s*(-?\\d+(?:\\.\\d+)?|true|false)$`);
+function f9(e) {
+	let t = e.match(u9);
+	if (t) return {
+		path: t[2] ?? t[3],
+		op: t[1] ? "off" : "on"
+	};
+	let n = e.match(d9);
+	if (!n) return null;
+	let r = n[1] ?? n[2];
+	return n[4] === "true" || n[4] === "false" ? n[3] === "==" ? {
+		path: r,
+		op: n[4] === "true" ? "on" : "off"
+	} : null : {
+		path: r,
+		op: n[3],
+		value: Number(n[4])
+	};
+}
+function p9(e) {
+	if (!e.trim()) return {
+		mode: "and",
+		terms: []
+	};
+	let t = e.split(/\s+and\s+|\s*&&\s*/), n = e.split(/\s+or\s+|\s*\|\|\s*/);
+	if (t.length > 1 && n.length > 1) return null;
+	let r = (n.length > 1 ? n : t).map((e) => f9(e.trim()));
+	return r.every((e) => e !== null) ? {
+		mode: n.length > 1 ? "or" : "and",
+		terms: r
+	} : null;
+}
+function m9({ mode: e, terms: t }) {
+	return t.map(({ path: e, op: t, value: n }) => {
+		let r = e.includes(".") ? `get("${e}")` : e;
+		return t === "on" ? r : t === "off" ? `not ${r}` : `${r} ${t} ${n ?? 1}`;
+	}).join(` ${e} `);
+}
+function h9(e) {
+	let t = p9(e);
+	if (t?.terms.length !== 1) return `not (${e})`;
+	let [n] = t.terms, r = {
+		on: "off",
+		off: "on",
+		">=": "<",
+		"<": ">="
+	}[n.op];
+	return r ? m9({
+		mode: "and",
+		terms: [{
+			...n,
+			op: r
+		}]
+	}) : `not (${e})`;
+}
+function g9(e) {
+	let t = p9(e);
+	if (!t) return {};
+	let n = (e) => e.startsWith("counters.") || e.endsWith(".relationship"), r = ({ path: e, op: t, value: r = 1 }) => t === "on" ? !n(e) || 1 : t === "off" ? n(e) ? 0 : !1 : t === "<" ? r - 1 : r;
+	return Object.fromEntries((t.mode === "or" ? t.terms.slice(0, 1) : t.terms).map((e) => [e.path, r(e)]));
+}
+function _9(e) {
+	let t = e.trim().replace(/^~\s*/, ""), n = t.match(/^set_flag\(\s*"(\w+)"\s*,\s*(true|false)\s*\)$/);
+	return n ? {
+		kind: "flag",
+		key: n[1],
+		value: n[2] === "true"
+	} : (n = t.match(/^(inc|change_relationship)\(\s*"(\w+)"\s*,\s*(-?\d+)\s*\)$/)) ? {
+		kind: n[1] === "inc" ? "count" : "like",
+		key: n[2],
+		value: Number(n[3])
+	} : (n = t.match(/^([A-Za-z_]\w*)\s*=\s*(true|false|-?\d+)$/)) ? {
+		kind: "var",
+		key: n[1],
+		value: n[2] === "true" || n[2] !== "false" && Number(n[2])
+	} : null;
+}
+function eS({ kind: e, key: t, value: n }) {
+	let r = {
+		flag: "set_flag",
+		count: "inc",
+		like: "change_relationship",
+		var: ""
+	}[e];
+	return r ? `~ ${r}("${t}", ${n})` : `~ ${t} = ${n}`;
+}
 // src/level/dev.ts
-function s9(e, t) {
-	let n = {
+function tS(e, t) {
+	let n = Object.fromEntries(Object.entries(t).filter(([e]) => !e.includes("/"))), r = {
 		...e.content,
 		ink: {
 			...e.content.ink,
-			...t
+			...n
 		}
-	}, r = { ...e.compiledInk }, i = { ...e.compiledInk };
-	for (let [e, n] of Object.entries(t)) r[e] = ia(e, n), r[e].json && (i[e] = ia(e, ua(n)));
-	let { errors: a } = e5(n, void 0, r);
+	};
+	for (let n of ["flags", "counters"]) try {
+		t[`world/${n}`] && (r[n] = JSON.parse(t[`world/${n}`]));
+	} catch (t) {
+		return {
+			...e,
+			problems: [`world/${n}.json: ${t.message}`]
+		};
+	}
+	let i = { ...e.compiledInk }, a = { ...e.compiledInk };
+	for (let [e, t] of Object.entries(n)) i[e] = ia(e, t), i[e].json && (a[e] = ia(e, da(t)));
+	let { errors: o } = t5(r, void 0, i);
 	return {
-		content: n,
-		compiledInk: i,
-		problems: a.map((e) => `${e.where}: ${e.message}`)
+		content: r,
+		compiledInk: a,
+		problems: o.map((e) => `${e.where}: ${e.message}`)
 	};
 }
-export { gx as MOODS, _x as POSES, o9 as findRoute, ca as parseInk, s9 as rewrite, la as writeLine };
+export { _x as MOODS, e5 as POSES, c9 as findRoute, h9 as negate, la as parseInk, ha as readPath, p9 as readTerms, _9 as readThen, tS as rewrite, g9 as satisfy, ua as writeLine, m9 as writeTerms, eS as writeThen };

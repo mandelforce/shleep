@@ -55,3 +55,38 @@ describe('lines changed in the game', () => {
     expect(E.follow(base, mine, at(base, last))).toBe(at(mine, last));
   });
 });
+
+describe('notes on lines', () => {
+  const n = (s: string, l: string) => s.split('\n').indexOf(l) + 1;
+  beforeEach(() => {
+    E.undo();
+    for (const q of [...E.notes()]) E.remark(q.file, q.n, q.raw, '');
+    E.remark('fence', n(base, 'News: Baa.'), 'News: Baa.', 'funnier');
+  });
+
+  it('go with their line', () => {
+    E.put('fence', base, `// one\n// two\n${mine}`);
+    expect(E.notes()).toMatchObject([{ n: n(base, 'News: Baa.') + 2, raw: 'News: Moo.', text: 'funnier' }]);
+    E.undo();
+    expect(E.notes()).toMatchObject([{ n: n(base, 'News: Baa.'), raw: 'News: Baa.' }]);
+  });
+
+  it('are gone with their line', () => {
+    E.put('fence', base, base.replace('News: Baa.\n', ''));
+    expect(E.notes()).toEqual([]);
+  });
+
+  it('are done once the game has another line there', () => {
+    E.catchUp({ fence: `// one\n${base}` });
+    expect(E.notes()).toMatchObject([{ n: n(base, 'News: Baa.') + 1 }]);
+    E.catchUp({ fence: base.replace('News: Baa.', 'News: Meow.') });
+    expect(E.notes()).toEqual([]);
+  });
+
+  it('stand beside a new flag in the patch', () => {
+    const flags = E.bases(content)['world/flags'];
+    E.put('world/flags', flags, E.declare(flags, { key: 'promised', description: 'The player said “yes”' }));
+    expect(E.list()).toMatchObject([{ old: [], now: ['  { "key": "promised", "description": "The player said “yes”" },'] }]);
+    expect(E.patch()).toContain('+++ b/shleep/content/world/flags.json');
+  });
+});

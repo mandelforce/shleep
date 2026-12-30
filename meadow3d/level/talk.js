@@ -60,9 +60,10 @@ export class Talk {
     box.className = 'reply';
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Your answer');
-    choices.forEach(({ text }, i) => {
+    choices.forEach(({ text, ln }, i) => {
       const b = document.createElement('button');
       b.textContent = text;
+      if (ln) b.dataset.ln = `fence:${ln}`; // see mark() in story.js
       b.onclick = () => {
         if (box.classList.contains('said')) return;
         box.classList.add('said');
@@ -81,7 +82,7 @@ export class Talk {
   }
   // a sheep (l = one of M.living, M.jumpers ...) says something for `time` seconds. Its mouth is done after `within` seconds;
   // mood: see speech.js
-  say(l, text, { time = 5, within = time, whisper = false, shout = false, mood } = {}) {
+  say(l, text, { time = 5, within = time, whisper = false, shout = false, mood, ln } = {}) {
     this.hush();
     l.q.speak(speech(text, { whisper, shout, mood, within: Math.max(0.4, within - 0.2), fill: !text, base: l.q.sad ? -0.5 : 0 }));
     const el = document.createElement('div'),
@@ -90,6 +91,7 @@ export class Talk {
       p = document.createElement('p');
     el.className = 'bubble' + (whisper ? ' whisper' : shout ? ' shout' : '');
     el.setAttribute('role', 'status');
+    if (ln) el.dataset.ln = `fence:${ln}`;
     svg.setAttribute('aria-hidden', 'true');
     svg.append(path);
     el.append(svg, p);

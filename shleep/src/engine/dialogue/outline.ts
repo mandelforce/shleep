@@ -19,8 +19,10 @@ export interface InkLine {
   kind: InkLineKind;
   /** How many answers this line hangs under. An answer itself counts the ones above it */
   depth: number;
-  /** raw = pre + (who + ': ') + text + tags + post */
+  /** raw = pre + (who + ': ') + text + tags + post, and cond in its braces where ink wants it */
   pre: string;
+  /** Only said or offered if this is true: `+ {cond} [answer]`, `{cond: Name: text}` */
+  cond: string;
   who: string;
   text: string;
   tags: string[];
@@ -40,10 +42,23 @@ const cutTags = (s: string): [string, string[]] => {
 };
 const divertIn = (s: string) => [...s.matchAll(/->\s*([A-Za-z_][\w.]*)/g)].at(-1)?.[1] ?? '';
 
+/** `{cond: words}` that belongs to one line: no other case after a |, and not just a divert. */
+function conditional(body: string): { cond: string; body: string; post: string } | null {
+  const m = body.match(/^\{\s*([^{}:|~&!\s](?:[^{}:|]|\|\|)*?)\s*:\s*(.*)\}(\s*(?:\/\/.*)?)$/) ?? body.match(/^\{\s*(!\s*[A-Za-z_(](?:[^{}:|]|\|\|)*?)\s*:\s*(.*)\}(\s*(?:\/\/.*)?)$/);
+  if (!m || !m[2].trim() || /^(->|<-|~)/.test(m[2])) return null;
+  let deep = 0;
+  for (const c of m[2]) {
+    if (c === '{') deep++;
+    if (c === '}' && --deep < 0) return null;
+    if (c === '|' && !deep) return null;
+  }
+  return deep ? null : { cond: m[1], body: m[2].trimEnd(), post: `}${m[3]}` };
+}
+
 export function parseInk(source: string): InkLine[] {
   let depth = 0;
   return source.split('\n').map((raw, i) => {
-    const l: InkLine = { n: i + 1, raw, kind: 'code', depth, pre: '', who: '', text: '', tags: [], post: '', to: '', gather: false };
+    const l: InkLine = { n: i + 1, raw, kind: 'code', depth, pre: '', cond: '', who: '', text: '', tags: [], post: '', to: '', gather: false };
     const t = raw.trim();
     if (!t) return { ...l, kind: 'blank' };
     if (t.startsWith('//')) return { ...l, kind: 'comment', text: t.replace(/^\/\/\s?/, '') };
@@ -54,12 +69,13 @@ export function parseInk(source: string): InkLine[] {
     }
     if (/^(~|VAR\b|CONST\b|LIST\b|EXTERNAL\b|INCLUDE\b|=)/.test(t)) return l;
 
-    const choice = raw.match(/^(\s*(?:[*+]\s*)+(?:\(\w+\)\s*)?(?:\{[^}]*\}\s*)*\[)([^\]]*)(\].*)$/);
+    const choice = raw.match(/^(\s*(?:[*+]\s*)+(?:\(\w+\)\s*)?)((?:\{[^}]*\}\s*)*)\[([^\]]*)(\].*)$/);
     if (choice) {
       const bullets = choice[1].replace(/[({].*/, '').replace(/[^*+]/g, '').length;
       depth = bullets;
-      const [text, tags] = cutTags(choice[2]);
-      return { ...l, kind: 'choice', depth: bullets - 1, pre: choice[1], text, tags, post: choice[3], to: divertIn(choice[3]) };
+      const [text, tags] = cutTags(choice[3]);
+      const conds = [...choice[2].matchAll(/\{([^}]*)\}/g)].map((m) => m[1].trim());
+      return { ...l, kind: 'choice', depth: bullets - 1, pre: choice[1], cond: conds.length > 1 ? conds.map((c) => `(${c})`).join(' and ') : (conds[0] ?? ''), text, tags, post: choice[4], to: divertIn(choice[4]) };
     }
     if (/^[*+]/.test(t)) return l; // an answer without brackets: left to the compiler
 
@@ -70,20 +86,28 @@ export function parseInk(source: string): InkLine[] {
     l.gather = dashes > 0;
     const label = raw.slice(gather.length).match(/^\(\w+\)\s*/)?.[0] ?? '';
     l.pre = gather + label;
-    const body = raw.slice(l.pre.length);
+    let body = raw.slice(l.pre.length);
     if (!body || /^(->|<-)/.test(body)) return { ...l, kind: 'flow', post: body, to: divertIn(body) };
+    const only = conditional(body);
+    if (only) {
+      l.cond = only.cond;
+      body = only.body;
+    }
     if (/^[{}]/.test(body)) return { ...l, to: divertIn(body) };
     const [, said, post] = body.match(/^(.*?)(\s*(?:\s\/\/.*)?)$/)!;
     const [words, tags] = cutTags(said);
     const spoken = words.match(/^([A-Z][\w-]{0,20}):\s+(.*)$/); // one word, so that "The second dream: clouds" stays a stage direction
-    return { ...l, kind: spoken ? 'line' : 'stage', who: spoken?.[1] ?? '', text: spoken?.[2] ?? words, tags, post };
+    return { ...l, kind: spoken ? 'line' : 'stage', who: spoken?.[1] ?? '', text: spoken?.[2] ?? words, tags, post: only?.post ?? post };
   });
 }
 
 /** Puts a line back together after its parts were changed. */
-export function writeLine(l: Pick<InkLine, 'pre' | 'who' | 'text' | 'tags' | 'post'>): string {
+export function writeLine(l: Pick<InkLine, 'kind' | 'pre' | 'cond' | 'who' | 'text' | 'tags' | 'post'>): string {
   const tags = l.tags.map((t) => `# ${t}`).join(' ');
-  return l.pre + [(l.who ? `${l.who}: ` : '') + l.text, tags].filter(Boolean).join(' ') + l.post;
+  const choice = l.kind === 'choice';
+  const open = choice ? `${l.cond ? `{${l.cond}} ` : ''}[` : l.cond ? `{${l.cond}: ` : '';
+  const post = choice ? l.post : l.cond ? (l.post.startsWith('}') ? l.post : `}${l.post}`) : l.post.replace(/^\}/, '');
+  return l.pre + open + [(l.who ? `${l.who}: ` : '') + l.text, tags].filter(Boolean).join(' ') + post;
 }
 
 /** The same script with the number of its line on everything that is said or asked: `# ln: 42`. So the game always knows where in the file it is. */

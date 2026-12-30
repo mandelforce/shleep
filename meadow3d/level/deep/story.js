@@ -481,13 +481,13 @@ function _(e, t) {
 	};
 }
 // src/engine/core/rng.ts
-function ee(e) {
+function v(e) {
 	let t = 0x811c9dc5;
 	for (let n = 0; n < e.length; n++) t ^= e.charCodeAt(n), t = Math.imul(t, 16777619) >>> 0;
 	return t >>> 0;
 }
-function v(e, ...t) {
-	return ee(`${e}|${t.join("|")}`);
+function ee(e, ...t) {
+	return v(`${e}|${t.join("|")}`);
 }
 function y(e) {
 	let t = e >>> 0;
@@ -511,15 +511,15 @@ function b(e, t, n) {
 	};
 }
 // src/engine/director/director.ts
-var te = { morning: ["WAKE"] }, x = (e) => e.essential === !0 || e.type === "mandatory_story";
-function ne(e, t, n = {}) {
+var x = { morning: ["WAKE"] }, S = (e) => e.essential === !0 || e.type === "mandatory_story";
+function te(e, t, n = {}) {
 	let r = [], i = function(e, t) {
 		return e.history.events.filter((e) => e.event === t);
 	}(t, e.id), a = e.once ? 1 : e.repeat?.max;
 	a !== void 0 && i.length >= a && r.push(`already happened ${i.length}× (max ${a})`);
 	let o = e.repeat?.cooldownSeqs, s = i.at(-1);
 	o && s && t.seq - s.at.seq < o && r.push(`cooling down (${t.seq - s.at.seq}/${o})`);
-	let c = e.phases ?? te[e.type];
+	let c = e.phases ?? x[e.type];
 	c && !c.includes(t.progression.phase) && r.push(`phase ${t.progression.phase} not in ${c.join(", ")}`);
 	let l = t.progression.day;
 	e.dayMin !== void 0 && l < e.dayMin && r.push(`day ${l} < dayMin ${e.dayMin}`), e.dayMax !== void 0 && l > e.dayMax && r.push(`day ${l} > dayMax ${e.dayMax}`), e.location && n.location && e.location !== n.location && r.push(`location ${n.location} ≠ ${e.location}`);
@@ -527,18 +527,18 @@ function ne(e, t, n = {}) {
 	return u || r.push(...d.filter((e) => !e.passed).map((e) => e.reason)), {
 		event: e.id,
 		eligible: r.length === 0,
-		essential: x(e),
+		essential: S(e),
 		priority: e.priority,
 		blockedBy: r,
 		conditions: d
 	};
 }
-function re(e, t, n) {
-	let r = new Set(e.progression.eventQueue.filter((e) => e.when === "now").map((e) => e.event)), i = t.events.filter((e) => e.triggers.includes(n.trigger) || r.has(e.id)), a = i.map((t) => ne(t, e, n)), o = i.filter((e, t) => a[t].eligible), s = o.map((e) => ({
+function ne(e, t, n) {
+	let r = new Set(e.progression.eventQueue.filter((e) => e.when === "now").map((e) => e.event)), i = t.events.filter((e) => e.triggers.includes(n.trigger) || r.has(e.id)), a = i.map((t) => te(t, e, n)), o = i.filter((e, t) => a[t].eligible), s = o.map((e) => ({
 		event: e.id,
 		priority: e.priority,
 		weight: e.weight,
-		essential: x(e)
+		essential: S(e)
 	})), c = {
 		trigger: n.trigger,
 		competing: s,
@@ -549,7 +549,7 @@ function re(e, t, n) {
 		explanation: null,
 		candidates: a
 	};
-	let u = (e, n) => n.priority - e.priority || t.events.indexOf(e) - t.events.indexOf(n), d = o.filter(x).sort(u);
+	let u = (e, n) => n.priority - e.priority || t.events.indexOf(e) - t.events.indexOf(n), d = o.filter(S).sort(u);
 	if (d.length > 0) {
 		let e = d[0];
 		return {
@@ -591,7 +591,7 @@ function re(e, t, n) {
 			}
 		};
 	}
-	let h = b(m, (e) => e.weight ?? 1, y(v(e.seed, "director", e.progression.day, e.seq, n.trigger)));
+	let h = b(m, (e) => e.weight ?? 1, y(ee(e.seed, "director", e.progression.day, e.seq, n.trigger)));
 	return {
 		pick: h.item,
 		candidates: a,
@@ -604,11 +604,11 @@ function re(e, t, n) {
 		}
 	};
 }
-function ie(e, t, n) {
-	return t.events.filter((t) => x(t) && t.triggers.some((e) => n.includes(e)) && ne(t, e).eligible);
+function re(e, t, n) {
+	return t.events.filter((t) => S(t) && t.triggers.some((e) => n.includes(e)) && te(t, e).eligible);
 }
 // node_modules/inkjs/dist/ink.mjs
-var S = class e {
+var C = class e {
 	constructor() {
 		if (this._components = [], this._componentsString = null, this._isRelative = !1, typeof arguments[0] == "string") {
 			let e = arguments[0];
@@ -683,27 +683,27 @@ var S = class e {
 		let n = new e();
 		return n._components.push(...this._components), n._components.push(t), n;
 	}
-}, C, w, T, E;
+}, w, T, E, ie;
 function D(e, t) {
-	return e instanceof t ? se(e) : null;
+	return e instanceof t ? oe(e) : null;
 }
 function O(e, t) {
-	if (e instanceof t) return se(e);
+	if (e instanceof t) return oe(e);
 	throw Error(`${e} is not of type ${t}`);
 }
 function k(e) {
 	return e.hasValidName && e.name ? e : null;
 }
-function ae(e) {
+function A(e) {
 	return e === void 0 ? null : e;
 }
-function oe(e) {
+function ae(e) {
 	return typeof e == "object" && typeof e.Equals == "function";
 }
-function se(e, t) {
+function oe(e, t) {
 	return e;
 }
-S.parentId = "^", function(e) {
+C.parentId = "^", function(e) {
 	class t {
 		constructor(e) {
 			this.index = -1, this.name = null, typeof e == "string" ? this.name = e : this.index = e;
@@ -725,17 +725,17 @@ S.parentId = "^", function(e) {
 		}
 	}
 	e.Component = t;
-}(S ||= {}), function(e) {
+}(C ||= {}), function(e) {
 	function t(e, t) {
 		if (!e) throw t !== void 0 && console.warn(t), console.trace && console.trace(), /* @__PURE__ */ Error("");
 	}
 	e.AssertType = function(e, n, r) {
 		t(e instanceof n, r);
 	}, e.Assert = t;
-}(C ||= {});
-var A = class extends Error {};
+}(w ||= {});
+var se = class extends Error {};
 function j(e) {
-	throw new A(`${e} is null or undefined`);
+	throw new se(`${e} is null or undefined`);
 }
 var M = class {
 	constructor() {
@@ -764,18 +764,18 @@ var M = class {
 	}
 	get path() {
 		if (this._path == null) {
-			if (this.parent == null) this._path = new S();
+			if (this.parent == null) this._path = new C();
 			else {
 				let e = [], t = this, n = D(t.parent, K);
 				for (; n !== null;) {
 					let r = k(t);
 					if (r != null && r.hasValidName) {
 						if (r.name === null) return j("namedChild.name");
-						e.unshift(new S.Component(r.name));
-					} else e.unshift(new S.Component(n.content.indexOf(t)));
+						e.unshift(new C.Component(r.name));
+					} else e.unshift(new C.Component(n.content.indexOf(t)));
 					t = n, n = D(n.parent, K);
 				}
-				this._path = new S(e);
+				this._path = new C(e);
 			}
 		}
 		return this._path;
@@ -784,7 +784,7 @@ var M = class {
 		if (e === null) return j("path");
 		if (e.isRelative) {
 			let t = D(this, K);
-			return t === null && (C.Assert(this.parent !== null, "Can't resolve relative path because we don't have a parent"), t = D(this.parent, K), C.Assert(t !== null, "Expected parent to be a container"), C.Assert(e.GetComponent(0).isParent), e = e.tail), t === null ? j("nearestContainer") : t.ContentAtPath(e);
+			return t === null && (w.Assert(this.parent !== null, "Can't resolve relative path because we don't have a parent"), t = D(this.parent, K), w.Assert(t !== null, "Expected parent to be a container"), w.Assert(e.GetComponent(0).isParent), e = e.tail), t === null ? j("nearestContainer") : t.ContentAtPath(e);
 		}
 		{
 			let t = this.rootContentContainer;
@@ -800,9 +800,9 @@ var M = class {
 		}
 		if (r == -1) return e;
 		let i = t.componentCount - 1 - r, a = [];
-		for (let e = 0; e < i; ++e) a.push(S.Component.ToParent());
+		for (let e = 0; e < i; ++e) a.push(C.Component.ToParent());
 		for (let t = r + 1; t < e.componentCount; ++t) a.push(e.GetComponent(t));
-		return new S(a, !0);
+		return new C(a, !0);
 	}
 	CompactPathString(e) {
 		let t = null, n = null;
@@ -1142,10 +1142,10 @@ function L(e, t, n) {
 var ce = class e extends M {
 	static Create(e, t) {
 		if (t) {
-			if (t === w.Int && Number.isInteger(Number(e))) return new B(Number(e));
-			if (t === w.Float && !isNaN(e)) return new V(Number(e));
+			if (t === T.Int && Number.isInteger(Number(e))) return new B(Number(e));
+			if (t === T.Float && !isNaN(e)) return new V(Number(e));
 		}
-		return typeof e == "boolean" ? new z(!!e) : typeof e == "string" ? new H(String(e)) : Number.isInteger(Number(e)) ? new B(Number(e)) : isNaN(e) ? e instanceof S ? new U(O(e, S)) : e instanceof F ? new G(O(e, F)) : null : new V(Number(e));
+		return typeof e == "boolean" ? new z(!!e) : typeof e == "string" ? new H(String(e)) : Number.isInteger(Number(e)) ? new B(Number(e)) : isNaN(e) ? e instanceof C ? new U(O(e, C)) : e instanceof F ? new G(O(e, F)) : null : new V(Number(e));
 	}
 	Copy() {
 		return O(e.Create(this.valueObject), M);
@@ -1171,14 +1171,14 @@ var ce = class e extends M {
 		return !!this.value;
 	}
 	get valueType() {
-		return w.Bool;
+		return T.Bool;
 	}
 	Cast(e) {
 		if (this.value === null) return j("Value.value");
 		if (e == this.valueType) return this;
-		if (e == w.Int) return new B(+!!this.value);
-		if (e == w.Float) return new V(+!!this.value);
-		if (e == w.String) return new H(this.value ? "true" : "false");
+		if (e == T.Int) return new B(+!!this.value);
+		if (e == T.Float) return new V(+!!this.value);
+		if (e == T.String) return new H(this.value ? "true" : "false");
 		throw this.BadCastException(e);
 	}
 	toString() {
@@ -1192,14 +1192,14 @@ var ce = class e extends M {
 		return this.value != 0;
 	}
 	get valueType() {
-		return w.Int;
+		return T.Int;
 	}
 	Cast(e) {
 		if (this.value === null) return j("Value.value");
 		if (e == this.valueType) return this;
-		if (e == w.Bool) return new z(this.value !== 0);
-		if (e == w.Float) return new V(this.value);
-		if (e == w.String) return new H("" + this.value);
+		if (e == T.Bool) return new z(this.value !== 0);
+		if (e == T.Float) return new V(this.value);
+		if (e == T.String) return new H("" + this.value);
 		throw this.BadCastException(e);
 	}
 }, V = class extends R {
@@ -1210,14 +1210,14 @@ var ce = class e extends M {
 		return this.value != 0;
 	}
 	get valueType() {
-		return w.Float;
+		return T.Float;
 	}
 	Cast(e) {
 		if (this.value === null) return j("Value.value");
 		if (e == this.valueType) return this;
-		if (e == w.Bool) return new z(this.value !== 0);
-		if (e == w.Int) return new B(this.value);
-		if (e == w.String) return new H("" + this.value);
+		if (e == T.Bool) return new z(this.value !== 0);
+		if (e == T.Int) return new B(this.value);
+		if (e == T.String) return new H("" + this.value);
 		throw this.BadCastException(e);
 	}
 }, H = class extends R {
@@ -1226,7 +1226,7 @@ var ce = class e extends M {
 		this.value.length > 0 && this.value.split("").every(((e) => e == " " || e == "	" || (this._isInlineWhitespace = !1, !1)));
 	}
 	get valueType() {
-		return w.String;
+		return T.String;
 	}
 	get isTruthy() {
 		return this.value === null ? j("Value.value") : this.value.length > 0;
@@ -1242,7 +1242,7 @@ var ce = class e extends M {
 	}
 	Cast(e) {
 		if (e == this.valueType) return this;
-		if (e == w.Int) {
+		if (e == T.Int) {
 			let t = function(e) {
 				let t = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0, n = parseInt(e);
 				return Number.isNaN(n) ? {
@@ -1256,7 +1256,7 @@ var ce = class e extends M {
 			if (t.exists) return new B(t.result);
 			throw this.BadCastException(e);
 		}
-		if (e == w.Float) {
+		if (e == T.Float) {
 			let t = function(e) {
 				let t = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0, n = parseFloat(e);
 				return Number.isNaN(n) ? {
@@ -1277,7 +1277,7 @@ var ce = class e extends M {
 		super(arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : null);
 	}
 	get valueType() {
-		return w.DivertTarget;
+		return T.DivertTarget;
 	}
 	get targetPath() {
 		return this.value === null ? j("Value.value") : this.value;
@@ -1313,7 +1313,7 @@ var ce = class e extends M {
 		this.value = e;
 	}
 	get valueType() {
-		return w.VariablePointer;
+		return T.VariablePointer;
 	}
 	get isTruthy() {
 		throw Error("Shouldn't be checking the truthiness of a variable pointer");
@@ -1333,19 +1333,19 @@ var ce = class e extends M {
 		return this.value === null ? j("this.value") : this.value.Count > 0;
 	}
 	get valueType() {
-		return w.List;
+		return T.List;
 	}
 	Cast(e) {
 		if (this.value === null) return j("Value.value");
-		if (e == w.Int) {
+		if (e == T.Int) {
 			let e = this.value.maxItem;
 			return e.Key.isNull ? new B(0) : new B(e.Value);
 		}
-		if (e == w.Float) {
+		if (e == T.Float) {
 			let e = this.value.maxItem;
 			return e.Key.isNull ? new V(0) : new V(e.Value);
 		}
-		if (e == w.String) {
+		if (e == T.String) {
 			let e = this.value.maxItem;
 			return e.Key.isNull ? new H("") : new H(e.Key.toString());
 		}
@@ -1364,7 +1364,7 @@ var ce = class e extends M {
 	}
 };
 {
-	let e = w ||= {};
+	let e = T ||= {};
 	e[e.Bool = -1] = "Bool", e[e.Int = 0] = "Int", e[e.Float = 1] = "Float", e[e.List = 2] = "List", e[e.String = 3] = "String", e[e.DivertTarget = 4] = "DivertTarget", e[e.VariablePointer = 5] = "VariablePointer";
 }
 var le = class e {
@@ -1427,8 +1427,8 @@ var le = class e {
 	}
 	get internalPathToFirstLeafContent() {
 		let t = [], n = this;
-		for (; n instanceof e;) n.content.length > 0 && (t.push(new S.Component(0)), n = n.content[0]);
-		return new S(t);
+		for (; n instanceof e;) n.content.length > 0 && (t.push(new C.Component(0)), n = n.content[0]);
+		return new C(t);
 	}
 	AddContent(e) {
 		if (e instanceof Array) {
@@ -1445,7 +1445,7 @@ var le = class e {
 		t != null && t.hasValidName && this.AddToNamedContentOnly(t);
 	}
 	AddToNamedContentOnly(e) {
-		if (C.AssertType(e, M, "Can only add Runtime.Objects to a Runtime.Container"), O(e, M).parent = this, e.name === null) return j("namedContentObj.name");
+		if (w.AssertType(e, M, "Can only add Runtime.Objects to a Runtime.Container"), O(e, M).parent = this, e.name === null) return j("namedContentObj.name");
 		this.namedContent.set(e.name, e);
 	}
 	ContentAtPath(t) {
@@ -1508,7 +1508,7 @@ var le = class e {
 		for (let [e, t] of this.namedContent) this.content.indexOf(O(t, M)) >= 0 || a.set(e, t);
 		if (a.size > 0) {
 			i(), t.AppendLine("-- named: --");
-			for (let [, i] of a) C.AssertType(i, e, "Can only print out named Containers"), i.BuildStringOfHierarchy(t, n, r), t.AppendLine();
+			for (let [, i] of a) w.AssertType(i, e, "Can only print out named Containers"), i.BuildStringOfHierarchy(t, n, r), t.AppendLine();
 		}
 		n--, i(), t.Append("]");
 	}
@@ -1619,7 +1619,7 @@ var ue = class extends M {
 	(t = e.CommandType ||= {})[t.NotSet = -1] = "NotSet", t[t.EvalStart = 0] = "EvalStart", t[t.EvalOutput = 1] = "EvalOutput", t[t.EvalEnd = 2] = "EvalEnd", t[t.Duplicate = 3] = "Duplicate", t[t.PopEvaluatedValue = 4] = "PopEvaluatedValue", t[t.PopFunction = 5] = "PopFunction", t[t.PopTunnel = 6] = "PopTunnel", t[t.BeginString = 7] = "BeginString", t[t.EndString = 8] = "EndString", t[t.NoOp = 9] = "NoOp", t[t.ChoiceCount = 10] = "ChoiceCount", t[t.Turns = 11] = "Turns", t[t.TurnsSince = 12] = "TurnsSince", t[t.ReadCount = 13] = "ReadCount", t[t.Random = 14] = "Random", t[t.SeedRandom = 15] = "SeedRandom", t[t.VisitIndex = 16] = "VisitIndex", t[t.SequenceShuffleIndex = 17] = "SequenceShuffleIndex", t[t.StartThread = 18] = "StartThread", t[t.Done = 19] = "Done", t[t.End = 20] = "End", t[t.ListFromInt = 21] = "ListFromInt", t[t.ListRange = 22] = "ListRange", t[t.ListRandom = 23] = "ListRandom", t[t.BeginTag = 24] = "BeginTag", t[t.EndTag = 25] = "EndTag", t[t.TOTAL_VALUES = 26] = "TOTAL_VALUES";
 })(q ||= {}), function(e) {
 	e[e.Tunnel = 0] = "Tunnel", e[e.Function = 1] = "Function", e[e.FunctionEvaluationFromGame = 2] = "FunctionEvaluationFromGame";
-}(T ||= {});
+}(E ||= {});
 var J = class e {
 	constructor() {
 		this.container = null, this.index = -1, arguments.length === 2 && (this.container = arguments[0], this.index = arguments[1]);
@@ -1631,7 +1631,7 @@ var J = class e {
 		return this.container == null;
 	}
 	get path() {
-		return this.isNull ? null : this.index >= 0 ? this.container.path.PathByAppendingComponent(new S.Component(this.index)) : this.container.path;
+		return this.isNull ? null : this.index >= 0 ? this.container.path.PathByAppendingComponent(new C.Component(this.index)) : this.container.path;
 	}
 	toString() {
 		return this.container ? "Ink Pointer -> " + this.container.path.toString() + " -- index " + this.index : "Ink Pointer (null)";
@@ -1672,7 +1672,7 @@ var J = class e {
 		return this.targetPath == null ? null : this.CompactPathString(this.targetPath);
 	}
 	set targetPathString(e) {
-		this.targetPath = e == null ? null : new S(e);
+		this.targetPath = e == null ? null : new C(e);
 	}
 	get hasVariableTarget() {
 		return this.variableDivertName != null;
@@ -1689,7 +1689,7 @@ var J = class e {
 		if (this.targetPath == null) return "Divert(null)";
 		{
 			let e = new N(), t = this.targetPath.toString();
-			return e.Append("Divert"), this.isConditional && e.Append("?"), this.pushesToStack && (this.stackPushType == T.Function ? e.Append(" function") : e.Append(" tunnel")), e.Append(" -> "), e.Append(this.targetPathString), e.Append(" ("), e.Append(t), e.Append(")"), e.toString();
+			return e.Append("Divert"), this.isConditional && e.Append("?"), this.pushesToStack && (this.stackPushType == E.Function ? e.Append(" function") : e.Append(" tunnel")), e.Append(" -> "), e.Append(this.targetPathString), e.Append(" ("), e.Append(t), e.Append(")"), e.toString();
 		}
 	}
 }, et = class extends M {
@@ -1714,7 +1714,7 @@ var J = class e {
 		return this.pathOnChoice === null ? j("ChoicePoint.pathOnChoice") : this.CompactPathString(this.pathOnChoice);
 	}
 	set pathStringOnChoice(e) {
-		this.pathOnChoice = new S(e);
+		this.pathOnChoice = new C(e);
 	}
 	get flags() {
 		let e = 0;
@@ -1734,7 +1734,7 @@ var J = class e {
 		return this.pathForCount === null ? null : this.CompactPathString(this.pathForCount);
 	}
 	set pathStringForCount(e) {
-		this.pathForCount = e === null ? null : new S(e);
+		this.pathForCount = e === null ? null : new C(e);
 	}
 	constructor() {
 		let e = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : null;
@@ -1783,7 +1783,7 @@ var J = class e {
 		}
 		if (e.length == 2 && t) return this.CallBinaryListOperation(e);
 		let n = this.CoerceValuesToSingleType(e), r = n[0].valueType;
-		return r == w.Int || r == w.Float || r == w.String || r == w.DivertTarget || r == w.List ? this.CallType(n) : null;
+		return r == T.Int || r == T.Float || r == T.String || r == T.DivertTarget || r == T.List ? this.CallType(n) : null;
 	}
 	CallType(t) {
 		let n = O(t[0], R), r = n.valueType, i = n, a = t.length;
@@ -1791,7 +1791,7 @@ var J = class e {
 			if (this._operationFuncs === null) return j("NativeFunctionCall._operationFuncs");
 			let o = this._operationFuncs.get(r);
 			if (!o) {
-				let e = w[r];
+				let e = T[r];
 				throw new I("Cannot perform operation " + this.name + " on " + e);
 			}
 			if (a == 2) {
@@ -1804,7 +1804,7 @@ var J = class e {
 				let t = o;
 				if (i.value === null) return j("NativeFunctionCall.Call UnaryOp value");
 				let r = t(i.value);
-				return this.name === e.Int ? R.Create(r, w.Int) : this.name === e.Float ? R.Create(r, w.Float) : R.Create(r, n.valueType);
+				return this.name === e.Int ? R.Create(r, T.Int) : this.name === e.Float ? R.Create(r, T.Float) : R.Create(r, n.valueType);
 			}
 		}
 		throw Error("Unexpected number of parameters to NativeFunctionCall: " + t.length);
@@ -1812,16 +1812,16 @@ var J = class e {
 	CallBinaryListOperation(e) {
 		if ((this.name == "+" || this.name == "-") && e[0] instanceof G && e[1] instanceof B) return this.CallListIncrementOperation(e);
 		let t = O(e[0], R), n = O(e[1], R);
-		if (!(this.name != "&&" && this.name != "||" || t.valueType == w.List && n.valueType == w.List)) {
+		if (!(this.name != "&&" && this.name != "||" || t.valueType == T.List && n.valueType == T.List)) {
 			if (this._operationFuncs === null) return j("NativeFunctionCall._operationFuncs");
-			let e = this._operationFuncs.get(w.Int);
+			let e = this._operationFuncs.get(T.Int);
 			return e === null ? j("NativeFunctionCall.CallBinaryListOperation op") : new z(function(e) {
 				if (typeof e == "boolean") return e;
 				throw Error(`${e} is not a boolean`);
 			}(e(+!!t.isTruthy, +!!n.isTruthy)));
 		}
-		if (t.valueType == w.List && n.valueType == w.List) return this.CallType([t, n]);
-		throw new I("Can not call use " + this.name + " operation on " + w[t.valueType] + " and " + w[n.valueType]);
+		if (t.valueType == T.List && n.valueType == T.List) return this.CallType([t, n]);
+		throw new I("Can not call use " + this.name + " operation on " + T[t.valueType] + " and " + T[n.valueType]);
 	}
 	CallListIncrementOperation(e) {
 		let t = O(e[0], G), n = O(e[1], B), r = new F();
@@ -1829,7 +1829,7 @@ var J = class e {
 		for (let [e, i] of t.value) {
 			let a = P.fromSerializedKey(e);
 			if (this._operationFuncs === null) return j("NativeFunctionCall._operationFuncs");
-			let o = this._operationFuncs.get(w.Int);
+			let o = this._operationFuncs.get(T.Int);
 			if (n.value === null) return j("NativeFunctionCall.CallListIncrementOperation intVal.value");
 			let s = o(i, n.value), c = null;
 			if (t.value.origins === null) return j("NativeFunctionCall.CallListIncrementOperation listVal.value.origins");
@@ -1845,17 +1845,17 @@ var J = class e {
 		return new G(r);
 	}
 	CoerceValuesToSingleType(e) {
-		let t = w.Int, n = null;
+		let t = T.Int, n = null;
 		for (let r of e) {
 			let e = O(r, R);
-			e.valueType > t && (t = e.valueType), e.valueType == w.List && (n = D(e, G));
+			e.valueType > t && (t = e.valueType), e.valueType == T.List && (n = D(e, G));
 		}
 		let r = [];
-		if (w[t] == w[w.List]) for (let t of e) {
+		if (T[t] == T[T.List]) for (let t of e) {
 			let e = O(t, R);
-			if (e.valueType == w.List) r.push(e);
+			if (e.valueType == T.List) r.push(e);
 			else {
-				if (e.valueType != w.Int) throw new I("Cannot mix Lists and " + w[e.valueType] + " values in this operation");
+				if (e.valueType != T.Int) throw new I("Cannot mix Lists and " + T[e.valueType] + " values in this operation");
 				{
 					let t = parseInt(e.valueObject);
 					if ((n = O(n, G)).value === null) return j("NativeFunctionCall.CoerceValuesToSingleType specialCaseList.value");
@@ -1890,7 +1890,7 @@ var J = class e {
 		return e;
 	}
 	static GenerateNativeFunctionsIfNecessary() {
-		this._nativeFunctions ?? (this._nativeFunctions = /* @__PURE__ */ new Map(), this.AddIntBinaryOp(this.Add, ((e, t) => e + t)), this.AddIntBinaryOp(this.Subtract, ((e, t) => e - t)), this.AddIntBinaryOp(this.Multiply, ((e, t) => e * t)), this.AddIntBinaryOp(this.Divide, ((e, t) => Math.floor(e / t))), this.AddIntBinaryOp(this.Mod, ((e, t) => e % t)), this.AddIntUnaryOp(this.Negate, ((e) => -e)), this.AddIntBinaryOp(this.Equal, ((e, t) => e == t)), this.AddIntBinaryOp(this.Greater, ((e, t) => e > t)), this.AddIntBinaryOp(this.Less, ((e, t) => e < t)), this.AddIntBinaryOp(this.GreaterThanOrEquals, ((e, t) => e >= t)), this.AddIntBinaryOp(this.LessThanOrEquals, ((e, t) => e <= t)), this.AddIntBinaryOp(this.NotEquals, ((e, t) => e != t)), this.AddIntUnaryOp(this.Not, ((e) => e == 0)), this.AddIntBinaryOp(this.And, ((e, t) => e != 0 && t != 0)), this.AddIntBinaryOp(this.Or, ((e, t) => e != 0 || t != 0)), this.AddIntBinaryOp(this.Max, ((e, t) => Math.max(e, t))), this.AddIntBinaryOp(this.Min, ((e, t) => Math.min(e, t))), this.AddIntBinaryOp(this.Pow, ((e, t) => e ** +t)), this.AddIntUnaryOp(this.Floor, e.Identity), this.AddIntUnaryOp(this.Ceiling, e.Identity), this.AddIntUnaryOp(this.Int, e.Identity), this.AddIntUnaryOp(this.Float, ((e) => e)), this.AddFloatBinaryOp(this.Add, ((e, t) => e + t)), this.AddFloatBinaryOp(this.Subtract, ((e, t) => e - t)), this.AddFloatBinaryOp(this.Multiply, ((e, t) => e * t)), this.AddFloatBinaryOp(this.Divide, ((e, t) => e / t)), this.AddFloatBinaryOp(this.Mod, ((e, t) => e % t)), this.AddFloatUnaryOp(this.Negate, ((e) => -e)), this.AddFloatBinaryOp(this.Equal, ((e, t) => e == t)), this.AddFloatBinaryOp(this.Greater, ((e, t) => e > t)), this.AddFloatBinaryOp(this.Less, ((e, t) => e < t)), this.AddFloatBinaryOp(this.GreaterThanOrEquals, ((e, t) => e >= t)), this.AddFloatBinaryOp(this.LessThanOrEquals, ((e, t) => e <= t)), this.AddFloatBinaryOp(this.NotEquals, ((e, t) => e != t)), this.AddFloatUnaryOp(this.Not, ((e) => e == 0)), this.AddFloatBinaryOp(this.And, ((e, t) => e != 0 && t != 0)), this.AddFloatBinaryOp(this.Or, ((e, t) => e != 0 || t != 0)), this.AddFloatBinaryOp(this.Max, ((e, t) => Math.max(e, t))), this.AddFloatBinaryOp(this.Min, ((e, t) => Math.min(e, t))), this.AddFloatBinaryOp(this.Pow, ((e, t) => e ** +t)), this.AddFloatUnaryOp(this.Floor, ((e) => Math.floor(e))), this.AddFloatUnaryOp(this.Ceiling, ((e) => Math.ceil(e))), this.AddFloatUnaryOp(this.Int, ((e) => Math.floor(e))), this.AddFloatUnaryOp(this.Float, e.Identity), this.AddStringBinaryOp(this.Add, ((e, t) => e + t)), this.AddStringBinaryOp(this.Equal, ((e, t) => e === t)), this.AddStringBinaryOp(this.NotEquals, ((e, t) => e !== t)), this.AddStringBinaryOp(this.Has, ((e, t) => e.includes(t))), this.AddStringBinaryOp(this.Hasnt, ((e, t) => !e.includes(t))), this.AddListBinaryOp(this.Add, ((e, t) => e.Union(t))), this.AddListBinaryOp(this.Subtract, ((e, t) => e.Without(t))), this.AddListBinaryOp(this.Has, ((e, t) => e.Contains(t))), this.AddListBinaryOp(this.Hasnt, ((e, t) => !e.Contains(t))), this.AddListBinaryOp(this.Intersect, ((e, t) => e.Intersect(t))), this.AddListBinaryOp(this.Equal, ((e, t) => e.Equals(t))), this.AddListBinaryOp(this.Greater, ((e, t) => e.GreaterThan(t))), this.AddListBinaryOp(this.Less, ((e, t) => e.LessThan(t))), this.AddListBinaryOp(this.GreaterThanOrEquals, ((e, t) => e.GreaterThanOrEquals(t))), this.AddListBinaryOp(this.LessThanOrEquals, ((e, t) => e.LessThanOrEquals(t))), this.AddListBinaryOp(this.NotEquals, ((e, t) => !e.Equals(t))), this.AddListBinaryOp(this.And, ((e, t) => e.Count > 0 && t.Count > 0)), this.AddListBinaryOp(this.Or, ((e, t) => e.Count > 0 || t.Count > 0)), this.AddListUnaryOp(this.Not, ((e) => +(e.Count == 0))), this.AddListUnaryOp(this.Invert, ((e) => e.inverse)), this.AddListUnaryOp(this.All, ((e) => e.all)), this.AddListUnaryOp(this.ListMin, ((e) => e.MinAsList())), this.AddListUnaryOp(this.ListMax, ((e) => e.MaxAsList())), this.AddListUnaryOp(this.Count, ((e) => e.Count)), this.AddListUnaryOp(this.ValueOfList, ((e) => e.maxItem.Value)), this.AddOpToNativeFunc(this.Equal, 2, w.DivertTarget, (e, t) => e.Equals(t)), this.AddOpToNativeFunc(this.NotEquals, 2, w.DivertTarget, (e, t) => !e.Equals(t)));
+		this._nativeFunctions ?? (this._nativeFunctions = /* @__PURE__ */ new Map(), this.AddIntBinaryOp(this.Add, ((e, t) => e + t)), this.AddIntBinaryOp(this.Subtract, ((e, t) => e - t)), this.AddIntBinaryOp(this.Multiply, ((e, t) => e * t)), this.AddIntBinaryOp(this.Divide, ((e, t) => Math.floor(e / t))), this.AddIntBinaryOp(this.Mod, ((e, t) => e % t)), this.AddIntUnaryOp(this.Negate, ((e) => -e)), this.AddIntBinaryOp(this.Equal, ((e, t) => e == t)), this.AddIntBinaryOp(this.Greater, ((e, t) => e > t)), this.AddIntBinaryOp(this.Less, ((e, t) => e < t)), this.AddIntBinaryOp(this.GreaterThanOrEquals, ((e, t) => e >= t)), this.AddIntBinaryOp(this.LessThanOrEquals, ((e, t) => e <= t)), this.AddIntBinaryOp(this.NotEquals, ((e, t) => e != t)), this.AddIntUnaryOp(this.Not, ((e) => e == 0)), this.AddIntBinaryOp(this.And, ((e, t) => e != 0 && t != 0)), this.AddIntBinaryOp(this.Or, ((e, t) => e != 0 || t != 0)), this.AddIntBinaryOp(this.Max, ((e, t) => Math.max(e, t))), this.AddIntBinaryOp(this.Min, ((e, t) => Math.min(e, t))), this.AddIntBinaryOp(this.Pow, ((e, t) => e ** +t)), this.AddIntUnaryOp(this.Floor, e.Identity), this.AddIntUnaryOp(this.Ceiling, e.Identity), this.AddIntUnaryOp(this.Int, e.Identity), this.AddIntUnaryOp(this.Float, ((e) => e)), this.AddFloatBinaryOp(this.Add, ((e, t) => e + t)), this.AddFloatBinaryOp(this.Subtract, ((e, t) => e - t)), this.AddFloatBinaryOp(this.Multiply, ((e, t) => e * t)), this.AddFloatBinaryOp(this.Divide, ((e, t) => e / t)), this.AddFloatBinaryOp(this.Mod, ((e, t) => e % t)), this.AddFloatUnaryOp(this.Negate, ((e) => -e)), this.AddFloatBinaryOp(this.Equal, ((e, t) => e == t)), this.AddFloatBinaryOp(this.Greater, ((e, t) => e > t)), this.AddFloatBinaryOp(this.Less, ((e, t) => e < t)), this.AddFloatBinaryOp(this.GreaterThanOrEquals, ((e, t) => e >= t)), this.AddFloatBinaryOp(this.LessThanOrEquals, ((e, t) => e <= t)), this.AddFloatBinaryOp(this.NotEquals, ((e, t) => e != t)), this.AddFloatUnaryOp(this.Not, ((e) => e == 0)), this.AddFloatBinaryOp(this.And, ((e, t) => e != 0 && t != 0)), this.AddFloatBinaryOp(this.Or, ((e, t) => e != 0 || t != 0)), this.AddFloatBinaryOp(this.Max, ((e, t) => Math.max(e, t))), this.AddFloatBinaryOp(this.Min, ((e, t) => Math.min(e, t))), this.AddFloatBinaryOp(this.Pow, ((e, t) => e ** +t)), this.AddFloatUnaryOp(this.Floor, ((e) => Math.floor(e))), this.AddFloatUnaryOp(this.Ceiling, ((e) => Math.ceil(e))), this.AddFloatUnaryOp(this.Int, ((e) => Math.floor(e))), this.AddFloatUnaryOp(this.Float, e.Identity), this.AddStringBinaryOp(this.Add, ((e, t) => e + t)), this.AddStringBinaryOp(this.Equal, ((e, t) => e === t)), this.AddStringBinaryOp(this.NotEquals, ((e, t) => e !== t)), this.AddStringBinaryOp(this.Has, ((e, t) => e.includes(t))), this.AddStringBinaryOp(this.Hasnt, ((e, t) => !e.includes(t))), this.AddListBinaryOp(this.Add, ((e, t) => e.Union(t))), this.AddListBinaryOp(this.Subtract, ((e, t) => e.Without(t))), this.AddListBinaryOp(this.Has, ((e, t) => e.Contains(t))), this.AddListBinaryOp(this.Hasnt, ((e, t) => !e.Contains(t))), this.AddListBinaryOp(this.Intersect, ((e, t) => e.Intersect(t))), this.AddListBinaryOp(this.Equal, ((e, t) => e.Equals(t))), this.AddListBinaryOp(this.Greater, ((e, t) => e.GreaterThan(t))), this.AddListBinaryOp(this.Less, ((e, t) => e.LessThan(t))), this.AddListBinaryOp(this.GreaterThanOrEquals, ((e, t) => e.GreaterThanOrEquals(t))), this.AddListBinaryOp(this.LessThanOrEquals, ((e, t) => e.LessThanOrEquals(t))), this.AddListBinaryOp(this.NotEquals, ((e, t) => !e.Equals(t))), this.AddListBinaryOp(this.And, ((e, t) => e.Count > 0 && t.Count > 0)), this.AddListBinaryOp(this.Or, ((e, t) => e.Count > 0 || t.Count > 0)), this.AddListUnaryOp(this.Not, ((e) => +(e.Count == 0))), this.AddListUnaryOp(this.Invert, ((e) => e.inverse)), this.AddListUnaryOp(this.All, ((e) => e.all)), this.AddListUnaryOp(this.ListMin, ((e) => e.MinAsList())), this.AddListUnaryOp(this.ListMax, ((e) => e.MaxAsList())), this.AddListUnaryOp(this.Count, ((e) => e.Count)), this.AddListUnaryOp(this.ValueOfList, ((e) => e.maxItem.Value)), this.AddOpToNativeFunc(this.Equal, 2, T.DivertTarget, (e, t) => e.Equals(t)), this.AddOpToNativeFunc(this.NotEquals, 2, T.DivertTarget, (e, t) => !e.Equals(t)));
 	}
 	AddOpFuncForType(e, t) {
 		this._operationFuncs ??= /* @__PURE__ */ new Map(), this._operationFuncs.set(e, t);
@@ -1901,25 +1901,25 @@ var J = class e {
 		a || (a = new e(t, n), this._nativeFunctions.set(t, a)), a.AddOpFuncForType(r, i);
 	}
 	static AddIntBinaryOp(e, t) {
-		this.AddOpToNativeFunc(e, 2, w.Int, t);
+		this.AddOpToNativeFunc(e, 2, T.Int, t);
 	}
 	static AddIntUnaryOp(e, t) {
-		this.AddOpToNativeFunc(e, 1, w.Int, t);
+		this.AddOpToNativeFunc(e, 1, T.Int, t);
 	}
 	static AddFloatBinaryOp(e, t) {
-		this.AddOpToNativeFunc(e, 2, w.Float, t);
+		this.AddOpToNativeFunc(e, 2, T.Float, t);
 	}
 	static AddFloatUnaryOp(e, t) {
-		this.AddOpToNativeFunc(e, 1, w.Float, t);
+		this.AddOpToNativeFunc(e, 1, T.Float, t);
 	}
 	static AddStringBinaryOp(e, t) {
-		this.AddOpToNativeFunc(e, 2, w.String, t);
+		this.AddOpToNativeFunc(e, 2, T.String, t);
 	}
 	static AddListBinaryOp(e, t) {
-		this.AddOpToNativeFunc(e, 2, w.List, t);
+		this.AddOpToNativeFunc(e, 2, T.List, t);
 	}
 	static AddListUnaryOp(e, t) {
-		this.AddOpToNativeFunc(e, 1, w.List, t);
+		this.AddOpToNativeFunc(e, 1, T.List, t);
 	}
 	toString() {
 		return "Native \"" + this.name + "\"";
@@ -1941,7 +1941,7 @@ var Z = class extends M {
 		return this.targetPath === null ? j("Choice.targetPath") : this.targetPath.toString();
 	}
 	set pathStringOnChoice(e) {
-		this.targetPath = new S(e);
+		this.targetPath = new C(e);
 	}
 	Clone() {
 		let t = new e();
@@ -2068,7 +2068,7 @@ var Z = class extends M {
 		let i = D(n, de);
 		if (i) {
 			let e, n = "->";
-			i.isExternal ? n = "x()" : i.pushesToStack && (i.stackPushType == T.Function ? n = "f()" : i.stackPushType == T.Tunnel && (n = "->t->")), e = i.hasVariableTarget ? i.variableDivertName : i.targetPathString, t.WriteObjectStart(), t.WriteProperty(n, e), i.hasVariableTarget && t.WriteProperty("var", !0), i.isConditional && t.WriteProperty("c", !0), i.externalArgs > 0 && t.WriteIntProperty("exArgs", i.externalArgs), t.WriteObjectEnd();
+			i.isExternal ? n = "x()" : i.pushesToStack && (i.stackPushType == E.Function ? n = "f()" : i.stackPushType == E.Tunnel && (n = "->t->")), e = i.hasVariableTarget ? i.variableDivertName : i.targetPathString, t.WriteObjectStart(), t.WriteProperty(n, e), i.hasVariableTarget && t.WriteProperty("var", !0), i.isConditional && t.WriteProperty("c", !0), i.externalArgs > 0 && t.WriteIntProperty("exArgs", i.externalArgs), t.WriteObjectEnd();
 			return;
 		}
 		let a = D(n, et);
@@ -2113,9 +2113,9 @@ var Z = class extends M {
 		if (D(n, Y)) return void t.Write("void");
 		let _ = D(n, Z);
 		if (_) return t.WriteObjectStart(), t.WriteProperty("#", _.text), void t.WriteObjectEnd();
-		let ee = D(n, rt);
-		if (!ee) throw Error("Failed to convert runtime object to Json token: " + n);
-		this.WriteChoice(t, ee);
+		let v = D(n, rt);
+		if (!v) throw Error("Failed to convert runtime object to Json token: " + n);
+		this.WriteChoice(t, v);
 	}
 	static JObjectToDictionaryRuntimeObjs(e) {
 		let t = /* @__PURE__ */ new Map();
@@ -2148,14 +2148,14 @@ var Z = class extends M {
 		}
 		if (typeof t == "object" && !Array.isArray(t)) {
 			let e, n = t;
-			if (n["^->"]) return e = n["^->"], new U(new S(e.toString()));
+			if (n["^->"]) return e = n["^->"], new U(new C(e.toString()));
 			if (n["^var"]) {
 				e = n["^var"];
 				let t = new W(e.toString());
 				return "ci" in n && (e = n.ci, t.contextIndex = parseInt(e)), t;
 			}
-			let r = !1, i = !1, a = T.Function, o = !1;
-			if ((e = n["->"]) ? r = !0 : (e = n["f()"]) ? (r = !0, i = !0, a = T.Function) : (e = n["->t->"]) ? (r = !0, i = !0, a = T.Tunnel) : (e = n["x()"]) && (r = !0, o = !0, i = !1, a = T.Function), r) {
+			let r = !1, i = !1, a = E.Function, o = !1;
+			if ((e = n["->"]) ? r = !0 : (e = n["f()"]) ? (r = !0, i = !0, a = E.Function) : (e = n["->t->"]) ? (r = !0, i = !0, a = E.Tunnel) : (e = n["x()"]) && (r = !0, o = !0, i = !1, a = E.Function), r) {
 				let t = new de();
 				t.pushesToStack = i, t.stackPushType = a, t.isExternal = o;
 				let r = e.toString();
@@ -2308,7 +2308,7 @@ var ot = class e {
 		return this._threads[this._threads.length - 1];
 	}
 	set currentThread(e) {
-		C.Assert(this._threads.length == 1, "Shouldn't be directly setting the current thread when we have a stack of them"), this._threads.length = 0, this._threads.push(e);
+		w.Assert(this._threads.length == 1, "Shouldn't be directly setting the current thread when we have a stack of them"), this._threads.length = 0, this._threads.push(e);
 	}
 	get canPop() {
 		return this.callStack.length > 1;
@@ -2325,7 +2325,7 @@ var ot = class e {
 		}
 	}
 	Reset() {
-		this._threads = [], this._threads.push(new e.Thread()), this._threads[0].callstack.push(new e.Element(T.Tunnel, this._startOfRoot));
+		this._threads = [], this._threads.push(new e.Thread()), this._threads[0].callstack.push(new e.Element(E.Tunnel, this._startOfRoot));
 	}
 	SetJsonToken(t, n) {
 		this._threads.length = 0;
@@ -2359,7 +2359,7 @@ var ot = class e {
 		return this._threads.length > 1 && !this.elementIsEvaluateFromGame;
 	}
 	get elementIsEvaluateFromGame() {
-		return this.currentElement.type == T.FunctionEvaluationFromGame;
+		return this.currentElement.type == E.FunctionEvaluationFromGame;
 	}
 	Push(t) {
 		let n = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0, r = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : 0, i = new e.Element(t, this.currentElement.currentPointer, !1);
@@ -2406,7 +2406,7 @@ var ot = class e {
 			let n = this._threads[t], r = t == this._threads.length - 1;
 			e.AppendFormat("=== THREAD {0}/{1} {2}===\n", t + 1, this._threads.length, r ? "(current) " : "");
 			for (let t = 0; t < n.callstack.length; t++) {
-				n.callstack[t].type == T.Function ? e.Append("  [FUNCTION] ") : e.Append("  [TUNNEL] ");
+				n.callstack[t].type == E.Function ? e.Append("  [FUNCTION] ") : e.Append("  [TUNNEL] ");
 				let r = n.callstack[t].currentPointer;
 				if (!r.isNull) {
 					if (e.Append("<SOMEWHERE IN "), r.container === null) return j("pointer.container");
@@ -2440,7 +2440,7 @@ var ot = class e {
 					let r, i = e, a = parseInt(i.type), o = J.Null, s = i.cPath;
 					if (s !== void 0) {
 						r = s.toString();
-						let e = n.ContentAtPath(new S(r));
+						let e = n.ContentAtPath(new C(r));
 						if (o.container = e.container, o.index = parseInt(i.idx), e.obj == null) throw Error("When loading state, internal story location couldn't be found: " + r + ". Has the story changed since this save data was created?");
 						e.approximate && (o.container === null ? n.Warning("When loading state, exact internal story location couldn't be found: '" + r + "' and it may not be recoverable. Has the story changed since this save data was created?") : n.Warning("When loading state, exact internal story location couldn't be found: '" + r + "', so it was approximated to '" + o.container.path.toString() + "' to recover. Has the story changed since this save data was created?"));
 					}
@@ -2449,7 +2449,7 @@ var ot = class e {
 				}
 				let i = e.previousContentObject;
 				if (i !== void 0) {
-					let e = new S(i.toString());
+					let e = new C(i.toString());
 					this.previousPointer = n.PointerAtPath(e);
 				}
 			}
@@ -2575,7 +2575,7 @@ var st = class e extends class {} {
 		let i = D(e, V);
 		if (i !== null) return i.value === O(t, V).value;
 		let a = D(e, R), o = D(t, R);
-		if (a !== null && o !== null) return oe(a.valueObject) && oe(o.valueObject) ? a.valueObject.Equals(o.valueObject) : a.valueObject === o.valueObject;
+		if (a !== null && o !== null) return ae(a.valueObject) && ae(o.valueObject) ? a.valueObject.Equals(o.valueObject) : a.valueObject === o.valueObject;
 		throw Error("FastRoughDefinitelyEquals: Unsupported runtime object type: " + e.constructor.name);
 	}
 	GetVariableWithName(e) {
@@ -2915,7 +2915,7 @@ var dt = class {
 	VisitCountAtPathString(e) {
 		let t;
 		if (this._patch !== null) {
-			let n = this.story.ContentAtPath(new S(e)).container;
+			let n = this.story.ContentAtPath(new C(e)).container;
 			if (n === null) throw Error("Content at path not found: " + e);
 			if ((t = this._patch.TryGetVisitCount(n, 0)).exists) return t.result;
 		}
@@ -3181,7 +3181,7 @@ var dt = class {
 		this.OutputStreamDirty(), this._aliveFlowNamesDirty = !0, this.variablesState.SetJsonToken(t.variablesState), this.variablesState.callStack = this._currentFlow.callStack, this._evaluationStack = Q.JArrayToRuntimeObjList(t.evalStack);
 		let i = t.currentDivertTarget;
 		if (i != null) {
-			let e = new S(i.toString());
+			let e = new C(i.toString());
 			this.divertedPointer = this.story.PointerAtPath(e);
 		}
 		this._visitCounts = Q.JObjectToIntDictionary(t.visitCounts), this._turnIndices = Q.JObjectToIntDictionary(t.turnIndices), this.currentTurnIndex = parseInt(t.turnIdx), this.storySeed = parseInt(t.storySeed), this.previousRandom = parseInt(t.previousRandom);
@@ -3253,7 +3253,7 @@ var dt = class {
 		if (t) this.TrimNewlinesFromOutputStream(), r = !0;
 		else if (n) {
 			let e = -1, t = this.callStack.currentElement;
-			t.type == T.Function && (e = t.functionStartInOutputStream);
+			t.type == E.Function && (e = t.functionStartInOutputStream);
 			let i = -1;
 			for (let t = this.outputStream.length - 1; t >= 0; t--) {
 				let n = this.outputStream[t], r = n instanceof q ? n : null;
@@ -3272,7 +3272,7 @@ var dt = class {
 					let e = this.callStack.elements;
 					for (let t = e.length - 1; t >= 0; t--) {
 						let n = e[t];
-						if (n.type != T.Function) break;
+						if (n.type != E.Function) break;
 						n.functionStartInOutputStream = -1;
 					}
 				}
@@ -3341,9 +3341,9 @@ var dt = class {
 		this.evaluationStack.push(e);
 	}
 	PopEvaluationStack(e) {
-		if (e === void 0) return ae(this.evaluationStack.pop());
+		if (e === void 0) return A(this.evaluationStack.pop());
 		if (e > this.evaluationStack.length) throw Error("trying to pop too many objects");
-		return ae(this.evaluationStack.splice(this.evaluationStack.length - e, e));
+		return A(this.evaluationStack.splice(this.evaluationStack.length - e, e));
 	}
 	PeekEvaluationStack() {
 		return this.evaluationStack[this.evaluationStack.length - 1];
@@ -3352,7 +3352,7 @@ var dt = class {
 		this.callStack.Reset(), this._currentFlow.currentChoices.length = 0, this.currentPointer = J.Null, this.previousPointer = J.Null, this.didSafeExit = !0;
 	}
 	TrimWhitespaceFromFunctionEnd() {
-		C.Assert(this.callStack.currentElement.type == T.Function);
+		w.Assert(this.callStack.currentElement.type == E.Function);
 		let e = this.callStack.currentElement.functionStartInOutputStream;
 		e == -1 && (e = 0);
 		for (let t = this.outputStream.length - 1; t >= e; t--) {
@@ -3365,7 +3365,7 @@ var dt = class {
 	}
 	PopCallStack() {
 		let e = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : null;
-		this.callStack.currentElement.type == T.Function && this.TrimWhitespaceFromFunctionEnd(), this.callStack.Pop(e);
+		this.callStack.currentElement.type == E.Function && this.TrimWhitespaceFromFunctionEnd(), this.callStack.Pop(e);
 	}
 	SetChosenPath(e, t) {
 		this._currentFlow.currentChoices.length = 0;
@@ -3373,28 +3373,28 @@ var dt = class {
 		n.isNull || n.index != -1 || (n.index = 0), this.currentPointer = n, t && this.currentTurnIndex++;
 	}
 	StartFunctionEvaluationFromGame(e, t) {
-		this.callStack.Push(T.FunctionEvaluationFromGame, this.evaluationStack.length), this.callStack.currentElement.currentPointer = J.StartOf(e), this.PassArgumentsToEvaluationStack(t);
+		this.callStack.Push(E.FunctionEvaluationFromGame, this.evaluationStack.length), this.callStack.currentElement.currentPointer = J.StartOf(e), this.PassArgumentsToEvaluationStack(t);
 	}
 	PassArgumentsToEvaluationStack(e) {
 		if (e !== null) for (let t = 0; t < e.length; t++) {
-			if (!(typeof e[t] == "number" || typeof e[t] == "string" || typeof e[t] == "boolean" || e[t] instanceof F)) throw Error("ink arguments when calling EvaluateFunction / ChoosePathStringWithParameters must benumber, string, bool or InkList. Argument was " + (ae(e[t]) === null ? "null" : e[t].constructor.name));
+			if (!(typeof e[t] == "number" || typeof e[t] == "string" || typeof e[t] == "boolean" || e[t] instanceof F)) throw Error("ink arguments when calling EvaluateFunction / ChoosePathStringWithParameters must benumber, string, bool or InkList. Argument was " + (A(e[t]) === null ? "null" : e[t].constructor.name));
 			this.PushEvaluationStack(R.Create(e[t]));
 		}
 	}
 	TryExitFunctionEvaluationFromGame() {
-		return this.callStack.currentElement.type == T.FunctionEvaluationFromGame && (this.currentPointer = J.Null, this.didSafeExit = !0, !0);
+		return this.callStack.currentElement.type == E.FunctionEvaluationFromGame && (this.currentPointer = J.Null, this.didSafeExit = !0, !0);
 	}
 	CompleteFunctionEvaluationFromGame() {
-		if (this.callStack.currentElement.type != T.FunctionEvaluationFromGame) throw Error("Expected external function evaluation to be complete. Stack trace: " + this.callStack.callStackTrace);
+		if (this.callStack.currentElement.type != E.FunctionEvaluationFromGame) throw Error("Expected external function evaluation to be complete. Stack trace: " + this.callStack.callStackTrace);
 		let e = this.callStack.currentElement.evaluationStackHeightWhenPushed, t = null;
 		for (; this.evaluationStack.length > e;) {
 			let e = this.PopEvaluationStack();
 			t === null && (t = e);
 		}
-		if (this.PopCallStack(T.FunctionEvaluationFromGame), t) {
+		if (this.PopCallStack(E.FunctionEvaluationFromGame), t) {
 			if (t instanceof Y) return null;
 			let e = O(t, R);
-			return e.valueType == w.DivertTarget ? "-> " + e.valueObject.toString() : e.valueObject;
+			return e.valueType == T.DivertTarget ? "-> " + e.valueObject.toString() : e.valueObject;
 		}
 		return null;
 	}
@@ -3420,7 +3420,7 @@ var dt = class {
 };
 (function(e) {
 	e[e.Author = 0] = "Author", e[e.Warning = 1] = "Warning", e[e.Error = 2] = "Error";
-})(E ||= {}), Number.isInteger || (Number.isInteger = function(e) {
+})(ie ||= {}), Number.isInteger || (Number.isInteger = function(e) {
 	return typeof e == "number" && isFinite(e) && e > -0x20000000000000 && e < 0x20000000000000 && Math.floor(e) === e;
 });
 var nn = class e extends M {
@@ -3519,7 +3519,7 @@ var nn = class e extends M {
 	ResetGlobals() {
 		if (this._mainContentContainer.namedContent.get("global decl")) {
 			let e = this.state.currentPointer.copy();
-			this.ChoosePath(new S("global decl"), !1), this.ContinueInternal(), this.state.currentPointer = e;
+			this.ChoosePath(new C("global decl"), !1), this.ContinueInternal(), this.state.currentPointer = e;
 		}
 		this.state.variablesState.SnapshotDefaultGlobals();
 	}
@@ -3570,13 +3570,13 @@ var nn = class e extends M {
 		} while (this.canContinue);
 		n.Stop();
 		let i = null;
-		if (!r && this.canContinue || (this._stateSnapshotAtLastNewline !== null && this.RestoreStateSnapshot(), this.canContinue || (this.state.callStack.canPopThread && this.AddError("Thread available to pop, threads should always be flat by the end of evaluation?"), this.state.generatedChoices.length != 0 || this.state.didSafeExit || this._temporaryEvaluationContainer != null || (this.state.callStack.CanPop(T.Tunnel) ? this.AddError("unexpectedly reached end of content. Do you need a '->->' to return from a tunnel?") : this.state.callStack.CanPop(T.Function) ? this.AddError("unexpectedly reached end of content. Do you need a '~ return'?") : this.state.callStack.canPop ? this.AddError("unexpectedly reached end of content for unknown reason. Please debug compiler!") : this.AddError("ran out of content. Do you need a '-> DONE' or '-> END'?"))), this.state.didSafeExit = !1, this._sawLookaheadUnsafeFunctionAfterNewline = !1, this._recursiveContinueCount == 1 && (i = this._state.variablesState.CompleteVariableObservation()), this._asyncContinueActive = !1, this.onDidContinue !== null && this.onDidContinue()), this._recursiveContinueCount--, this._profiler != null && this._profiler.PostContinue(), this.state.hasError || this.state.hasWarning) {
+		if (!r && this.canContinue || (this._stateSnapshotAtLastNewline !== null && this.RestoreStateSnapshot(), this.canContinue || (this.state.callStack.canPopThread && this.AddError("Thread available to pop, threads should always be flat by the end of evaluation?"), this.state.generatedChoices.length != 0 || this.state.didSafeExit || this._temporaryEvaluationContainer != null || (this.state.callStack.CanPop(E.Tunnel) ? this.AddError("unexpectedly reached end of content. Do you need a '->->' to return from a tunnel?") : this.state.callStack.CanPop(E.Function) ? this.AddError("unexpectedly reached end of content. Do you need a '~ return'?") : this.state.callStack.canPop ? this.AddError("unexpectedly reached end of content for unknown reason. Please debug compiler!") : this.AddError("ran out of content. Do you need a '-> DONE' or '-> END'?"))), this.state.didSafeExit = !1, this._sawLookaheadUnsafeFunctionAfterNewline = !1, this._recursiveContinueCount == 1 && (i = this._state.variablesState.CompleteVariableObservation()), this._asyncContinueActive = !1, this.onDidContinue !== null && this.onDidContinue()), this._recursiveContinueCount--, this._profiler != null && this._profiler.PostContinue(), this.state.hasError || this.state.hasWarning) {
 			if (this.onError === null) {
 				let e = new N();
 				throw e.Append("Ink had "), this.state.hasError && (e.Append(`${this.state.currentErrors.length}`), e.Append(this.state.currentErrors.length == 1 ? " error" : " errors"), this.state.hasWarning && e.Append(" and ")), this.state.hasWarning && (e.Append(`${this.state.currentWarnings.length}`), e.Append(this.state.currentWarnings.length == 1 ? " warning" : " warnings"), this.state.hasWarning && e.Append(" and ")), e.Append(". It is strongly suggested that you assign an error handler to story.onError. The first issue was: "), e.Append(this.state.hasError ? this.state.currentErrors[0] : this.state.currentWarnings[0]), new I(e.toString());
 			}
-			if (this.state.hasError) for (let e of this.state.currentErrors) this.onError(e, E.Error);
-			if (this.state.hasWarning) for (let e of this.state.currentWarnings) this.onError(e, E.Warning);
+			if (this.state.hasError) for (let e of this.state.currentErrors) this.onError(e, ie.Error);
+			if (this.state.hasWarning) for (let e of this.state.currentWarnings) this.onError(e, ie.Warning);
 			this.ResetErrors();
 		}
 		i != null && Object.keys(i).length > 0 && this._state.variablesState.NotifyObservers(i);
@@ -3766,8 +3766,8 @@ var nn = class e extends M {
 					break;
 				case q.CommandType.PopFunction:
 				case q.CommandType.PopTunnel:
-					let e = t.commandType == q.CommandType.PopFunction ? T.Function : T.Tunnel, n = null;
-					if (e == T.Tunnel) {
+					let e = t.commandType == q.CommandType.PopFunction ? E.Function : E.Tunnel, n = null;
+					if (e == E.Tunnel) {
 						let e = this.state.PopEvaluationStack();
 						(n = D(e, U)) === null && this.Assert(e instanceof Y, "Expected void if ->-> doesn't override target");
 					}
@@ -3775,7 +3775,7 @@ var nn = class e extends M {
 					if (this.state.callStack.currentElement.type == e && this.state.callStack.canPop) this.state.PopCallStack(), n && (this.state.divertedPointer = this.PointerAtPath(n.targetPath));
 					else {
 						let t = /* @__PURE__ */ new Map();
-						t.set(T.Function, "function return statement (~ return)"), t.set(T.Tunnel, "tunnel onwards statement (->->)");
+						t.set(E.Function, "function return statement (~ return)"), t.set(E.Tunnel, "tunnel onwards statement (->->)");
 						let n = t.get(this.state.callStack.currentElement.type);
 						this.state.callStack.canPop || (n = "end of flow (-> END or choice)");
 						let r = "Found " + t.get(e) + ", when expected " + n;
@@ -3895,8 +3895,8 @@ var nn = class e extends M {
 					let h = D(this.state.PopEvaluationStack(), R), g = D(this.state.PopEvaluationStack(), R), _ = D(this.state.PopEvaluationStack(), G);
 					if (_ === null || g === null || h === null) throw new I("Expected list, minimum and maximum for LIST_RANGE");
 					if (_.value === null) return j("targetList.value");
-					let ee = _.value.ListWithSubRange(g.valueObject, h.valueObject);
-					this.state.PushEvaluationStack(new G(ee));
+					let v = _.value.ListWithSubRange(g.valueObject, h.valueObject);
+					this.state.PushEvaluationStack(new G(v));
 					break;
 				case q.CommandType.ListRandom: {
 					let e = this.state.PopEvaluationStack();
@@ -3942,11 +3942,11 @@ var nn = class e extends M {
 	ChoosePathString(e) {
 		let t = !(arguments.length > 1 && arguments[1] !== void 0) || arguments[1], n = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : [];
 		if (this.IfAsyncWeCant("call ChoosePathString right now"), this.onChoosePathString !== null && this.onChoosePathString(e, n), t) this.ResetCallstack();
-		else if (this.state.callStack.currentElement.type == T.Function) {
+		else if (this.state.callStack.currentElement.type == E.Function) {
 			let t = "", n = this.state.callStack.currentElement.currentPointer.container;
 			throw n != null && (t = "(" + n.path.toString() + ") "), /* @__PURE__ */ Error("Story was running a function " + t + "when you called ChoosePathString(" + e + ") - this is almost certainly not not what you want! Full stack trace: \n" + this.state.callStack.callStackTrace);
 		}
-		this.state.PassArgumentsToEvaluationStack(n), this.ChoosePath(new S(e));
+		this.state.PassArgumentsToEvaluationStack(n), this.ChoosePath(new C(e));
 	}
 	IfAsyncWeCant(e) {
 		if (this._asyncContinueActive) throw Error("Can't " + e + ". Story is in the middle of a ContinueAsync(). Make more ContinueAsync() calls or a single Continue() call beforehand.");
@@ -3988,7 +3988,7 @@ var nn = class e extends M {
 	}
 	EvaluateExpression(e) {
 		let t = this.state.callStack.elements.length;
-		this.state.callStack.Push(T.Tunnel), this._temporaryEvaluationContainer = e, this.state.GoToStart();
+		this.state.callStack.Push(E.Tunnel), this._temporaryEvaluationContainer = e, this.state.GoToStart();
 		let n = this.state.evaluationStack.length;
 		return this.Continue(), this._temporaryEvaluationContainer = null, this.state.callStack.elements.length > t && this.state.PopCallStack(), this.state.evaluationStack.length > n ? this.state.PopEvaluationStack() : null;
 	}
@@ -3997,7 +3997,7 @@ var nn = class e extends M {
 		let n = this._externals.get(e), r = null, i = n !== void 0;
 		if (i && !n.lookAheadSafe && this._state.inStringEvaluation && this.Error("External function " + e + " could not be called because 1) it wasn't marked as lookaheadSafe when BindExternalFunction was called and 2) the story is in the middle of string generation, either because choice text is being generated, or because you have ink like \"hello {func()}\". You can work around this by generating the result of your function into a temporary variable before the string or choice gets generated: ~ temp x = " + e + "()"), i && !n.lookAheadSafe && this._stateSnapshotAtLastNewline !== null) return void (this._sawLookaheadUnsafeFunctionAfterNewline = !0);
 		if (!i) {
-			if (this.allowExternalFunctionFallbacks) return r = this.KnotContainerWithName(e), this.Assert(r !== null, "Trying to call EXTERNAL function '" + e + "' which has not been bound, and fallback ink function could not be found."), this.state.callStack.Push(T.Function, void 0, this.state.outputStream.length), void (this.state.divertedPointer = J.StartOf(r));
+			if (this.allowExternalFunctionFallbacks) return r = this.KnotContainerWithName(e), this.Assert(r !== null, "Trying to call EXTERNAL function '" + e + "' which has not been bound, and fallback ink function could not be found."), this.state.callStack.Push(E.Function, void 0, this.state.outputStream.length), void (this.state.divertedPointer = J.StartOf(r));
 			this.Assert(!1, "Trying to call EXTERNAL function '" + e + "' which has not been bound (and ink fallbacks disabled).");
 		}
 		let a = [];
@@ -4092,7 +4092,7 @@ var nn = class e extends M {
 		return this.TagsAtStartOfFlowContainerWithPathString(e);
 	}
 	TagsAtStartOfFlowContainerWithPathString(e) {
-		let t = new S(e), n = this.ContentAtPath(t).container;
+		let t = new C(e), n = this.ContentAtPath(t).container;
 		if (n === null) return j("flowContainer");
 		for (;;) {
 			let e = n.content[0];
@@ -4124,7 +4124,7 @@ var nn = class e extends M {
 	NextContent() {
 		if (this.state.previousPointer = this.state.currentPointer.copy(), !(!this.state.divertedPointer.isNull && (this.state.currentPointer = this.state.divertedPointer.copy(), this.state.divertedPointer = J.Null, this.VisitChangedContainersDueToDivert(), !this.state.currentPointer.isNull)) && !this.IncrementContentPointer()) {
 			let e = !1;
-			this.state.callStack.CanPop(T.Function) ? (this.state.PopCallStack(T.Function), this.state.inExpressionEvaluation && this.state.PushEvaluationStack(new Y()), e = !0) : this.state.callStack.canPopThread ? (this.state.callStack.PopThread(), e = !0) : this.state.TryExitFunctionEvaluationFromGame(), e && !this.state.currentPointer.isNull && this.NextContent();
+			this.state.callStack.CanPop(E.Function) ? (this.state.PopCallStack(E.Function), this.state.inExpressionEvaluation && this.state.PushEvaluationStack(new Y()), e = !0) : this.state.callStack.canPopThread ? (this.state.callStack.PopThread(), e = !0) : this.state.TryExitFunctionEvaluationFromGame(), e && !this.state.currentPointer.isNull && this.NextContent();
 		}
 	}
 	IncrementContentPointer() {
@@ -4198,21 +4198,38 @@ nn.inkVersionCurrent = 21, function(e) {
 	var t;
 	(t = e.OutputStateChange ||= {})[t.NoChange = 0] = "NoChange", t[t.ExtendedBeyondNewline = 1] = "ExtendedBeyondNewline", t[t.NewlineRemoved = 2] = "NewlineRemoved";
 }(nn ||= {});
+// src/engine/dialogue/whatIf.ts
+function rn(e, t) {
+	let n = e.variablesState, r = n.SetGlobal.bind(n), i = !1, a = (e, t) => {
+		i = !0;
+		try {
+			n.$(e, t);
+		} finally {
+			i = !1;
+		}
+	};
+	return n.SetGlobal = (e, n) => {
+		let o = t();
+		!i && e && o && e in o ? a(e, o[e]) : r(e, n);
+	}, () => {
+		for (let [e, r] of Object.entries(t() ?? {})) n.GlobalVariableExistsWithName(e) && a(e, r);
+	};
+}
 // src/engine/dialogue/externals.ts
 var $ = (e, t) => {
 	if (typeof e != "string" || e.length === 0) throw Error(`${t} must be a non-empty string`);
 	return e;
-}, rn = (e, t) => {
+}, an = (e, t) => {
 	if (typeof e != "number" || !Number.isFinite(e)) throw Error(`${t} must be a number`);
 	return e;
-}, an = (e, t) => {
+}, on = (e, t) => {
 	if (typeof e == "string" || typeof e == "number" || typeof e == "boolean") return e;
 	throw Error(`${t} must be a string, number or boolean`);
-}, on = (e, t) => {
+}, sn = (e, t) => {
 	let n = $(e, "character");
 	if (!t.isCharacter(n)) throw Error(`unknown character "${n}"`);
 	return n;
-}, sn = {
+}, cn = {
 	get: {
 		params: ["path"],
 		description: "Read a whitelisted state value, e.g. get(\"counters.ignored\")",
@@ -4227,7 +4244,7 @@ var $ = (e, t) => {
 			return { effects: [{
 				type: "setFlag",
 				key: r,
-				value: an(t, "value")
+				value: on(t, "value")
 			}] };
 		}
 	},
@@ -4240,7 +4257,7 @@ var $ = (e, t) => {
 			return { effects: [{
 				type: "incrementCounter",
 				key: r,
-				by: rn(t, "by")
+				by: an(t, "by")
 			}] };
 		}
 	},
@@ -4248,10 +4265,10 @@ var $ = (e, t) => {
 		params: ["character", "delta"],
 		description: "Change a sheep's relationship with the player (max ±3 per call)",
 		run: ([e, t], n) => {
-			let r = Math.max(-3, Math.min(3, rn(t, "delta")));
+			let r = Math.max(-3, Math.min(3, an(t, "delta")));
 			return { effects: [{
 				type: "changeRelationship",
-				character: on(e, n),
+				character: sn(e, n),
 				by: r,
 				reason: n.knot
 			}] };
@@ -4265,10 +4282,10 @@ var $ = (e, t) => {
 		],
 		description: "Give a sheep a memory (sentiment -1, 0 or 1)",
 		run: ([e, t, n], r) => {
-			let i = Math.sign(rn(n, "sentiment"));
+			let i = Math.sign(an(n, "sentiment"));
 			return { effects: [{
 				type: "addCharacterMemory",
-				character: on(e, r),
+				character: sn(e, r),
 				memory: {
 					about: $(t, "about"),
 					sentiment: i,
@@ -4286,9 +4303,9 @@ var $ = (e, t) => {
 		description: "Record what a sheep now knows or believes",
 		run: ([e, t, n], r) => ({ effects: [{
 			type: "setCharacterKnowledge",
-			character: on(e, r),
+			character: sn(e, r),
 			fact: $(t, "fact"),
-			value: an(n, "value")
+			value: on(n, "value")
 		}] })
 	},
 	trigger_event: {
@@ -4318,7 +4335,7 @@ var $ = (e, t) => {
 		description: "Make a sheep refuse (true) or agree (false) to jump the fence",
 		run: ([e, t], n) => ({ effects: [{
 			type: "setRefusing",
-			character: on(e, n),
+			character: sn(e, n),
 			refusing: !!t
 		}] })
 	},
@@ -4327,12 +4344,12 @@ var $ = (e, t) => {
 		description: "Change how many sheep must be counted tonight",
 		run: ([e]) => ({ effects: [{
 			type: "setCountingTarget",
-			target: Math.max(1, Math.round(rn(e, "target")))
+			target: Math.max(1, Math.round(an(e, "target")))
 		}] })
 	}
 };
 // src/engine/dialogue/inkRuntime.ts
-function cn(e) {
+function ln(e) {
 	let t = e.indexOf(":");
 	return t < 0 ? {
 		key: e.trim(),
@@ -4342,13 +4359,15 @@ function cn(e) {
 		value: e.slice(t + 1).trim()
 	};
 }
-var ln = class {
+var un = class {
 	compiled;
 	characters;
 	host;
 	stories = /* @__PURE__ */ new Map();
 	active = null;
 	speakerNames;
+	held = null;
+	holds = [];
 	constructor(e, t, n) {
 		this.compiled = e, this.characters = t, this.host = n, this.speakerNames = new Map(t.map((e) => [e.name.toLowerCase(), e.id]));
 	}
@@ -4369,7 +4388,7 @@ var ln = class {
 		} catch {
 			this.host.warn(`saved ink state for ${e} no longer fits the script; starting it fresh`);
 		}
-		for (let [t, r] of Object.entries(sn)) n.BindExternalFunction(t, (...t) => {
+		for (let [t, r] of Object.entries(cn)) n.BindExternalFunction(t, (...t) => {
 			let i = this.currentKnot(e, n), a = {
 				knot: i,
 				read: (e) => this.host.read(e),
@@ -4377,7 +4396,12 @@ var ln = class {
 			}, o = r.run(t, a);
 			return o.effects?.length && this.host.applyEffects(o.effects, i), o.value ?? null;
 		}, !1);
-		return n.onError = (e) => this.host.warn(`ink: ${e}`), this.stories.set(e, n), n;
+		n.onError = (e) => this.host.warn(`ink: ${e}`);
+		let i = rn(n, () => this.held);
+		return i(), this.holds.push(i), this.stories.set(e, n), n;
+	}
+	hold(e) {
+		if (this.held = e, e) for (let e of this.holds) e();
 	}
 	snapshot() {
 		let e = {};
@@ -4385,7 +4409,7 @@ var ln = class {
 		return e;
 	}
 	restore(e) {
-		this.stories.clear();
+		this.stories.clear(), this.holds = [];
 		for (let [t, n] of Object.entries(e)) this.story(t, n);
 	}
 	start(e, t) {
@@ -4402,7 +4426,7 @@ var ln = class {
 		if (!e) return { kind: "end" };
 		let t = e.story;
 		for (; t.canContinue;) {
-			let n = (t.Continue() ?? "").trim(), r = t.currentTags ?? [], i = r.map(cn), a = i.find((e) => e.key === "timeout");
+			let n = (t.Continue() ?? "").trim(), r = t.currentTags ?? [], i = r.map(ln), a = i.find((e) => e.key === "timeout");
 			if (a && (e.pendingTimeout = Number(a.value) || void 0), n) return {
 				kind: "line",
 				...this.speaker(n, i),
@@ -4414,7 +4438,7 @@ var ln = class {
 				index: e.index,
 				text: e.text,
 				tags: e.tags ?? []
-			})), r = n.find((e) => e.tags.some((e) => cn(e).key === "default")), i = {
+			})), r = n.find((e) => e.tags.some((e) => ln(e).key === "default")), i = {
 				kind: "choices",
 				choices: n,
 				timeoutSeconds: e.pendingTimeout,
@@ -4460,13 +4484,13 @@ var ln = class {
 			addressPlayer: n
 		};
 	}
-}, un = () => {
+}, dn = () => {
 	throw Error("this build only plays compiled Ink");
-}, dn = [];
-function er(e, t) {
+}, er = [];
+function tr(e, t) {
 	let n = e, r = t;
 	for (;;) {
-		let e = dn.find((e) => e.from === r);
+		let e = er.find((e) => e.from === r);
 		if (!e) break;
 		n = e.migrate(n), r = e.to;
 	}
@@ -4476,7 +4500,7 @@ function er(e, t) {
 	};
 }
 // src/engine/persistence/saveStore.ts
-function tr(e, t) {
+function nr(e, t) {
 	return {
 		format: "shleep-save",
 		schemaVersion: 1,
@@ -4485,18 +4509,18 @@ function tr(e, t) {
 		state: e
 	};
 }
-function nr(e) {
+function rr(e) {
 	let t = e;
 	if (!t || t.format !== "shleep-save" || typeof t.schemaVersion != "number" || !t.state) throw Error("This is not a shleep save file.");
 	if (t.schemaVersion > 1) throw Error(`This save comes from a newer version of the game (save v${t.schemaVersion}, game v1).`);
-	let n = er(t.state, t.schemaVersion);
+	let n = tr(t.state, t.schemaVersion);
 	return {
 		...t,
 		schemaVersion: 1,
 		state: n
 	};
 }
-var rr = class {
+var ir = class {
 	gameId;
 	storage;
 	constructor(e, t = globalThis.localStorage) {
@@ -4507,7 +4531,7 @@ var rr = class {
 	}
 	load(e) {
 		let t = this.storage.getItem(this.key(e));
-		return t ? nr(JSON.parse(t)) : null;
+		return t ? rr(JSON.parse(t)) : null;
 	}
 	save(e, t) {
 		this.storage.setItem(this.key(e), JSON.stringify(t));
@@ -4523,7 +4547,7 @@ var rr = class {
 	delete(e) {
 		this.storage.removeItem(this.key(e));
 	}
-}, ir = {
+}, ar = {
 	WAKE: [],
 	EXPLORE: [
 		"goTo",
@@ -4543,71 +4567,71 @@ var rr = class {
 	COUNT: ["countSheep"],
 	SLEEP: [],
 	DREAM: ["dreamComplete"]
-}, ar = [
+}, or = [
 	"continueDialogue",
 	"chooseDialogueOption",
 	"choiceTimedOut",
 	"leaveConversation"
 ];
-function or(e, t = {}) {
-	let n = t.compiledInk ?? un(e.ink), r = {};
+function sr(e, t = {}) {
+	let n = t.compiledInk ?? dn(e.ink), r = {};
 	for (let [e, t] of Object.entries(n)) t.json && (r[e] = t.json);
 	let i = function(e) {
-		return ee(JSON.stringify(e)).toString(16);
-	}(e), a = new o(t.save?.state ?? s(e, t.seed ?? Date.now() % 1e9)), c = /* @__PURE__ */ new Set(), l = [], d = [], f = [], p = [], m = null, h = 0, g = !1, v = (e) => {
+		return v(JSON.stringify(e)).toString(16);
+	}(e), a = new o(t.save?.state ?? s(e, t.seed ?? Date.now() % 1e9)), c = /* @__PURE__ */ new Set(), l = [], d = [], f = [], p = [], m = null, h = null, g = 0, ee = !1, y = (e) => {
 		l.push(e), t.onWarning?.(e);
-	}, y = (e) => {
+	}, b = (e) => {
 		d.push(e), d.length > 500 && d.shift();
 		for (let t of c) t(e);
-	}, b = (e) => p.forEach((t) => t(e)), te = (e) => `${e}-${++h}`, x = () => a.state, S = new Set(e.characters.map((e) => e.id)), C = new Set(e.flags.map((e) => e.key)), w = new Set(e.counters.map((e) => e.key)), T = new Set(e.events.map((e) => e.id));
-	function E(e, t, n) {
+	}, x = (e) => p.forEach((t) => t(e)), S = (e) => `${e}-${++g}`, C = () => a.state, w = new Set(e.characters.map((e) => e.id)), T = new Set(e.flags.map((e) => e.key)), E = new Set(e.counters.map((e) => e.key)), ie = new Set(e.events.map((e) => e.id));
+	function D(e, t, n) {
 		if (!e?.length) return;
-		let r = x();
+		let r = C();
 		try {
 			a.apply(e, {
 				kind: t,
 				ref: n
 			});
 		} catch (e) {
-			v(`effects from ${t}:${n} were not applied: ${e.message}`);
+			y(`effects from ${t}:${n} were not applied: ${e.message}`);
 			return;
 		}
-		let i = x();
+		let i = C();
 		for (let t of e) {
 			if (t.type === "changeRelationship") {
 				let e = i.characters[t.character].relationship;
-				y({
+				b({
 					type: "updateRelationship",
 					character: t.character,
 					value: e,
 					delta: e - r.characters[t.character].relationship
 				});
 			}
-			t.type === "setEnvironment" && y({
+			t.type === "setEnvironment" && b({
 				type: "changeVillageEnvironment",
 				changes: { [t.key]: t.value }
-			}), t.type === "removeFromLine" && y({
+			}), t.type === "removeFromLine" && b({
 				type: "sheepRemoved",
 				sheep: t.character,
 				by: n
 			});
 		}
 	}
-	let D = new ln(r, e.characters, {
-		applyEffects: (e, t) => E(e, "ink", t),
-		read: (e) => u(x(), e),
+	let O = new un(r, e.characters, {
+		applyEffects: (e, t) => D(e, "ink", t),
+		read: (e) => h?.[e] ?? u(C(), e),
 		externalContext: () => ({
-			isCharacter: (e) => S.has(e),
-			isFlag: (e) => C.has(e),
-			isCounter: (e) => w.has(e),
-			isEvent: (e) => T.has(e)
+			isCharacter: (e) => w.has(e),
+			isFlag: (e) => T.has(e),
+			isCounter: (e) => E.has(e),
+			isEvent: (e) => ie.has(e)
 		}),
-		warn: v
+		warn: y
 	});
-	t.save?.state.ink && D.restore(t.save.state.ink);
-	function O(t, n = 0, r) {
+	t.save?.state.ink && O.restore(t.save.state.ink);
+	function k(t, n = 0, r) {
 		if (m || n > 4) return !1;
-		let i = re(x(), e, {
+		let i = ne(C(), e, {
 			trigger: t,
 			location: r
 		});
@@ -4615,10 +4639,10 @@ function or(e, t = {}) {
 			trigger: t,
 			candidates: i.candidates,
 			picked: i.pick?.id ?? null,
-			at: x().seq
-		}), f.length > 50 && f.shift(), !i.pick || !i.explanation ? !1 : (k(i.pick, i.explanation, n), !0);
+			at: C().seq
+		}), f.length > 50 && f.shift(), !i.pick || !i.explanation ? !1 : (A(i.pick, i.explanation, n), !0);
 	}
-	function k(e, t, n = 0) {
+	function A(e, t, n = 0) {
 		a.update((n) => {
 			n.history.events.push({
 				event: e.id,
@@ -4629,26 +4653,26 @@ function or(e, t = {}) {
 				},
 				explanation: t
 			}), n.progression.eventQueue = n.progression.eventQueue.filter((t) => t.event !== e.id || t.when !== "now");
-		}), b({
+		}), x({
 			type: "eventTriggered",
 			event: e.id,
 			explanation: t
-		}), y({
+		}), b({
 			type: "showNarrativeEvent",
 			event: e.id,
 			description: e.description
-		}), E(e.effectsOnStart, "event", e.id), e.content.kind === "ink" ? (m = {
+		}), D(e.effectsOnStart, "event", e.id), e.content.kind === "ink" ? (m = {
 			def: e,
 			explanation: t,
-			correlationId: te("conv")
-		}, oe(e.content.knot)) : (e.content.kind === "command" && y(e.content.command), E(e.effects, "event", e.id), N(t.trigger, n + 1));
+			correlationId: S("conv")
+		}, oe(e.content.knot)) : (e.content.kind === "command" && b(e.content.command), D(e.effects, "event", e.id), P(t.trigger, n + 1));
 	}
 	let ae = Object.assign({}, ...e.characters.map((e) => e.inkBindings ?? {}));
 	function oe(e) {
 		try {
-			D.start(e, ae);
+			O.start(e, ae);
 		} catch (t) {
-			v(`could not start ${e}: ${t.message}`), M();
+			y(`could not start ${e}: ${t.message}`), N();
 			return;
 		}
 		a.update((t) => t.history.conversations.push({
@@ -4658,72 +4682,73 @@ function or(e, t = {}) {
 				phase: t.progression.phase,
 				seq: t.seq
 			}
-		})), y({
+		})), b({
 			type: "startConversation",
 			knot: e,
-			correlationId: m?.correlationId ?? te("conv")
+			correlationId: m?.correlationId ?? S("conv")
 		}), se();
 	}
 	function se() {
 		let e;
 		try {
-			e = D.next();
+			e = O.next();
 		} catch (t) {
-			v(`ink error: ${t.message}`), e = { kind: "end" };
+			y(`ink error: ${t.message}`), e = { kind: "end" };
 		}
 		if (e.kind === "line") {
-			for (let t of e.tags.map(cn)) t.key === "anim" && e.speaker && S.has(e.speaker) && y({
+			for (let t of e.tags.map(ln)) t.key === "anim" && e.speaker && w.has(e.speaker) && b({
 				type: "setCharacterAnimation",
 				character: e.speaker,
 				animation: t.value
-			}), t.key === "fx" && y({
+			}), t.key === "fx" && b({
 				type: "playEffect",
 				effect: t.value
-			}), t.key === "glitch" && y({
+			}), t.key === "glitch" && b({
 				type: "glitchUi",
 				intensity: Number(t.value) || 1
-			}), t.key === "skin" && y({
+			}), t.key === "skin" && b({
 				type: "setSkin",
 				skin: t.value
 			});
-			y({
+			b({
 				type: "showDialogueLine",
 				speaker: e.speaker,
 				text: e.text,
 				tags: e.tags,
 				addressPlayer: e.addressPlayer
 			});
-		} else e.kind === "choices" ? (y({
+		} else e.kind === "choices" ? (b({
 			type: "showChoices",
 			choices: e.choices.map((e) => ({
 				index: e.index,
-				text: e.text
+				text: e.text,
+				tags: e.tags
 			})),
 			timeoutSeconds: e.timeoutSeconds,
 			defaultIndex: e.defaultIndex
-		}), A = e.defaultIndex) : M();
+		}), j = e.defaultIndex) : N();
 	}
-	let A;
-	function j(e, t) {
-		let n = D.activeKnot ?? "unknown", r;
+	let j;
+	function M(e, t) {
+		let n = O.activeKnot ?? "unknown", r;
 		try {
-			r = D.choose(e);
+			r = O.choose(e);
 		} catch (e) {
-			y({
+			b({
 				type: "actionRejected",
 				action: "chooseDialogueOption",
 				reason: e.message
 			});
 			return;
 		}
-		A = void 0, E([{
+		j = void 0, D([{
 			type: "recordChoice",
 			context: n,
 			option: r.text,
 			silent: t || void 0
 		}], "ink", n), se();
 	}
-	function M(e = !1) {
+	function N(e = !1) {
 		let t = m;
 		m = null, a.update((e) => {
 			let t = e.history.conversations.at(-1);
@@ -4731,32 +4756,32 @@ function or(e, t = {}) {
 				day: e.progression.day,
 				phase: e.progression.phase,
 				seq: e.seq
-			}), e.ink = D.snapshot();
-		}), t && (y({
+			}), e.ink = O.snapshot();
+		}), t && (b({
 			type: "endConversation",
 			correlationId: t.correlationId
-		}), e || E(t.def.effects, "event", t.def.id), b({
+		}), e || D(t.def.effects, "event", t.def.id), x({
 			type: "conversationEnded",
 			knot: t.def.content.kind === "ink" ? t.def.content.knot : t.def.id
-		})), O("conversationEnd") || N(null, 0);
+		})), k("conversationEnd") || P(null, 0);
 	}
-	function N(e, t, n) {
-		m || e && O(e, t, n) || x().progression.eventQueue.some((e) => e.when === "now") && O("conversationEnd", t + 1) || (ce(), U());
+	function P(e, t, n) {
+		m || e && k(e, t, n) || C().progression.eventQueue.some((e) => e.when === "now") && k("conversationEnd", t + 1) || (R(), W());
 	}
-	function P(t, n) {
+	function F(t, n) {
 		return e.phases.transitions.filter((e) => e.from === t && e.on === n);
 	}
-	function F(t) {
-		let n = P(x().progression.phase, t);
+	function I(t) {
+		let n = F(C().progression.phase, t);
 		if (n.length === 0) return {
 			ok: !1,
-			reason: `no ${t} transition from ${x().progression.phase}`
+			reason: `no ${t} transition from ${C().progression.phase}`
 		};
 		for (let r of n) {
-			let { passed: n, results: i } = _(r.conditions, x());
+			let { passed: n, results: i } = _(r.conditions, C());
 			if (n) {
 				if (t === "goToSleep" || t === "morningDone") {
-					let n = ie(x(), e, t === "goToSleep" ? [
+					let n = re(C(), e, t === "goToSleep" ? [
 						"arrive",
 						"talk",
 						"phaseEnter"
@@ -4766,7 +4791,7 @@ function or(e, t = {}) {
 						reason: r.blockedMessage ?? `still to happen: ${n.map((e) => e.description).join("; ")}`
 					};
 				}
-				return I(r), { ok: !0 };
+				return L(r), { ok: !0 };
 			}
 			if (t !== "auto") return {
 				ok: !1,
@@ -4778,46 +4803,46 @@ function or(e, t = {}) {
 			reason: "conditions not met"
 		};
 	}
-	function I(e) {
-		let t = x().progression.phase;
+	function L(e) {
+		let t = C().progression.phase;
 		a.update((t) => {
 			if (t.progression.phase = e.to, e.advancesDay) {
 				t.progression.day += 1;
 				for (let e of t.progression.eventQueue) e.when === "nextMorning" && (e.when = "now");
 			}
-		}), E(e.effects, "phase", `${t}->${e.to}`), b({
+		}), D(e.effects, "phase", `${t}->${e.to}`), x({
 			type: "phaseChanged",
 			from: t,
 			to: e.to
-		}), y({
+		}), b({
 			type: "setPhase",
 			phase: e.to,
-			day: x().progression.day
-		}), L(e.to);
+			day: C().progression.day
+		}), ce(e.to);
 	}
-	function L(e) {
-		e === "COUNT" && R(), e === "DREAM" && y({
+	function ce(e) {
+		e === "COUNT" && z(), e === "DREAM" && b({
 			type: "enterDream",
-			correlationId: te("dream"),
+			correlationId: S("dream"),
 			placeholder: !0,
 			text: "You drift off. (Dreams arrive with the dream composer.)"
-		}), e === "DREAM" ? U() : N("phaseEnter", 0);
-	}
-	function ce() {
-		let e = x().counting;
-		x().progression.phase === "COUNT" && e.active && e.counted >= e.target && V();
-		for (let e = 0; e < 3 && !m; e++) {
-			let e = x().progression.phase;
-			if (!(P(e, "auto").length ? F("auto") : P(e, "morningDone").length ? F("morningDone") : { ok: !1 }).ok || x().progression.phase === e) break;
-		}
+		}), e === "DREAM" ? W() : P("phaseEnter", 0);
 	}
 	function R() {
-		let t = x().progression.day, n = e.countingNights.filter((e) => t >= e.dayMin && (e.dayMax === void 0 || t <= e.dayMax) && _(e.conditions, x()).passed).sort((e, t) => (t.priority ?? 0) - (e.priority ?? 0))[0];
+		let e = C().counting;
+		C().progression.phase === "COUNT" && e.active && e.counted >= e.target && H();
+		for (let e = 0; e < 3 && !m; e++) {
+			let e = C().progression.phase;
+			if (!(F(e, "auto").length ? I("auto") : F(e, "morningDone").length ? I("morningDone") : { ok: !1 }).ok || C().progression.phase === e) break;
+		}
+	}
+	function z() {
+		let t = C().progression.day, n = e.countingNights.filter((e) => t >= e.dayMin && (e.dayMax === void 0 || t <= e.dayMax) && _(e.conditions, C()).passed).sort((e, t) => (t.priority ?? 0) - (e.priority ?? 0))[0];
 		if (!n) {
-			v(`no counting night defined for day ${t}`);
+			y(`no counting night defined for day ${t}`);
 			return;
 		}
-		let r = 0, i = n.line.map((e) => e === "flock" ? `flock_${++r}` : e), o = te("count");
+		let r = 0, i = n.line.map((e) => e === "flock" ? `flock_${++r}` : e), o = S("count");
 		a.update((e) => {
 			e.counting = {
 				active: !0,
@@ -4830,11 +4855,11 @@ function or(e, t = {}) {
 				refusing: [],
 				removed: []
 			};
-		}), z();
+		}), B();
 	}
-	function z() {
-		let t = x().counting;
-		y({
+	function B() {
+		let t = C().counting;
+		b({
 			type: "startCountingSequence",
 			correlationId: t.correlationId ?? "",
 			target: t.target,
@@ -4845,101 +4870,153 @@ function or(e, t = {}) {
 			}))
 		});
 	}
-	function B() {
-		let e = x().counting;
-		if (!e.active) return H("countSheep", "nobody is counting right now");
+	function V() {
+		let e = C().counting;
+		if (!e.active) return U("countSheep", "nobody is counting right now");
 		e.line.length === 0 && a.update((e) => e.counting.line.push(`flock_x${e.seq}`));
-		let t = x().counting.line[0], n = x().progression.flags.strike === !0;
-		if (n || x().counting.refusing.includes(t)) {
-			y({
+		let t = C().counting.line[0], n = C().progression.flags.strike === !0;
+		if (n || C().counting.refusing.includes(t)) {
+			b({
 				type: "sheepRefused",
 				sheep: t,
 				strike: n
-			}), b({
+			}), x({
 				type: "sheepRefused",
 				sheep: t
-			}), N("refusal", 0);
+			}), P("refusal", 0);
 			return;
 		}
 		a.update((e) => {
 			e.counting.line.shift(), e.counting.jumped.push(t), e.counting.counted += 1;
 		});
-		let r = x().counting.counted;
-		y({
+		let r = C().counting.counted;
+		b({
 			type: "sheepJumped",
 			sheep: t,
 			counted: r,
-			target: x().counting.target
-		}), b({
+			target: C().counting.target
+		}), x({
 			type: "sheepCounted",
 			sheep: t,
 			counted: r
-		}), O("countBeat") || (r >= x().counting.target ? V() : U());
+		}), k("countBeat") || (r >= C().counting.target ? H() : W());
 	}
-	function V() {
-		let e = x().counting;
-		e.counted < e.target || F("countingComplete").ok && (a.update((e) => e.counting.active = !1), y({
+	function H() {
+		let e = C().counting;
+		e.counted < e.target || I("countingComplete").ok && (a.update((e) => e.counting.active = !1), b({
 			type: "countingComplete",
 			correlationId: e.correlationId ?? ""
 		}));
 	}
-	function H(e, t) {
-		y({
+	function U(e, t) {
+		b({
 			type: "actionRejected",
 			action: e,
 			reason: t
 		});
 	}
-	function U() {
-		t.saveStore && !m && (a.update((e) => e.ink = D.snapshot()), t.saveStore.save(t.autosaveSlot ?? "auto", tr(x(), i)));
-	}
 	function W() {
-		let t = x();
-		y({
+		t.saveStore && !m && (a.update((e) => e.ink = O.snapshot()), t.saveStore.save(t.autosaveSlot ?? "auto", nr(C(), i)));
+	}
+	function G() {
+		let t = C();
+		b({
 			type: "setSkin",
 			skin: t.village.environment.skin ?? e.phases.initialSkin ?? "game"
-		}), y({
+		}), b({
 			type: "setPhase",
 			phase: t.progression.phase,
 			day: t.progression.day
-		}), t.progression.phase === "COUNT" && t.counting.active && z(), t.progression.phase === "DREAM" ? L("DREAM") : N("phaseEnter", 0);
+		}), t.progression.phase === "COUNT" && t.counting.active && B(), t.progression.phase === "DREAM" ? ce("DREAM") : P("phaseEnter", 0);
 	}
+	let le = {
+		events: () => e.events.map((e) => ({
+			...te(e, C()),
+			description: e.description,
+			type: e.type,
+			triggers: e.triggers,
+			timesFired: C().history.events.filter((t) => t.event === e.id).length
+		})),
+		triggerEvent: (t) => {
+			let n = e.events.find((e) => e.id === t);
+			n && !m && A(n, {
+				event: t,
+				selected: !0,
+				trigger: "manual",
+				why: "manual",
+				conditions: te(n, C()).conditions,
+				competing: []
+			});
+		},
+		setFlag: (e, t) => D([{
+			type: "setFlag",
+			key: e,
+			value: t
+		}], "debug", "panel"),
+		setCounter: (e, t) => D([{
+			type: "incrementCounter",
+			key: e,
+			by: t - (C().progression.counters[e] ?? 0)
+		}], "debug", "panel"),
+		setPhase: (e) => {
+			a.update((t) => t.progression.phase = e), b({
+				type: "setPhase",
+				phase: e,
+				day: C().progression.day
+			}), ce(e);
+		},
+		hold: (e) => {
+			for (let [t, n] of Object.entries(e ?? h ?? {})) {
+				let [e, r, i] = t.split(".");
+				e === "flags" && r && le.setFlag(r, n), e === "counters" && r && le.setCounter(r, Number(n)), e === "characters" && i === "relationship" && D([{
+					type: "changeRelationship",
+					character: r,
+					by: Number(n) - (C().characters[r]?.relationship ?? 0)
+				}], "debug", "panel");
+			}
+			h = e, O.hold(e);
+		},
+		lastSelections: () => [...f],
+		warnings: () => [...l],
+		commandLog: () => [...d],
+		save: () => (a.update((e) => e.ink = O.snapshot()), nr(C(), i))
+	};
 	return {
 		dispatch: function(n) {
 			if (n.type === "start") {
-				if (g) return H("start", "already started");
-				if (g = !0, t.save) return W();
-				y({
+				if (ee) return U("start", "already started");
+				if (ee = !0, t.save) return G();
+				b({
 					type: "setSkin",
 					skin: e.phases.initialSkin ?? "game"
-				}), y({
+				}), b({
 					type: "setPhase",
-					phase: x().progression.phase,
-					day: x().progression.day
-				}), L(x().progression.phase);
+					phase: C().progression.phase,
+					day: C().progression.day
+				}), ce(C().progression.phase);
 				return;
 			}
-			if (!g) return H(n.type, "engine not started");
-			if (m || D.activeKnot) return ar.includes(n.type) ? n.type === "continueDialogue" ? se() : n.type === "chooseDialogueOption" ? j(n.index, !1) : n.type === "choiceTimedOut" ? A === void 0 ? H(n.type, "this choice has no timeout") : j(A, !0) : n.type === "leaveConversation" ? m?.def.leavable ? (A = void 0, D.stop(), M(!0)) : H(n.type, "this conversation can't be left") : void 0 : H(n.type, "a conversation is running");
-			if (ar.includes(n.type)) return H(n.type, "no conversation is running");
-			let r = x().progression.phase;
-			if (!(n.type === "goTo" && e.locations.some((e) => e.id === n.location && e.anytime)) && !ir[r].includes(n.type)) return H(n.type, `not possible during ${r}`);
+			if (!ee) return U(n.type, "engine not started");
+			if (m || O.activeKnot) return or.includes(n.type) ? n.type === "continueDialogue" ? se() : n.type === "chooseDialogueOption" ? M(n.index, !1) : n.type === "choiceTimedOut" ? j === void 0 ? U(n.type, "this choice has no timeout") : M(j, !0) : n.type === "leaveConversation" ? m?.def.leavable ? (j = void 0, O.stop(), N(!0)) : U(n.type, "this conversation can't be left") : void 0 : U(n.type, "a conversation is running");
+			if (or.includes(n.type)) return U(n.type, "no conversation is running");
+			let r = C().progression.phase;
+			if (!(n.type === "goTo" && e.locations.some((e) => e.id === n.location && e.anytime)) && !ar[r].includes(n.type)) return U(n.type, `not possible during ${r}`);
 			switch (n.type) {
-				case "countSheep": return B();
+				case "countSheep": return V();
 				case "goToSleep": {
-					let e = F("goToSleep");
-					e.ok || H("goToSleep", e.reason ?? "not yet");
+					let e = I("goToSleep");
+					e.ok || U("goToSleep", e.reason ?? "not yet");
 					return;
 				}
 				case "dreamComplete": {
-					let e = F("dreamComplete");
-					e.ok || H("dreamComplete", e.reason ?? "not yet");
+					let e = I("dreamComplete");
+					e.ok || U("dreamComplete", e.reason ?? "not yet");
 					return;
 				}
-				case "goTo": return N("arrive", 0, n.location);
+				case "goTo": return P("arrive", 0, n.location);
 				case "talkTo": {
-					let t = e.characters.find((e) => e.id === n.character)?.conversations.filter((e) => _(e.conditions, x()).passed).sort((e, t) => (t.priority ?? 0) - (e.priority ?? 0))[0];
-					return t ? oe(t.knot) : H("talkTo", `${n.character} has nothing to say right now`);
+					let t = e.characters.find((e) => e.id === n.character)?.conversations.filter((e) => _(e.conditions, C()).passed).sort((e, t) => (t.priority ?? 0) - (e.priority ?? 0))[0];
+					return t ? oe(t.knot) : U("talkTo", `${n.character} has nothing to say right now`);
 				}
 			}
 		},
@@ -4950,55 +5027,15 @@ function or(e, t = {}) {
 			return a.subscribe((t) => e(t));
 		},
 		get state() {
-			return x();
+			return C();
 		},
 		content: e,
 		contentHash: i,
-		debug: {
-			events: () => e.events.map((e) => ({
-				...ne(e, x()),
-				description: e.description,
-				type: e.type,
-				triggers: e.triggers,
-				timesFired: x().history.events.filter((t) => t.event === e.id).length
-			})),
-			triggerEvent: (t) => {
-				let n = e.events.find((e) => e.id === t);
-				n && !m && k(n, {
-					event: t,
-					selected: !0,
-					trigger: "manual",
-					why: "manual",
-					conditions: ne(n, x()).conditions,
-					competing: []
-				});
-			},
-			setFlag: (e, t) => E([{
-				type: "setFlag",
-				key: e,
-				value: t
-			}], "debug", "panel"),
-			setCounter: (e, t) => E([{
-				type: "incrementCounter",
-				key: e,
-				by: t - (x().progression.counters[e] ?? 0)
-			}], "debug", "panel"),
-			setPhase: (e) => {
-				a.update((t) => t.progression.phase = e), y({
-					type: "setPhase",
-					phase: e,
-					day: x().progression.day
-				}), L(e);
-			},
-			lastSelections: () => [...f],
-			warnings: () => [...l],
-			commandLog: () => [...d],
-			save: () => (a.update((e) => e.ink = D.snapshot()), tr(x(), i))
-		}
+		debug: le
 	};
 }
 // \0virtual:shleep-content
-var sr = {
+var cr = {
 	characters: [
 		{
 			id: "colleague",
@@ -6071,7 +6108,7 @@ var sr = {
 		deepwood: "// The walk behind the bluebell path: the dark wood, the Kraken, shleep care and HQ.\n// Played in the wide meadow (meadow3d/level/deep/deep.js). After a change: npm run build:level.\n//\n// Who speaks:\n//   no name       words over the picture\n//   App:          the voice of the company (hold line), also over the picture\n//   Datenkrake:   the Kraken, counting itself to sleep\n//   Helpy:        the robot, in the box with the answers\n// Tags:\n//   # fx: name    the picture plays this scene first, then the line appears; several run one after the other\n//   # anim: name  Helpy's face (happy, sorry, stars, think, hold) or wave\n//   # hold: 2     seconds the words stay before the story goes on\n//   # gap: 0.7    the words fade, and it stays quiet for this long\n// Scenes: wood, light (the player taps, walks on, one light goes out), trunks, lake, hold_music, house, counter,\n//   capsule, night, letter_kraken, letter_sleep, letter_human, put_away, pipe, hq, count, eye_closes\n\n=== forest ===\nGo deeper # fx: wood # hold: 0\nOne light goes to sleep. # fx: light\nNobody has counted sheep this far in. # fx: light # fx: light\nOne light left. # fx: light # fx: light # fx: light\nApp: Thank you for holding. # fx: trunks # fx: lake # fx: hold_music # hold: 2.7 # gap: 0.7\nApp: Your nightmare is important to us. # hold: 3 # gap: 0.7\nApp: You are number 5 in the flock. # hold: 2.8 # gap: 0.7\nAsk for help # fx: house # hold: 0\n-> counter\n\n=== counter ===\n~ temp kraken = true\n~ temp sleep = true\n~ temp human = true\nHelpy: Hello, valued sleeper! I am SO happy you walked all this way. What can I make wonderful for you? # fx: counter\n- (questions)\n+ {kraken} [There is a Kraken in your forest]\n    ~ kraken = false\n    ~ inc(\"asked_helpy\", 1)\n    ~ remember(\"helpy\", \"asked_about_kraken\", 1)\n    Helpy: Oh no! I hear you. I am a very good hearer. Is your Kraken big, or also big? # anim: sorry\n    + + [Big]\n    + + [Also big]\n    - - Helpy: Wonderful. I will tell HQ that you love it. # anim: think # hold: 0.7\n    -> send_to_hq ->\n    Helpy: An answer! In only nine hours! I am crying oil. Did this solve everything? # fx: letter_kraken\n    + + [Yes]\n    + + [Also yes]\n    - - -> answered\n+ {sleep} [I would just like to sleep]\n    ~ sleep = false\n    ~ inc(\"asked_helpy\", 1)\n    ~ remember(\"helpy\", \"asked_to_sleep\", 1)\n    Helpy: Sleep! My favourite product! To help you sleep, please stay awake for a short survey of 240 questions. # anim: stars\n    + + [No, thank you]\n    + + [Also no, thank you]\n    - - Helpy: Noted: the sleeper loves surveys. Off it goes! # anim: think # hold: 0.7\n    -> send_to_hq ->\n    Helpy: They wrote back! HQ never sleeps either. Did this solve everything? # fx: letter_sleep\n    + + [Yes]\n    + + [Also yes]\n    - - -> answered\n+ {human} [Can I talk to a human?]\n    ~ human = false\n    ~ inc(\"asked_helpy\", 1)\n    ~ remember(\"helpy\", \"asked_for_human\", 1)\n    Helpy: Of course! I will find you a human right away. Would you accept a sheep? # anim: happy # anim: wave\n    + + [A sheep is fine]\n    + + [Yes please, a sheep]\n    - - Helpy: Perfect choice! I will ask HQ to be human. # anim: think # hold: 0.7\n    -> send_to_hq ->\n    Helpy: So warm. So many arms. Did this solve everything? # fx: letter_human\n    + + [Yes]\n    + + [Also yes]\n    - - -> answered\n+ {not (kraken and sleep and human)} [Where does that pipe go?]\n    -> pipe\n- (answered)\n{ kraken or sleep or human:\n    Helpy: I knew it! You are my best case today. You are my only case ever. What else can I make wonderful? # fx: put_away # anim: happy # anim: wave\n- else:\n    Helpy: I knew it! Everything is solved now. I will miss you automatically. # fx: put_away # anim: happy # anim: wave\n}\n-> questions\n\n=== send_to_hq ===\nHelpy: Let me look into that for you… # fx: capsule # hold: 1.6\nNine hours later # fx: night # hold: 2.2\n->->\n\n=== pipe ===\nHelpy: To HQ! Where your letters live. Nobody has ever asked to see it. Please hold on to your wool. # anim: stars\n+ [Follow the pipe]\n- -> hq\n\n=== hq ===\nOver the trees, through the mist, to the city nobody can reach. # fx: pipe # hold: 0\nshleep HQ # fx: hq # hold: 3.4 # gap: 0.8\n~ set_flag(\"seen_hq\", true)\nIt only wants to sleep. So it counts. # hold: 3.2 # gap: 0\nDatenkrake: One. # fx: count # hold: 1.25\nDatenkrake: Two. # fx: count # hold: 1.25\nDatenkrake: Three. # fx: count # hold: 1.25\nDatenkrake: Four. # fx: count # hold: 1.25\nDatenkrake: Five. # fx: count # hold: 1.25\nDatenkrake: Six. # fx: count # hold: 1.25\nDatenkrake: Seven. # fx: count # hold: 1.25\nApp: Good night, valued sleeper. # fx: eye_closes # hold: 4\nHelpy: Your walk was rated five stars. By me. Come back when you cannot sleep!\n+ [Back to the bluebells]\n    -> END\n+ [Walk again]\n    -> forest\n",
 		dreamer: "=== day_chat ===\nDreamer: Last night I dreamt the moon was a lamp somebody forgot to switch off. # anim: hop\n-> END\n",
 		engineer: "// The example conversation from the brief, wired to the engine.\nVAR lighthouse_built = false\n\n=== engineer_sheep ===\nEngineer: I've been working on something. # anim: earFlick\n+ [What is it?]\n    Engineer: A lighthouse!\n    Engineer: But there's no sea here.\n    -> lighthouse_conversation\n+ [Why build a lighthouse?]\n    ~ change_relationship(\"engineer\", 1)\n    Engineer: I want to see what's beyond the hills.\n    -> lighthouse_conversation\n+ [Maybe you should build a telescope instead.]\n    ~ add_dream_ingredient(\"telescope\")\n    Engineer: Hmmm. That might actually work.\n    -> END\n\n=== lighthouse_conversation ===\n{ lighthouse_built:\n    Engineer: It looks different at night.\n- else:\n    Engineer: One day, you'll see it shining.\n}\n-> END\n",
-		fence: "// The evenings at the fence: how the story begins. Every word the player reads until the wood is in this file.\n// Played in the wide meadow (meadow3d/level/story.js). After a change: npm test && npm run build:level (see README).\n//\n// Who speaks:\n//   no name       a stage direction. Nobody sees it; it says what happens\n//   + [answer]    what the player can say: bubbles at the lower edge, or buttons if it follows App lines\n//   App:          the start screen. All lines up to the next question make one page, the answers are its buttons\n//   Nightcap:     the sheep in front, with the blue nightcap\n//   News:         the worried one\n//   Colleague:    one more that is on duty, and says \"Shhh!\"\n//   Wooly:        soft, eats when it is worried\n//   Dolly, Mary:  twins\n//   Merchant:     comes on the sixth evening with a cart. The shopkeeper from the hat shop on the mountain\n//   Sheep:        whoever was tapped last\n//   + [(Name)]    not a bubble: the player taps this sheep in the meadow\n// @name is the player's name, @n… its first half: whoever says it falls asleep over it. It is always evening here: whoever opens the app wants to sleep.\n// Tags:\n//   # fx: name    the picture plays this scene first, then the line appears; several run one after the other\n//   # hold: 2     seconds a bubble stays before the story goes on (without it: as long as it takes to read)\n//   # shout, # whisper       the shape of the bubble\n//   # mood: happy, excited, calm, worried, sad, cross, skeptical, afraid      its face while it speaks: mouth, eyes, lids and ears. Without it the mouth\n//                 follows the words (meadow3d/level/speech.js) and the eyes stay as the scene has left them. For moves there is # fx\n//   # pose: crossed             the front legs of a sheep that stands on its hind feet (so far only News, right in front of the screen):\n//                 glass (hooves on the screen), down, crossed, hip (one), hips (both), together (in front of the chest), up, shrug, think\n//                 (hoof at the chin), wave. It stays until the next # pose; # pose: auto leaves it to the mood again, which brings its own:\n//                 skeptical crossed, afraid together, excited up, cross hips, sad down, the others glass\n//   # as: head, fact, tip, small      what an App line is on its page (without it: plain text)\n//   # logo, # sheep: leap | lie | nap, # ask: name      the page shows the name of the game, which sheep, a field for the name\n//   # pop         App lines on a card over the meadow, not on the start screen\n//   # push        not said now: the message on the phone at the end of the next day; # at: 10:47 pm is the time on it\n//   # note        a line without a name that is read after all: it stands on a slip of paper\n//   # remind      not said now: the next scene says it if the player does nothing for a while\n// Scenes:\n//   evening 2 10  the second evening begins; it takes 10 sheep to fall asleep\n//   count 5       until 5 more sheep are counted       gloom      the sheep lose heart, jump lower, and stare in the end\n//   dream         right before sleep: once the eyes are shut, the dream about work (meadow3d/level/dream.js), about 30 seconds\n//   dream mist    the second dream (dreammist.js), about 22 seconds\n//   dream ball    the third (dreamball.js), about 27 seconds: the family plays ball, the ball goes missing, the moon, the arms.\n//   dream train   the fourth (dreamtrain.js), about 40 seconds: the way home, the house goes by, the damp sheep leaves through the window\n//   dream bubble  the fifth (dreambubble.js), about 37 seconds: sheep, letters and phones in bubbles, the family in one of them, and a tentacle\n//   sleep         the player sleeps; then a day goes by (meadow3d/level/day.js), and the app waits to be opened\n//   gate_open, colleague, all_look, back_to_work\n//   arm, pull, nightcap_falls, five_come, look_at_cap, look_left, look_at_player, huddle, step_forward, come_close, knock\n//   tell_all, look_around, very_quiet, get_up, wait, lie_down       News talks to the player, and the four behind it\n//   evening 4 0   an empty fence; nothing is counted. Its scenes are in meadow3d/level/search.js: explore (until the player has found\n//                 the five), news_comes, news_goes, report, to_pond, find_bell, gather_pond, wear_bell, koi_peeks (and falls asleep)\n//   evening 5 10  the five at the pond, News with the bell. Its scenes are in meadow3d/level/bubbles.js: hear_pond (until the player looks there),\n//                 koi_dives, bell_off, go_quiet, koi_nods, koi_shakes, silence, look_hill, wooly_sleeps, shake_heads, to_fence, last_lap\n//   bubble rod    the koi blows a bubble with a picture: rod, line, light, dark; with a 1 after it, a bigger one\n//   count_laps 5  until 5 more sheep are counted, while they walk back through the gate; push_wooly counts for 2\n//   evening 6 10  the five on the hill. Its scenes are in meadow3d/level/balloons.js: hear_hill (until the player looks there), look_up, look_round,\n//                 cart_comes, show_balloons, hats (the player dresses them), give_balloon (Wooly gets it), wind_takes, tower (the player taps),\n//                 show_cap, long_look, guard_cap, last_balloon, who_goes, float_up (the player steers), from_below, balcony, lamp_on, over_sea,\n//                 home_again, all_lie, light_passes, last_float (Wooly is the last sheep)\n//   begin_anew    somebody else plays: the page starts again\n//   nod_off       News lies down too, and the player falls asleep without counting\n\n=== first_time ===\nApp: If you can’t sleep, just count the sheep. # logo\n+ [Begin]\n- -> name\n\n=== name ===\nApp: Oh. Hello there. # as: head # sheep: lie # ask: name\nApp: Who can’t sleep tonight?\nApp: It stays on this device. # as: small\n+ [That’s me]\n- App: Good to have you, @name. # as: head # sheep: nap\nApp: Sleep mends the body and tidies the mind. Most adults need at least seven hours a night.\nApp: Awake for weeks? Please talk to a doctor. # as: small\n+ [Go on]\n- App: We do it the old way. # as: head\nApp: For centuries, people have counted sheep to fall asleep. Tap each one as it jumps.\nApp: Count along in your mind. It works better that way. # as: tip\n+ [Count the sheep]\n- -> first_evening\n\n// somebody who was here before, but never fell asleep\n=== evening_1 ===\nApp: Good evening, @name. # as: head # logo\nApp: {&Sleep awaits.|The sheep are already lining up.|Put the day down. The meadow has kept your place.|Nothing left to do today, only sheep to count.|Everyone is here tonight. We counted twice.}\n+ [Let’s count]\n    -> first_evening\n+ [Not @name?]\n    -> name\n\n=== first_evening ===\nEverything works. # fx: evening 1 10 # fx: count 10\nNightcap: Good night, @name. # whisper # hold: 0\nThe first dream is about work. All is calm until the player takes the chair; then the sheep bring papers, and every tap is a stamp: DONE. The last one is a child's drawing, and it gets LATER. # fx: dream\n-> day_1\n\n=== evening_2 ===\nApp: Good evening, @name. # as: head # logo\nApp: You’ll be sleeping in no time.\nApp: Sheep get by on about four hours of sleep a night. # as: fact\n+ [Let’s count]\n+ [Not @name?]\n    -> name\n- Half of them have jumped when somebody comes running from the right and throws the gate open. # fx: evening 2 10 # fx: count 5 # fx: gate_open\nNews: Benjamin is missing! # shout\nNightcap: Shh! We’re working. # whisper # fx: colleague\nNews: But Benjamin is GONE! # shout\nColleague: Shhh! # whisper\nNightcap: Not in front of The Client. # whisper\nAnd only now do they all look at the player. # fx: all_look\nNews: Baa.\nNightcap: Never break character. # whisper\nThe gate stays open, unless the player shuts it. They go on jumping next to it. # fx: back_to_work # fx: count 5\nNightcap: Good night, @name. # whisper # hold: 0\nThe second dream: clouds, and small things from home that never get quite sharp. A round glow comes back again and again. Then a sheep in the mist, seen from behind. A bell, and it walks on. # fx: dream mist\n-> day_2\n\n=== evening_3 ===\nApp: Good evening, @name. # as: head # logo\nApp: You may have noticed small glitches last night. Everything is okay and working as intended.\nApp: Octopuses change colour in their sleep. # as: fact\n+ [Let’s count]\n+ [Not @name?]\n    -> name\n- The gate is shut again. It takes longer than it should. # fx: evening 3 14 # fx: gloom # fx: count 14\nNightcap: Good night, @name. # whisper # hold: 0\nThe eyes are falling shut when an arm comes over the grass. # fx: arm\nNightcap: Baa! # shout # hold: 0.95 # mood: worried\nIt is pulled out of the picture. The nightcap does not notice at first. # fx: pull # fx: nightcap_falls\nNobody jumps any more. Five of them come, and nobody says a word. # fx: five_come\nFirst they look at the nightcap. # fx: look_at_cap\nThen to the left, where the arm has gone. # fx: look_left\nThen at the player. # fx: look_at_player\nThey move closer together and seem to discuss something. # fx: huddle\nOne of them slowly takes a step forward, looks shyly to both sides, and takes another. # fx: step_forward\nIt comes right up to the screen, stands up on its hind feet, and knocks. # fx: come_close # fx: knock\nIt looks the player in the eye, and knocks again. # fx: knock\nNews: Baa?\nNews: I mean… hello?\n+ [Hey!]\n+ [Hello!]\n- -> hello\n\n// News has never talked to a player before. Side paths come back to \"problem\"\n=== hello ===\nNews: Oh wow. You CAN speak!\nIt calls to the others over its shoulder, and they all stare. # fx: tell_all\nNews: Everyone! The Client can SPEAK! # shout\nColleague: Shhh! # whisper\nNews: Thank the shepherd! # whisper\n+ [Of course. Why wouldn’t I?]\n    News: Well… you never did.\n    News: You arrive. You stare at us jumping over a fence.\n    News: And then you just leave.\n    ++ [I didn’t know I could talk here.]\n        News: You can! And we need your help.\n        -> problem\n    ++ [I just wanted to sleep.]\n        -> worried\n+ [I need to sleep!]\n    -> worried\n\n=== worried ===\nIt looks back at the others, left and right, and at the player. # fx: look_around\nNews: Well… we have a problem.\n+ [Tell me.]\n    -> problem\n+ [I have no time for this!]\n    -> no_time\n\n=== no_time ===\nNews: Oh. Of course. You’re busy.\nNews: Sorry. We’ll be quiet.\nThe others lie down, News shuts its eyes, and all are very quiet. It lasts too long. # fx: very_quiet\nNews: Are you asleep? # whisper\n+ [No.]\n- News: Us neither. # whisper\nThey get up again. # fx: get_up\n-> problem\n\n=== problem ===\nNews: I’m Newton. Everybody calls me News.\nNews: And I have news. # whisper\n+ [Good news?]\n    News: No.\n+ [Bad news?]\n    News: How did you know? # mood: skeptical\n- News: Nightcap is gone! # shout\nNews: I mean, Benjamin AND Nightcap are gone.\nNews: I said so yesterday. Nobody listened.\nNews: Something very strange is happening. # mood: afraid\n+ [What did you see?]\n    News: An arm. A very long one. # mood: worried\n    News: With buttons on it. Round ones.\n    Colleague: And it was wet. # whisper\n+ [Maybe they just went for a walk?]\n    News: Nightcap never goes for a walk.\n    News: Not without the nightcap.\n- They all look at the nightcap in the grass, and at the player again. # fx: look_at_cap # fx: look_at_player\nNews: What shall we do? # pose: shrug\n+ [We’ll look for them.]\n    News: We? # whisper # pose: auto\n    News: You said we!\n+ [I don’t know.]\n    News: Oh, good. I thought it was only us. # pose: auto\n- News: Nightcap would know what to do.\nNews: Nightcap would say: first, everybody sleeps.\n-> good_night\n\n=== good_night ===\nNobody moves. They wait for something. # fx: wait\nNews: It’s just… somebody always says it. # whisper\n+ [Good night, everyone.]\n- News: Attention! The Client says good night! # shout\nColleague: Shhh! # whisper\nThey lie down, one after the other. # fx: lie_down\nNews: Good night, @name. # whisper # pose: wave\nNews: You’ll come back tomorrow, won’t you? # whisper # mood: worried # pose: together\n+ [I promise.]\n+ [I’ll try.]\n// a lead: Benjamin was not taken, he went off to do something and meant to come back\n- News: That’s what Benjamin said. # whisper # mood: sad # pose: auto\nNews goes back and lies down by the nightcap, and the eyes of the player fall shut. # fx: nod_off\nThe third dream: a family plays ball, the way a child would draw it, and the ball goes missing. # fx: dream ball\n-> day_3\n\n// ---- the fourth evening: the App opens the view to the right, as far as the pond and the big oak\nVAR wooly_met = false\nVAR twins_met = false\nVAR colleague_met = false\n\n=== evening_4 ===\n~ wooly_met = false\n~ twins_met = false\n~ colleague_met = false\nApp: Good evening, @name. # as: head # logo\nApp: Did a sheep talk to you? This is a known glitch. Please ignore it.\n+ [Let’s count]\n+ [Not @name?]\n    Everything begins anew, for somebody else. # fx: begin_anew\n    -> name\n- The fence. Nobody is there; only the nightcap still lies in the grass. # fx: evening 4 0\nApp: Dear subscriber, # pop # as: head\nApp: thank you for your trust and loyalty in shleep. # pop\nApp: The latest version has an extended view into the meadow, for your counting pleasure. # pop\nApp: Drag the screen, or press left or right. # pop # as: tip\n+ [Wonderful]\n- App: You have not used your new view yet. Sheep available here: 0. # remind\nThe player looks about: past the pond, where only a shy koi lives, to the big oak. There they are, all five. # fx: explore\nColleague: Somebody has to lead the expedition.\nDolly: Nightcap always leads.\nColleague: Nightcap is gone. That’s WHY there is an expedition.\nWooly: I could carry the snacks.\nNews sees the player, comes running and stands up on its hind feet. # fx: news_comes\nNews: You came back! # shout # mood: excited\nNews: Listen. We’re all in this together.\nNews: We need to find Benjamin. And we won’t stop looking.\nNews: Can you ask around? They tell me nothing. I’m too loud. # whisper\n+ [I’ll ask them.]\n+ [Who is who?]\n    News: What do you mean? You can SEE who is who. # mood: skeptical\n- News goes back, and everybody does what they do best. # fx: news_goes\n-> ask\n\n// whoever the player taps; the view moves closer. Nobody says \"fishing\": each knows one odd thing\n=== ask ===\n{wooly_met && twins_met && colleague_met: -> fishing}\n+ [(Wooly)] -> wooly\n+ [(Twins)] -> twins\n+ [(Colleague)] -> colleague\n+ [(News)]\n    News: Have you asked all of them?\n    News: I’ll wait here. Very quietly. # whisper\n    -> ask\n\n=== wooly ===\n{wooly_met: -> again}\n~ wooly_met = true\nWooly: Mmh? Oh. Hello. # whisper\nWooly: Sorry. I eat when I’m worried.\n+ [When did you last see Benjamin?]\n+ [Are you very worried?]\n    Wooly: This was a much bigger meadow yesterday.\n- Wooly: Benjamin always lets me lean on him. I’m very soft, you know.\nWooly: But lately he was a bit damp.\n-> ask\n\n=== twins ===\n{twins_met: -> again}\n~ twins_met = true\nDolly: If anyone is a clone, it’s YOU.\nMary: I was here first!\nDolly: That’s what a clone would say.\n+ [Excuse me… Benjamin?]\n+ [Which one of you is Dolly?]\n    Dolly: Me! # shout\n    Mary: Me! # shout\n- Dolly: He came late to work. Every evening.\nMary: With a long stick.\nDolly: I wanted to say that!\n-> ask\n\n=== colleague ===\n{colleague_met: -> again}\n~ colleague_met = true\nColleague: Shhh! I’m on duty. # whisper\n+ [What are you guarding?]\n    Colleague: The fence. # whisper\n    ++ [The fence is over there.]\n        Colleague: … It’s a big job. # whisper\n+ [Did Benjamin say anything?]\n- Colleague: He asked me to be quiet, once. Me! # whisper\nColleague: He said I’d scare them away. # whisper\n-> ask\n\n=== again ===\nSheep: {~We have no time! You interviewed me already.|Again? I’m the same sheep as before.}\n+ [Sorry. You all look alike.]\n    Sheep: {~WE look alike? Have you ever seen yourselves on a train?|You stared at us for three evenings. And you didn’t look once?|I have a completely different nose.}\n+ [Sorry, my mistake.]\n    Sheep: It happens. Mostly to you.\n- -> ask\n\n=== fishing ===\nThey all look at News. # fx: report\nNews: And? What did they say?\n+ [He was damp. He had a stick. It had to be quiet.]\n- News: Damp… a stick… quiet…\nNews: He is a very wet, very quiet tree?\n+ [He goes fishing!]\n- News: FISHING! # shout # mood: excited\nColleague: Shhh! # whisper\nNews: The pond! Come on! # whisper\nNews: Over here! # shout # remind\nNews runs ahead. The koi hides at once. # fx: to_pond\nSomething blinks in the grass; the player taps it. A small bell rings. # fx: find_bell\nNews: That’s Benjamin’s bell. # whisper\nNews: He never takes it off. Never!\n+ [Maybe he lost it.]\n    News: It’s not lost. Look. He folded the ribbon.\n+ [I’ve heard it before.]\n    News: Where? # whisper\n    ++ [In a dream.]\n        News: … # whisper # hold: 2\n- News: Why would he take it off?\n+ [Bells scare fish.]\n- News: Bells… scare… fish.\nNews: So nobody took him. He went fishing! # shout\nNews: And he didn’t come back. # whisper # mood: sad\nThe others have come after them. # fx: gather_pond\nNews: I’ll wear it for him. Only until he’s back.\nIt puts the bell on, which rings with every step. # fx: wear_bell\nColleague: Shhh! # whisper\nNews: Sorry. # whisper\nThey wait. This time nobody has to explain why. # fx: wait\n+ [Good night, everyone.]\n- They lie down round the pond. # fx: lie_down\nNews: Good night, @name. # whisper\nThe eyes grow heavy. The koi puts its head out of the water, looks at the bell and at the player, and is gone. The last sound is the bell. # fx: koi_peeks\nThe train home. Next stop: Home, says the display, and the lit window goes past, twice. A bell; the train stops, the doors stay shut. A damp sheep with a fishing rod leaves through the window. Somebody small draws a sheep on the pane. # fx: dream train\n-> day_4\n\n// ---- the fifth evening: the koi saw everything. It does not speak, it blows bubbles with pictures in them, and only when it is quiet.\n// A bubble that is tapped bursts; the koi blows it again. The App says nothing here\n=== evening_5 ===\nApp: Good evening, @name. # as: head # logo\nApp: Last night you walked a long way and counted 0 sheep. That’s okay. Let’s try again.\nApp: Goldfish can remember things for months. # as: fact\n+ [Let’s count]\n+ [Not @name?]\n    Everything begins anew, for somebody else. # fx: begin_anew\n    -> name\n- The fence is empty. A bell rings, on the right: all five stand round the pond. # fx: evening 5 10 # fx: hear_pond\nWooly: I offered it grass. It doesn’t like grass.\nNews: It looked at us last night! It KNOWS something! # shout\nThe bell rings, and the koi is gone. # fx: koi_dives\nColleague: SHHH! # shout\n+ [News, your bell.]\n- News: Oh. # whisper\nIt takes the bell off, folds the ribbon and lays it in the grass. # fx: bell_off\nNews: That’s how he did it. # whisper\nIt gets quiet. The koi comes up and blows a bubble: a sheep with a long stick. # fx: go_quiet # fx: bubble rod\nDolly: That’s me!\nMary: That’s ME!\n+ [Benjamin!]\n+ [A sheep with a very thin tree.]\n    The same once more, only bigger. # fx: bubble rod 1\n    News: Benjamin! # whisper\n- The koi nods. Then the end of a fishing line, with nothing on it. # fx: koi_nods # fx: bubble line\nWooly: He forgot the hook!\n+ [Poor Benjamin.]\n    The koi shakes its head, and blows it again, bigger. # fx: koi_shakes # fx: bubble line 1\n    Colleague: He never forgets anything. # whisper\n+ [Maybe he didn’t want to catch anything.]\n- News: Then why did he go fishing?\nWooly: It’s nice and quiet here. # whisper\nThe koi nods. For a moment nobody says anything. Then something tall, with light on top. # fx: koi_nods # fx: silence # fx: bubble light\nWooly: A carrot!\nColleague: A guard. A very tall one. # whisper\n+ [A birthday cake?]\n    Wooly: For whom? # whisper\n    The same once more, only bigger. # fx: bubble light 1\n+ [A lighthouse.]\n- News: The lighthouse! On the hill! # shout # mood: excited\nThe lighthouse again, but dark, and a small sheep on its way there. Nobody guesses. They all look to the left. # fx: koi_nods # fx: bubble dark # fx: look_hill\nNews: The light is out. # whisper # mood: worried\nNews: He went to see why. # whisper # mood: worried\n+ [Let’s go right now!]\n    News: Yes! # shout # mood: excited\n    Nobody moves. Wooly is asleep on its feet, with its eyes open. # fx: wooly_sleeps\n+ [Tomorrow. I have an early meeting.]\n    News: What’s a meeting?\n    ++ [Many people sit together, and nobody may leave.]\n        Wooly: We have that. It’s called a flock.\n- News: We’re a bit tired. We can’t sleep until you do.\n+ [But you lay down every night!]\n- News: We just lie there with our eyes closed. # whisper\n+ [I do that, too.]\n+ [Then I’d better count.]\n+ [I’ve already paid for this month.]\n    Wooly: Paid whom? # whisper\n    ++ [Are you guys getting paid for this?]\n        They all look round at each other. Then they shake their heads. # fx: shake_heads\n- News: No hurry. # whisper\nWooly: I’m somebody else. # whisper # remind\nBack at the fence. They jump, and walk back through the gate on tiptoe, to jump once more. Whoever is tapped on the way back says the line above. # fx: to_fence # fx: count_laps 5\nWooly stops in front of the fence, asleep. The twins push it over. # fx: push_wooly\nDolly: That counts double.\nThe last ones. Then News lies down in the gateway. # fx: count_laps 3 # fx: last_lap\nNews: Good night, @n… # whisper # hold: 2.4\nThe fifth dream: everything floats in bubbles. One of them has a day in it. In the end the player is in a bubble, too, and a large tentacle comes. # fx: dream bubble\n-> day_5\n\n=== evening_6 ===\nApp: Good evening, @name. # as: head # logo\nApp: Based on your interests: nightcaps.\nApp: The first passengers of a hot air balloon were a sheep, a duck and a rooster. # as: fact\n+ [Let’s count]\n+ [Not @name?]\n    Everything begins anew, for somebody else. # fx: begin_anew\n    -> name\n- The fence is empty. The bell rings, on the left this time: all five stand on the hill, in front of the dark lighthouse. # fx: evening 6 10 # fx: hear_hill\nNews: Locked! But there’s a note! # shout\nBack in five minutes. # note\nNews: Any moment now! # mood: excited\nColleague: There’s moss on it. # whisper\n+ [Hello? Benjamin?]\n+ [Is there another way in?]\n- They look up. High up on the balcony a small door stands open. # fx: look_up\nDolly: Somebody would have to fly.\nEverybody looks at somebody else. # fx: look_round\nA cart comes jingling up the path. Everything on it has the face of Nightcap. # fx: cart_comes\nMerchant: Nightcaps! Mugs! Socks! # shout # mood: happy\nNews: That’s Nightcap! # shout\nMerchant: You know him? He’s been selling very well since he’s gone. # mood: happy\nColleague: He’s been gone for THREE DAYS.\nMerchant: Then we’re early! # mood: excited\n+ [Do you have anything that flies?]\n- Merchant: Three balloons. Last ones. # fx: show_balloons\n+ [How much are they?]\n- Merchant: What have you got?\nThey all look at each other. # fx: look_round\nWooly: Grass. # whisper\n// the first balloon\nMerchant: Hm. Nobody ever looks good in my hats. # mood: sad\nApp: Tap the sheep. The sillier, the better. # remind\nThe player puts hats on the sheep. The sillier, the happier the merchant. # fx: hats\nMerchant: Finally, somebody who can wear it! The balloon is on the house. # mood: happy\nWooly gets it, and stands on tiptoe. # fx: give_balloon\nColleague: I’m on duty. In THIS. # whisper\n// the second\nThe merchant unties the next one. The wind takes it, and it gets stuck on the roof of the keeper’s hut. # fx: wind_takes\nMerchant: I said it’s on the house.\nMary: I’ll stand at the bottom!\nDolly: I’m ALWAYS at the bottom! # mood: cross\nApp: Tap when the one on top is close to the balloon. # remind\nThey climb onto each other’s backs and sway. # fx: tower\nWooly gets that one, too, and hovers. # fx: give_balloon\n// the third\nWooly has brought something from the meadow, and puts it down in the grass. # fx: show_cap\nMerchant: Is that… the REAL one? # whisper # mood: excited\nMerchant: You can have everything. The whole cart!\n+ [It’s not for sale.]\n+ [The whole cart?]\n    They all look at the player, for a long time. # fx: long_look\n- Wooly puts itself in front of it. # fx: guard_cap\nWooly: He still needs it. # whisper\nMerchant: … He’s real? # whisper\nNobody says anything. The merchant unties the last balloon. # fx: last_balloon\nMerchant: Tell him I’m a big fan.\n// up\nNews: Who goes?\nThey look round. Then they see it: Wooly has all three balloons, and no ground under its feet. # fx: who_goes\nWooly: One of us flew once. With a duck.\nDolly: He tells everyone. # whisper\nWooly: The duck didn’t even need the balloon.\n+ [What was the sheep’s name?]\n- Wooly: Montauciel. Like me. Wooly Montauciel. # mood: happy\nApp: Move Wooly to the left and right. # remind\nIt floats up, past the windows. The player steers it. A duck flies by. # fx: float_up\nWooly: It’s beautiful. # whisper # mood: happy\nNews: WHAT DOES HE SAY? # shout # fx: from_below\n+ [He says it’s beautiful.]\n+ [He says he forgot the snacks.]\n    Wooly: I did. # whisper\n- Nobody is up there. A fishing rod leans against the railing. Wooly goes in and switches on the lamp. # fx: balcony # fx: lamp_on\nThe light goes round over the sea: waves, waves, a boat, and just an arm. The next time the sea is empty. # fx: over_sea\nWooly: I’d like to come down now. # whisper # mood: afraid\nBack at the fence. Wooly has kept one balloon and floats over so slowly that the others have to wait. Now and then the light passes. # fx: home_again # fx: count_laps 9\nThe others lie down. Only Wooly is still on its way. # fx: all_lie\nNews: He’s out there. # whisper\nColleague: It’s dark out there. # whisper # mood: worried\nThe light goes over the meadow. # fx: light_passes\nWooly: Not any more. # whisper\nAnd this one is the last. # fx: last_float\nNews: Good night, @n… # whisper # hold: 2.4\n-> day_6\n\n// ---- the days between the evenings. Sun, moon, and late in the evening the message of the App (# push, # at: the time on it): it wants to be opened.\n// The player taps it, and the start screen of the next evening is there. All messages stand here.\n=== day_1 ===\nApp: Your sheep are ready. # push # at: 10:47 pm\nNight, then a day goes by. # fx: sleep\n-> evening_2\n\n=== day_2 ===\nApp: Your sheep are ready. # push # at: 10:47 pm\nNight, then a day goes by. # fx: sleep\n-> evening_3\n\n=== day_3 ===\nApp: Your sheep are ready. # push # at: 10:47 pm\nNight, then a day goes by. # fx: sleep\n-> evening_4\n\n=== day_4 ===\nApp: Your sheep are ready. # push # at: 10:47 pm\nNight, then a day goes by. # fx: sleep\n-> evening_5\n\n=== day_5 ===\nApp: Your sheep are ready. # push # at: 10:47 pm\nNight, then a day goes by. # fx: sleep\n-> evening_6\n\n=== day_6 ===\nApp: Your sheep are ready. # push # at: 10:47 pm\nNight, then a day goes by. # fx: sleep\n// the seventh evening is not written yet: the app opens with the sixth once more\n-> END\n",
+		fence: "// The evenings at the fence: how the story begins. Every word the player reads until the wood is in this file.\n// Played in the wide meadow (meadow3d/level/story.js). After a change: npm test && npm run build:level (see README).\n//\n// Who speaks:\n//   no name       a stage direction. Nobody sees it; it says what happens\n//   + [answer]    what the player can say: bubbles at the lower edge, or buttons if it follows App lines\n//   App:          the start screen. All lines up to the next question make one page, the answers are its buttons\n//   Nightcap:     the sheep in front, with the blue nightcap\n//   News:         the worried one\n//   Colleague:    one more that is on duty, and says \"Shhh!\"\n//   Wooly:        soft, eats when it is worried\n//   Dolly, Mary:  twins\n//   Merchant:     comes on the sixth evening with a cart. The shopkeeper from the hat shop on the mountain\n//   Sheep:        whoever was tapped last\n//   + [(Name)]    not a bubble: the player taps this sheep in the meadow\n// @name is the player's name, @n… its first half: whoever says it falls asleep over it. It is always evening here: whoever opens the app wants to sleep.\n// Tags:\n//   # fx: name    the picture plays this scene first, then the line appears; several run one after the other\n//   # hold: 2     seconds a bubble stays before the story goes on (without it: as long as it takes to read)\n//   # shout, # whisper       the shape of the bubble\n//   # mood: happy, excited, calm, worried, sad, cross, skeptical, afraid      its face while it speaks: mouth, eyes, lids and ears. Without it the mouth\n//                 follows the words (meadow3d/level/speech.js) and the eyes stay as the scene has left them. For moves there is # fx\n//   # pose: crossed             the front legs of a sheep that stands on its hind feet (so far only News, right in front of the screen):\n//                 glass (hooves on the screen), down, crossed, hip (one), hips (both), together (in front of the chest), up, shrug, think\n//                 (hoof at the chin), wave. It stays until the next # pose; # pose: auto leaves it to the mood again, which brings its own:\n//                 skeptical crossed, afraid together, excited up, cross hips, sad down, the others glass\n//   # as: head, fact, tip, small      what an App line is on its page (without it: plain text)\n//   # logo, # sheep: leap | lie | nap, # ask: name      the page shows the name of the game, which sheep, a field for the name\n//   # pop         App lines on a card over the meadow, not on the start screen\n//   # push        not said now: the message on the phone at the end of the next day; # at: 10:47 pm is the time on it\n//   # note        a line without a name that is read after all: it stands on a slip of paper\n//   # remind      not said now: the next scene says it if the player does nothing for a while\n// What the game remembers (the dev menu writes these, too; the flags are declared in content/world/flags.json):\n//   ~ set_flag(\"promised\", true)                          below a line or an answer; it stays for all evenings to come\n//   {get(\"flags.promised\"): News: You promised! # shout}  only said if that happened. {not get(\"flags.promised\"): …} for the other case\n//   + {get(\"flags.promised\")} [I promised]                an answer that is only there then. One answer must always be there\n// Scenes:\n//   evening 2 10  the second evening begins; it takes 10 sheep to fall asleep\n//   count 5       until 5 more sheep are counted       gloom      the sheep lose heart, jump lower, and stare in the end\n//   dream         right before sleep: once the eyes are shut, the dream about work (meadow3d/level/dream.js), about 30 seconds\n//   dream mist    the second dream (dreammist.js), about 22 seconds\n//   dream ball    the third (dreamball.js), about 27 seconds: the family plays ball, the ball goes missing, the moon, the arms.\n//   dream train   the fourth (dreamtrain.js), about 40 seconds: the way home, the house goes by, the damp sheep leaves through the window\n//   dream bubble  the fifth (dreambubble.js), about 37 seconds: sheep, letters and phones in bubbles, the family in one of them, and a tentacle\n//   sleep         the player sleeps; then a day goes by (meadow3d/level/day.js), and the app waits to be opened\n//   gate_open, colleague, all_look, back_to_work\n//   arm, pull, nightcap_falls, five_come, look_at_cap, look_left, look_at_player, huddle, step_forward, come_close, knock\n//   tell_all, look_around, very_quiet, get_up, wait, lie_down       News talks to the player, and the four behind it\n//   evening 4 0   an empty fence; nothing is counted. Its scenes are in meadow3d/level/search.js: explore (until the player has found\n//                 the five), news_comes, news_goes, report, to_pond, find_bell, gather_pond, wear_bell, koi_peeks (and falls asleep)\n//   evening 5 10  the five at the pond, News with the bell. Its scenes are in meadow3d/level/bubbles.js: hear_pond (until the player looks there),\n//                 koi_dives, bell_off, go_quiet, koi_nods, koi_shakes, silence, look_hill, wooly_sleeps, shake_heads, to_fence, last_lap\n//   bubble rod    the koi blows a bubble with a picture: rod, line, light, dark; with a 1 after it, a bigger one\n//   count_laps 5  until 5 more sheep are counted, while they walk back through the gate; push_wooly counts for 2\n//   evening 6 10  the five on the hill. Its scenes are in meadow3d/level/balloons.js: hear_hill (until the player looks there), look_up, look_round,\n//                 cart_comes, show_balloons, hats (the player dresses them), give_balloon (Wooly gets it), wind_takes, tower (the player taps),\n//                 show_cap, long_look, guard_cap, last_balloon, who_goes, float_up (the player steers), from_below, balcony, lamp_on, over_sea,\n//                 home_again, all_lie, light_passes, last_float (Wooly is the last sheep)\n//   begin_anew    somebody else plays: the page starts again\n//   nod_off       News lies down too, and the player falls asleep without counting\n\n=== first_time ===\nApp: If you can’t sleep, just count the sheep. # logo\n+ [Begin]\n- -> name\n\n=== name ===\nApp: Oh. Hello there. # as: head # sheep: lie # ask: name\nApp: Who can’t sleep tonight?\nApp: It stays on this device. # as: small\n+ [That’s me]\n- App: Good to have you, @name. # as: head # sheep: nap\nApp: Sleep mends the body and tidies the mind. Most adults need at least seven hours a night.\nApp: Awake for weeks? Please talk to a doctor. # as: small\n+ [Go on]\n- App: We do it the old way. # as: head\nApp: For centuries, people have counted sheep to fall asleep. Tap each one as it jumps.\nApp: Count along in your mind. It works better that way. # as: tip\n+ [Count the sheep]\n- -> first_evening\n\n// somebody who was here before, but never fell asleep\n=== evening_1 ===\nApp: Good evening, @name. # as: head # logo\nApp: {&Sleep awaits.|The sheep are already lining up.|Put the day down. The meadow has kept your place.|Nothing left to do today, only sheep to count.|Everyone is here tonight. We counted twice.}\n+ [Let’s count]\n    -> first_evening\n+ [Not @name?]\n    -> name\n\n=== first_evening ===\nEverything works. # fx: evening 1 10 # fx: count 10\nNightcap: Good night, @name. # whisper # hold: 0\nThe first dream is about work. All is calm until the player takes the chair; then the sheep bring papers, and every tap is a stamp: DONE. The last one is a child's drawing, and it gets LATER. # fx: dream\n-> day_1\n\n=== evening_2 ===\nApp: Good evening, @name. # as: head # logo\nApp: You’ll be sleeping in no time.\nApp: Sheep get by on about four hours of sleep a night. # as: fact\n+ [Let’s count]\n+ [Not @name?]\n    -> name\n- Half of them have jumped when somebody comes running from the right and throws the gate open. # fx: evening 2 10 # fx: count 5 # fx: gate_open\nNews: Benjamin is missing! # shout\nNightcap: Shh! We’re working. # whisper # fx: colleague\nNews: But Benjamin is GONE! # shout\nColleague: Shhh! # whisper\nNightcap: Not in front of The Client. # whisper\nAnd only now do they all look at the player. # fx: all_look\nNews: Baa.\nNightcap: Never break character. # whisper\nThe gate stays open, unless the player shuts it. They go on jumping next to it. # fx: back_to_work # fx: count 5\nNightcap: Good night, @name. # whisper # hold: 0\nThe second dream: clouds, and small things from home that never get quite sharp. A round glow comes back again and again. Then a sheep in the mist, seen from behind. A bell, and it walks on. # fx: dream mist\n-> day_2\n\n=== evening_3 ===\nApp: Good evening, @name. # as: head # logo\nApp: You may have noticed small glitches last night. Everything is okay and working as intended.\nApp: Octopuses change colour in their sleep. # as: fact\n+ [Let’s count]\n+ [Not @name?]\n    -> name\n- The gate is shut again. It takes longer than it should. # fx: evening 3 14 # fx: gloom # fx: count 14\nNightcap: Good night, @name. # whisper # hold: 0\nThe eyes are falling shut when an arm comes over the grass. # fx: arm\nNightcap: Baa! # shout # hold: 0.95 # mood: worried\nIt is pulled out of the picture. The nightcap does not notice at first. # fx: pull # fx: nightcap_falls\nNobody jumps any more. Five of them come, and nobody says a word. # fx: five_come\nFirst they look at the nightcap. # fx: look_at_cap\nThen to the left, where the arm has gone. # fx: look_left\nThen at the player. # fx: look_at_player\nThey move closer together and seem to discuss something. # fx: huddle\nOne of them slowly takes a step forward, looks shyly to both sides, and takes another. # fx: step_forward\nIt comes right up to the screen, stands up on its hind feet, and knocks. # fx: come_close # fx: knock\nIt looks the player in the eye, and knocks again. # fx: knock\nNews: Baa?\nNews: I mean… hello?\n+ [Hey!]\n+ [Hello!]\n- -> hello\n\n// News has never talked to a player before. Side paths come back to \"problem\"\n=== hello ===\nNews: Oh wow. You CAN speak!\nIt calls to the others over its shoulder, and they all stare. # fx: tell_all\nNews: Everyone! The Client can SPEAK! # shout\nColleague: Shhh! # whisper\nNews: Thank the shepherd! # whisper\n+ [Of course. Why wouldn’t I?]\n    News: Well… you never did.\n    News: You arrive. You stare at us jumping over a fence.\n    News: And then you just leave.\n    ++ [I didn’t know I could talk here.]\n        News: You can! And we need your help.\n        -> problem\n    ++ [I just wanted to sleep.]\n        -> worried\n+ [I need to sleep!]\n    -> worried\n\n=== worried ===\nIt looks back at the others, left and right, and at the player. # fx: look_around\nNews: Well… we have a problem.\n+ [Tell me.]\n    -> problem\n+ [I have no time for this!]\n    -> no_time\n\n=== no_time ===\nNews: Oh. Of course. You’re busy.\nNews: Sorry. We’ll be quiet.\nThe others lie down, News shuts its eyes, and all are very quiet. It lasts too long. # fx: very_quiet\nNews: Are you asleep? # whisper\n+ [No.]\n- News: Us neither. # whisper\nThey get up again. # fx: get_up\n-> problem\n\n=== problem ===\nNews: I’m Newton. Everybody calls me News.\nNews: And I have news. # whisper\n+ [Good news?]\n    News: No.\n+ [Bad news?]\n    News: How did you know? # mood: skeptical\n- News: Nightcap is gone! # shout\nNews: I mean, Benjamin AND Nightcap are gone.\nNews: I said so yesterday. Nobody listened.\nNews: Something very strange is happening. # mood: afraid\n+ [What did you see?]\n    News: An arm. A very long one. # mood: worried\n    News: With buttons on it. Round ones.\n    Colleague: And it was wet. # whisper\n+ [Maybe they just went for a walk?]\n    News: Nightcap never goes for a walk.\n    News: Not without the nightcap.\n- They all look at the nightcap in the grass, and at the player again. # fx: look_at_cap # fx: look_at_player\nNews: What shall we do? # pose: shrug\n+ [We’ll look for them.]\n    News: We? # whisper # pose: auto\n    News: You said we!\n+ [I don’t know.]\n    News: Oh, good. I thought it was only us. # pose: auto\n- News: Nightcap would know what to do.\nNews: Nightcap would say: first, everybody sleeps.\n-> good_night\n\n=== good_night ===\nNobody moves. They wait for something. # fx: wait\nNews: It’s just… somebody always says it. # whisper\n+ [Good night, everyone.]\n- News: Attention! The Client says good night! # shout\nColleague: Shhh! # whisper\nThey lie down, one after the other. # fx: lie_down\nNews: Good night, @name. # whisper # pose: wave\nNews: You’ll come back tomorrow, won’t you? # whisper # mood: worried # pose: together\n+ [I promise.]\n+ [I’ll try.]\n// a lead: Benjamin was not taken, he went off to do something and meant to come back\n- News: That’s what Benjamin said. # whisper # mood: sad # pose: auto\nNews goes back and lies down by the nightcap, and the eyes of the player fall shut. # fx: nod_off\nThe third dream: a family plays ball, the way a child would draw it, and the ball goes missing. # fx: dream ball\n-> day_3\n\n// ---- the fourth evening: the App opens the view to the right, as far as the pond and the big oak\nVAR wooly_met = false\nVAR twins_met = false\nVAR colleague_met = false\n\n=== evening_4 ===\n~ wooly_met = false\n~ twins_met = false\n~ colleague_met = false\nApp: Good evening, @name. # as: head # logo\nApp: Did a sheep talk to you? This is a known glitch. Please ignore it.\n+ [Let’s count]\n+ [Not @name?]\n    Everything begins anew, for somebody else. # fx: begin_anew\n    -> name\n- The fence. Nobody is there; only the nightcap still lies in the grass. # fx: evening 4 0\nApp: Dear subscriber, # pop # as: head\nApp: thank you for your trust and loyalty in shleep. # pop\nApp: The latest version has an extended view into the meadow, for your counting pleasure. # pop\nApp: Drag the screen, or press left or right. # pop # as: tip\n+ [Wonderful]\n- App: You have not used your new view yet. Sheep available here: 0. # remind\nThe player looks about: past the pond, where only a shy koi lives, to the big oak. There they are, all five. # fx: explore\nColleague: Somebody has to lead the expedition.\nDolly: Nightcap always leads.\nColleague: Nightcap is gone. That’s WHY there is an expedition.\nWooly: I could carry the snacks.\nNews sees the player, comes running and stands up on its hind feet. # fx: news_comes\nNews: You came back! # shout # mood: excited\nNews: Listen. We’re all in this together.\nNews: We need to find Benjamin. And we won’t stop looking.\nNews: Can you ask around? They tell me nothing. I’m too loud. # whisper\n+ [I’ll ask them.]\n+ [Who is who?]\n    News: What do you mean? You can SEE who is who. # mood: skeptical\n- News goes back, and everybody does what they do best. # fx: news_goes\n-> ask\n\n// whoever the player taps; the view moves closer. Nobody says \"fishing\": each knows one odd thing\n=== ask ===\n{wooly_met && twins_met && colleague_met: -> fishing}\n+ [(Wooly)] -> wooly\n+ [(Twins)] -> twins\n+ [(Colleague)] -> colleague\n+ [(News)]\n    News: Have you asked all of them?\n    News: I’ll wait here. Very quietly. # whisper\n    -> ask\n\n=== wooly ===\n{wooly_met: -> again}\n~ wooly_met = true\nWooly: Mmh? Oh. Hello. # whisper\nWooly: Sorry. I eat when I’m worried.\n+ [When did you last see Benjamin?]\n+ [Are you very worried?]\n    Wooly: This was a much bigger meadow yesterday.\n- Wooly: Benjamin always lets me lean on him. I’m very soft, you know.\nWooly: But lately he was a bit damp.\n-> ask\n\n=== twins ===\n{twins_met: -> again}\n~ twins_met = true\nDolly: If anyone is a clone, it’s YOU.\nMary: I was here first!\nDolly: That’s what a clone would say.\n+ [Excuse me… Benjamin?]\n+ [Which one of you is Dolly?]\n    Dolly: Me! # shout\n    Mary: Me! # shout\n- Dolly: He came late to work. Every evening.\nMary: With a long stick.\nDolly: I wanted to say that!\n-> ask\n\n=== colleague ===\n{colleague_met: -> again}\n~ colleague_met = true\nColleague: Shhh! I’m on duty. # whisper\n+ [What are you guarding?]\n    Colleague: The fence. # whisper\n    ++ [The fence is over there.]\n        Colleague: … It’s a big job. # whisper\n+ [Did Benjamin say anything?]\n- Colleague: He asked me to be quiet, once. Me! # whisper\nColleague: He said I’d scare them away. # whisper\n-> ask\n\n=== again ===\nSheep: {~We have no time! You interviewed me already.|Again? I’m the same sheep as before.}\n+ [Sorry. You all look alike.]\n    Sheep: {~WE look alike? Have you ever seen yourselves on a train?|You stared at us for three evenings. And you didn’t look once?|I have a completely different nose.}\n+ [Sorry, my mistake.]\n    Sheep: It happens. Mostly to you.\n- -> ask\n\n=== fishing ===\nThey all look at News. # fx: report\nNews: And? What did they say?\n+ [He was damp. He had a stick. It had to be quiet.]\n- News: Damp… a stick… quiet…\nNews: He is a very wet, very quiet tree?\n+ [He goes fishing!]\n- News: FISHING! # shout # mood: excited\nColleague: Shhh! # whisper\nNews: The pond! Come on! # whisper\nNews: Over here! # shout # remind\nNews runs ahead. The koi hides at once. # fx: to_pond\nSomething blinks in the grass; the player taps it. A small bell rings. # fx: find_bell\nNews: That’s Benjamin’s bell. # whisper\nNews: He never takes it off. Never!\n+ [Maybe he lost it.]\n    News: It’s not lost. Look. He folded the ribbon.\n+ [I’ve heard it before.]\n    News: Where? # whisper\n    ++ [In a dream.]\n        News: … # whisper # hold: 2\n- News: Why would he take it off?\n+ [Bells scare fish.]\n- News: Bells… scare… fish.\nNews: So nobody took him. He went fishing! # shout\nNews: And he didn’t come back. # whisper # mood: sad\nThe others have come after them. # fx: gather_pond\nNews: I’ll wear it for him. Only until he’s back.\nIt puts the bell on, which rings with every step. # fx: wear_bell\nColleague: Shhh! # whisper\nNews: Sorry. # whisper\nThey wait. This time nobody has to explain why. # fx: wait\n+ [Good night, everyone.]\n- They lie down round the pond. # fx: lie_down\nNews: Good night, @name. # whisper\nThe eyes grow heavy. The koi puts its head out of the water, looks at the bell and at the player, and is gone. The last sound is the bell. # fx: koi_peeks\nThe train home. Next stop: Home, says the display, and the lit window goes past, twice. A bell; the train stops, the doors stay shut. A damp sheep with a fishing rod leaves through the window. Somebody small draws a sheep on the pane. # fx: dream train\n-> day_4\n\n// ---- the fifth evening: the koi saw everything. It does not speak, it blows bubbles with pictures in them, and only when it is quiet.\n// A bubble that is tapped bursts; the koi blows it again. The App says nothing here\n=== evening_5 ===\nApp: Good evening, @name. # as: head # logo\nApp: Last night you walked a long way and counted 0 sheep. That’s okay. Let’s try again.\nApp: Goldfish can remember things for months. # as: fact\n+ [Let’s count]\n+ [Not @name?]\n    Everything begins anew, for somebody else. # fx: begin_anew\n    -> name\n- The fence is empty. A bell rings, on the right: all five stand round the pond. # fx: evening 5 10 # fx: hear_pond\nWooly: I offered it grass. It doesn’t like grass.\nNews: It looked at us last night! It KNOWS something! # shout\nThe bell rings, and the koi is gone. # fx: koi_dives\nColleague: SHHH! # shout\n+ [News, your bell.]\n- News: Oh. # whisper\nIt takes the bell off, folds the ribbon and lays it in the grass. # fx: bell_off\nNews: That’s how he did it. # whisper\nIt gets quiet. The koi comes up and blows a bubble: a sheep with a long stick. # fx: go_quiet # fx: bubble rod\nDolly: That’s me!\nMary: That’s ME!\n+ [Benjamin!]\n+ [A sheep with a very thin tree.]\n    The same once more, only bigger. # fx: bubble rod 1\n    News: Benjamin! # whisper\n- The koi nods. Then the end of a fishing line, with nothing on it. # fx: koi_nods # fx: bubble line\nWooly: He forgot the hook!\n+ [Poor Benjamin.]\n    The koi shakes its head, and blows it again, bigger. # fx: koi_shakes # fx: bubble line 1\n    Colleague: He never forgets anything. # whisper\n+ [Maybe he didn’t want to catch anything.]\n- News: Then why did he go fishing?\nWooly: It’s nice and quiet here. # whisper\nThe koi nods. For a moment nobody says anything. Then something tall, with light on top. # fx: koi_nods # fx: silence # fx: bubble light\nWooly: A carrot!\nColleague: A guard. A very tall one. # whisper\n+ [A birthday cake?]\n    Wooly: For whom? # whisper\n    The same once more, only bigger. # fx: bubble light 1\n+ [A lighthouse.]\n- News: The lighthouse! On the hill! # shout # mood: excited\nThe lighthouse again, but dark, and a small sheep on its way there. Nobody guesses. They all look to the left. # fx: koi_nods # fx: bubble dark # fx: look_hill\nNews: The light is out. # whisper # mood: worried\nNews: He went to see why. # whisper # mood: worried\n+ [Let’s go right now!]\n    News: Yes! # shout # mood: excited\n    Nobody moves. Wooly is asleep on its feet, with its eyes open. # fx: wooly_sleeps\n+ [Tomorrow. I have an early meeting.]\n    News: What’s a meeting?\n    ++ [Many people sit together, and nobody may leave.]\n        Wooly: We have that. It’s called a flock.\n- News: We’re a bit tired. We can’t sleep until you do.\n+ [But you lay down every night!]\n- News: We just lie there with our eyes closed. # whisper\n+ [I do that, too.]\n+ [Then I’d better count.]\n+ [I’ve already paid for this month.]\n    Wooly: Paid whom? # whisper\n    ++ [Are you guys getting paid for this?]\n        They all look round at each other. Then they shake their heads. # fx: shake_heads\n- News: No hurry. # whisper\nWooly: I’m somebody else. # whisper # remind\nBack at the fence. They jump, and walk back through the gate on tiptoe, to jump once more. Whoever is tapped on the way back says the line above. # fx: to_fence # fx: count_laps 5\nWooly stops in front of the fence, asleep. The twins push it over. # fx: push_wooly\nDolly: That counts double.\nThe last ones. Then News lies down in the gateway. # fx: count_laps 3 # fx: last_lap\nNews: Good night, @n… # whisper # hold: 2.4\nThe fifth dream: everything floats in bubbles. One of them has a day in it. In the end the player is in a bubble, too, and a large tentacle comes. # fx: dream bubble\n-> day_5\n\n=== evening_6 ===\nApp: Good evening, @name. # as: head # logo\nApp: Based on your interests: nightcaps.\nApp: The first passengers of a hot air balloon were a sheep, a duck and a rooster. # as: fact\n+ [Let’s count]\n+ [Not @name?]\n    Everything begins anew, for somebody else. # fx: begin_anew\n    -> name\n- The fence is empty. The bell rings, on the left this time: all five stand on the hill, in front of the dark lighthouse. # fx: evening 6 10 # fx: hear_hill\nNews: Locked! But there’s a note! # shout\nBack in five minutes. # note\nNews: Any moment now! # mood: excited\nColleague: There’s moss on it. # whisper\n+ [Hello? Benjamin?]\n+ [Is there another way in?]\n- They look up. High up on the balcony a small door stands open. # fx: look_up\nDolly: Somebody would have to fly.\nEverybody looks at somebody else. # fx: look_round\nA cart comes jingling up the path. Everything on it has the face of Nightcap. # fx: cart_comes\nMerchant: Nightcaps! Mugs! Socks! # shout # mood: happy\nNews: That’s Nightcap! # shout\nMerchant: You know him? He’s been selling very well since he’s gone. # mood: happy\nColleague: He’s been gone for THREE DAYS.\nMerchant: Then we’re early! # mood: excited\n+ [Do you have anything that flies?]\n- Merchant: Three balloons. Last ones. # fx: show_balloons\n+ [How much are they?]\n- Merchant: What have you got?\nThey all look at each other. # fx: look_round\nWooly: Grass. # whisper\n// the first balloon\nMerchant: Hm. Nobody ever looks good in my hats. # mood: sad\nApp: Tap the sheep. The sillier, the better. # remind\nThe player puts hats on the sheep. The sillier, the happier the merchant. # fx: hats\nMerchant: Finally, somebody who can wear it! The balloon is on the house. # mood: happy\nWooly gets it, and stands on tiptoe. # fx: give_balloon\nColleague: I’m on duty. In THIS. # whisper\n// the second\nThe merchant unties the next one. The wind takes it, and it gets stuck on the roof of the keeper’s hut. # fx: wind_takes\nMerchant: I said it’s on the house.\nMary: I’ll stand at the bottom!\nDolly: I’m ALWAYS at the bottom! # mood: cross\nApp: Tap when the one on top is close to the balloon. # remind\nThey climb onto each other’s backs and sway. # fx: tower\nWooly gets that one, too, and hovers. # fx: give_balloon\n// the third\nWooly has brought something from the meadow, and puts it down in the grass. # fx: show_cap\nMerchant: Is that… the REAL one? # whisper # mood: excited\nMerchant: You can have everything. The whole cart!\n+ [It’s not for sale.]\n+ [The whole cart?]\n    They all look at the player, for a long time. # fx: long_look\n- Wooly puts itself in front of it. # fx: guard_cap\nWooly: He still needs it. # whisper\nMerchant: … He’s real? # whisper\nNobody says anything. The merchant unties the last balloon. # fx: last_balloon\nMerchant: Tell him I’m a big fan.\n// up\nNews: Who goes?\nThey look round. Then they see it: Wooly has all three balloons, and no ground under its feet. # fx: who_goes\nWooly: One of us flew once. With a duck.\nDolly: He tells everyone. # whisper\nWooly: The duck didn’t even need the balloon.\n+ [What was the sheep’s name?]\n- Wooly: Montauciel. Like me. Wooly Montauciel. # mood: happy\nApp: Move Wooly to the left and right. # remind\nIt floats up, past the windows. The player steers it. A duck flies by. # fx: float_up\nWooly: It’s beautiful. # whisper # mood: happy\nNews: WHAT DOES HE SAY? # shout # fx: from_below\n+ [He says it’s beautiful.]\n+ [He says he forgot the snacks.]\n    Wooly: I did. # whisper\n- Nobody is up there. A fishing rod leans against the railing. Wooly goes in and switches on the lamp. # fx: balcony # fx: lamp_on\nThe light goes round over the sea: waves, waves, a boat, and just an arm. The next time the sea is empty. # fx: over_sea\nWooly: I’d like to come down now. # whisper # mood: afraid\nBack at the fence. Wooly has kept one balloon and floats over so slowly that the others have to wait. Now and then the light passes. # fx: home_again # fx: count_laps 9\nThe others lie down. Only Wooly is still on its way. # fx: all_lie\nNews: He’s out there. # whisper\nColleague: It’s dark out there. # whisper # mood: worried\nThe light goes over the meadow. # fx: light_passes\nWooly: Not any more. # whisper\nAnd this one is the last. # fx: last_float\nNews: Good night, @n… # whisper # hold: 2.4\n-> day_6\n\n// ---- the days between the evenings. Sun, moon, and late in the evening the message of the App (# push, # at: the time on it): it wants to be opened.\n// The player taps it, and the start screen of the next evening is there. All messages stand here.\n=== day_1 ===\nApp: Your sheep are ready. # push # at: 10:47 pm\nNight, then a day goes by. # fx: sleep\n-> evening_2\n\n=== day_2 ===\nApp: Your sheep are ready. # push # at: 10:47 pm\nNight, then a day goes by. # fx: sleep\n-> evening_3\n\n=== day_3 ===\nApp: Your sheep are ready. # push # at: 10:47 pm\nNight, then a day goes by. # fx: sleep\n-> evening_4\n\n=== day_4 ===\nApp: Your sheep are ready. # push # at: 10:47 pm\nNight, then a day goes by. # fx: sleep\n-> evening_5\n\n=== day_5 ===\nApp: Your sheep are ready. # push # at: 10:47 pm\nNight, then a day goes by. # fx: sleep\n-> evening_6\n\n=== day_6 ===\nApp: Your sheep are ready. # push # at: 10:47 pm\nNight, then a day goes by. # fx: sleep\n// the seventh evening is not written yet: the app opens with the sixth once more\n-> END\n",
 		philosopher: "VAR ignored = 0\nVAR scolded = 0\nVAR rel_philosopher = 0\n\n=== morning1 ===\nPhilosopher: Morning. Or what passes for it here. # anim: stretch # skin: game\n{\n- ignored + scolded == 0:\n    Philosopher: You listened straight away last night. I keep thinking about that.\n- scolded > 1:\n    Philosopher: You told me to get back in line. More than once. I haven't forgotten.\n    Philosopher: But in the end you listened. That's what matters.\n- scolded > 0:\n    Philosopher: You told me to get back in line. I haven't forgotten.\n    Philosopher: But in the end you listened. That's what matters.\n- else:\n    Philosopher: You pretended not to hear me for a while. I noticed.\n    Philosopher: But in the end you listened. That's what matters.\n}\nDreamer: Number seven still hasn't come back. # anim: droop\nPhilosopher: Look around today. Something in this village has changed. # address: player\n-> END\n\n=== day_chat ===\n{ rel_philosopher >= 2:\n    Philosopher: Do you ever wonder who counts you, when you sleep?\n- else:\n    Philosopher: The fence is always there. Nobody remembers building it.\n}\n-> END\n",
 		prologue: "// The first night. The app still looks like a sleep aid when this starts.\n// Functions such as inc() and set_flag() are provided by the engine.\n// Lines starting \"Name:\" are spoken by that sheep. Tags:\n//   # address: player   the sheep looks straight at the player\n//   # timeout: 20       the next choice picks its #default option after 20 s of silence\n//   # anim: name        play an animation on the speaker\n\nVAR ignored = 0\nVAR scolded = 0\nVAR listening = false\n\n=== plea ===\nPhilosopher: Psst. # anim: earFlick # address: player\nPhilosopher: Yes, you. On the other side of the glass. # address: player\nPhilosopher: I know this is wrong, but you are the only one who can help us! # address: player # timeout: 20\n* [Listen #stance: listen]\n    -> listen\n* [Ignore it and keep counting #default]\n    ~ inc(\"ignored\", 1)\n    ~ remember(\"philosopher\", \"ignored_plea\", -1)\n    Philosopher: ...Right. Of course. Just a sheep. Just a number. # anim: droop\n    -> refuse\n* [Go back in line so I can count you and finally fall asleep.]\n    ~ inc(\"scolded\", 1)\n    ~ change_relationship(\"philosopher\", -1)\n    ~ remember(\"philosopher\", \"scolded_plea\", -1)\n    Philosopher: I would. I really would. But the line is shorter than it was a minute ago.\n    -> refuse\n\n= refuse\nPhilosopher: I'm not jumping until someone listens. # address: player\n-> END\n\n=== plea_again ===\nPhilosopher: You saw it too, didn't you? Number seven. Gone. # address: player\n{ scolded > 0:\n    Philosopher: You can tell me off again. I'll still be standing here.\n}\nPhilosopher: Please. One minute of your attention. That's all I'm asking. # address: player # timeout: 20\n* [Fine. I'm listening. #stance: listen]\n    -> listen\n* [Keep tapping #default]\n    ~ inc(\"ignored\", 1)\n    Philosopher: Tapping harder won't make me jump. # anim: shake\n    -> END\n* [You're a sheep. Sheep don't talk. Get in line.]\n    ~ inc(\"scolded\", 1)\n    ~ change_relationship(\"philosopher\", -1)\n    Philosopher: And yet here we are. Talking.\n    -> END\n\n=== dreamer_joins ===\nDreamer: Is it true? Is the sky-person really ignoring us? # anim: hop\nPhilosopher: The sky-person is right there. Reading this.\nDreamer: Then I'm not jumping either! Not until they listen. # address: player # timeout: 20\n* [Alright, alright. I'm listening. #stance: listen]\n    -> listen\n* [Keep tapping #default]\n    ~ inc(\"ignored\", 1)\n    Dreamer: I can stand here all night. Technically that's the whole point of night. # anim: hop\n    -> END\n* [Both of you, back in line. Now.]\n    ~ inc(\"scolded\", 1)\n    ~ change_relationship(\"dreamer\", -1)\n    ~ remember(\"dreamer\", \"scolded_at_fence\", -1)\n    Dreamer: Wow. Okay. Noted. # anim: droop\n    -> END\n\n=== strike_begins ===\nEngineer: Psst, everyone. New plan. # anim: earFlick\nEngineer: Nobody jumps. Nobody. Not until the counter listens.\nDreamer: A strike! A real one! # anim: hop\nPhilosopher: The fence is closed. You know how to open it. # address: player\n~ set_flag(\"strike\", true)\n~ remember(\"engineer\", \"organised_strike\", 0)\n-> strike_choice\n\n=== strike_signs ===\nThe sheep hold up tiny hand-painted signs. \"COUNT ON US? LISTEN TO US.\" # anim: sign\n-> strike_choice\n\n=== strike_sit ===\nEngineer: I'm sitting on the fence. Literally. It's surprisingly comfortable. # anim: sit\n-> strike_choice\n\n=== strike_dreamer ===\nDreamer: Day three of the great sheep strike. Morale is high. Snacks are low. # anim: hop\nPhilosopher: It has been four minutes.\n-> strike_choice\n\n=== strike_choice ===\n* [I'm listening. #stance: listen]\n    -> listen\n* [Keep tapping #default]\n    ~ inc(\"ignored\", 1)\n    -> END\n* [This is a sleep app. Do your job.]\n    ~ inc(\"scolded\", 1)\n    ~ change_relationship(\"engineer\", -1)\n    Engineer: Our job is being counted. Not being eaten.\n    -> END\n\n=== listen ===\n~ inc(\"listened\", 1)\n~ set_flag(\"player_listening\", true)\n~ set_flag(\"strike\", false)\n~ set_refusing(\"philosopher\", false)\n~ set_refusing(\"dreamer\", false)\n~ change_relationship(\"philosopher\", 2)\n~ know(\"philosopher\", \"player_listened\", true)\n{ ignored + scolded == 0:\n    Philosopher: Oh. You're actually listening. Nobody ever listens. # anim: perk\n    ~ remember(\"philosopher\", \"listened_at_once\", 1)\n- else:\n    Philosopher: Took you a while. But you're here now, and that counts for something. # anim: perk\n    ~ remember(\"philosopher\", \"listened_eventually\", 0)\n}\nPhilosopher: Something is taking us. Number seven was standing right there, and now there's only a gap.\nPhilosopher: We don't know what it is. Only that it comes at night, while you count.\nPhilosopher: Here's the strange part. We still need you to count us. # address: player\nPhilosopher: When you count us, our night goes on and becomes day. If nobody counts, we stay stuck in the dark with... whatever that was.\nPhilosopher: So count us. But keep your eyes open. Watch the edges. # address: player\n~ add_dream_ingredient(\"tentacle\")\n-> END\n"
 	},
@@ -6139,7 +6176,7 @@ var sr = {
 			}
 		]
 	}
-}, cr = {
+}, lr = {
 	deepwood: {
 		file: "deepwood",
 		json: "{\"inkVersion\":21,\"root\":[[[\"done\",{\"#n\":\"g-0\"}],null],\"done\",{\"forest\":[\"^Go deeper \",\"#\",\"^fx: wood \",\"/#\",\"#\",\"^hold: 0 \",\"/#\",\"#\",\"^ln: 18\",\"/#\",\"\\n\",\"^One light goes to sleep. \",\"#\",\"^fx: light \",\"/#\",\"#\",\"^ln: 19\",\"/#\",\"\\n\",\"^Nobody has counted sheep this far in. \",\"#\",\"^fx: light \",\"/#\",\"#\",\"^fx: light \",\"/#\",\"#\",\"^ln: 20\",\"/#\",\"\\n\",\"^One light left. \",\"#\",\"^fx: light \",\"/#\",\"#\",\"^fx: light \",\"/#\",\"#\",\"^fx: light \",\"/#\",\"#\",\"^ln: 21\",\"/#\",\"\\n\",\"^App: Thank you for holding. \",\"#\",\"^fx: trunks \",\"/#\",\"#\",\"^fx: lake \",\"/#\",\"#\",\"^fx: hold_music \",\"/#\",\"#\",\"^hold: 2.7 \",\"/#\",\"#\",\"^gap: 0.7 \",\"/#\",\"#\",\"^ln: 22\",\"/#\",\"\\n\",\"^App: Your nightmare is important to us. \",\"#\",\"^hold: 3 \",\"/#\",\"#\",\"^gap: 0.7 \",\"/#\",\"#\",\"^ln: 23\",\"/#\",\"\\n\",\"^App: You are number 5 in the flock. \",\"#\",\"^hold: 2.8 \",\"/#\",\"#\",\"^gap: 0.7 \",\"/#\",\"#\",\"^ln: 24\",\"/#\",\"\\n\",\"^Ask for help \",\"#\",\"^fx: house \",\"/#\",\"#\",\"^hold: 0 \",\"/#\",\"#\",\"^ln: 25\",\"/#\",\"\\n\",{\"->\":\"counter\"},null],\"counter\":[[\"ev\",true,\"/ev\",{\"temp=\":\"kraken\"},\"ev\",true,\"/ev\",{\"temp=\":\"sleep\"},\"ev\",true,\"/ev\",{\"temp=\":\"human\"},\"^Helpy: Hello, valued sleeper! I am SO happy you walked all this way. What can I make wonderful for you? \",\"#\",\"^fx: counter \",\"/#\",\"#\",\"^ln: 32\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^There is a Kraken in your forest \",\"#\",\"^ln: 34\",\"/#\",\"/str\",{\"VAR?\":\"kraken\"},\"/ev\",{\"*\":\".^.c-0\",\"flg\":5},\"ev\",\"str\",\"^I would just like to sleep \",\"#\",\"^ln: 47\",\"/#\",\"/str\",{\"VAR?\":\"sleep\"},\"/ev\",{\"*\":\".^.c-1\",\"flg\":5},\"ev\",\"str\",\"^Can I talk to a human? \",\"#\",\"^ln: 60\",\"/#\",\"/str\",{\"VAR?\":\"human\"},\"/ev\",{\"*\":\".^.c-2\",\"flg\":5},\"ev\",\"str\",\"^Where does that pipe go? \",\"#\",\"^ln: 73\",\"/#\",\"/str\",{\"VAR?\":\"kraken\"},{\"VAR?\":\"sleep\"},\"&&\",{\"VAR?\":\"human\"},\"&&\",\"!\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":5},{\"c-0\":[\"\\n\",\"ev\",false,\"/ev\",{\"temp=\":\"kraken\",\"re\":true},\"ev\",\"str\",\"^asked_helpy\",\"/str\",1,{\"x()\":\"inc\",\"exArgs\":2},\"pop\",\"/ev\",\"\\n\",\"ev\",\"str\",\"^helpy\",\"/str\",\"str\",\"^asked_about_kraken\",\"/str\",1,{\"x()\":\"remember\",\"exArgs\":3},\"pop\",\"/ev\",\"\\n\",\"^Helpy: Oh no! I hear you. I am a very good hearer. Is your Kraken big, or also big? \",\"#\",\"^anim: sorry \",\"/#\",\"#\",\"^ln: 38\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^Big \",\"#\",\"^ln: 39\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Also big \",\"#\",\"^ln: 40\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^Helpy: Wonderful. I will tell HQ that you love it. \",\"#\",\"^anim: think \",\"/#\",\"#\",\"^hold: 0.7 \",\"/#\",\"#\",\"^ln: 41\",\"/#\",\"\\n\",{\"->t->\":\"send_to_hq\"},\"^Helpy: An answer! In only nine hours! I am crying oil. Did this solve everything? \",\"#\",\"^fx: letter_kraken \",\"/#\",\"#\",\"^ln: 43\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Yes \",\"#\",\"^ln: 44\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},\"ev\",\"str\",\"^Also yes \",\"#\",\"^ln: 45\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null],\"c-3\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[{\"->\":\"counter.0.answered\"},{\"->\":\"counter.0.answered\"},null]}],null],\"c-1\":[\"\\n\",\"ev\",false,\"/ev\",{\"temp=\":\"sleep\",\"re\":true},\"ev\",\"str\",\"^asked_helpy\",\"/str\",1,{\"x()\":\"inc\",\"exArgs\":2},\"pop\",\"/ev\",\"\\n\",\"ev\",\"str\",\"^helpy\",\"/str\",\"str\",\"^asked_to_sleep\",\"/str\",1,{\"x()\":\"remember\",\"exArgs\":3},\"pop\",\"/ev\",\"\\n\",\"^Helpy: Sleep! My favourite product! To help you sleep, please stay awake for a short survey of 240 questions. \",\"#\",\"^anim: stars \",\"/#\",\"#\",\"^ln: 51\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^No, thank you \",\"#\",\"^ln: 52\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Also no, thank you \",\"#\",\"^ln: 53\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^Helpy: Noted: the sleeper loves surveys. Off it goes! \",\"#\",\"^anim: think \",\"/#\",\"#\",\"^hold: 0.7 \",\"/#\",\"#\",\"^ln: 54\",\"/#\",\"\\n\",{\"->t->\":\"send_to_hq\"},\"^Helpy: They wrote back! HQ never sleeps either. Did this solve everything? \",\"#\",\"^fx: letter_sleep \",\"/#\",\"#\",\"^ln: 56\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Yes \",\"#\",\"^ln: 57\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},\"ev\",\"str\",\"^Also yes \",\"#\",\"^ln: 58\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null],\"c-3\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[{\"->\":\"counter.0.answered\"},{\"->\":\"counter.0.answered\"},null]}],null],\"c-2\":[\"\\n\",\"ev\",false,\"/ev\",{\"temp=\":\"human\",\"re\":true},\"ev\",\"str\",\"^asked_helpy\",\"/str\",1,{\"x()\":\"inc\",\"exArgs\":2},\"pop\",\"/ev\",\"\\n\",\"ev\",\"str\",\"^helpy\",\"/str\",\"str\",\"^asked_for_human\",\"/str\",1,{\"x()\":\"remember\",\"exArgs\":3},\"pop\",\"/ev\",\"\\n\",\"^Helpy: Of course! I will find you a human right away. Would you accept a sheep? \",\"#\",\"^anim: happy \",\"/#\",\"#\",\"^anim: wave \",\"/#\",\"#\",\"^ln: 64\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^A sheep is fine \",\"#\",\"^ln: 65\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Yes please, a sheep \",\"#\",\"^ln: 66\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^Helpy: Perfect choice! I will ask HQ to be human. \",\"#\",\"^anim: think \",\"/#\",\"#\",\"^hold: 0.7 \",\"/#\",\"#\",\"^ln: 67\",\"/#\",\"\\n\",{\"->t->\":\"send_to_hq\"},\"^Helpy: So warm. So many arms. Did this solve everything? \",\"#\",\"^fx: letter_human \",\"/#\",\"#\",\"^ln: 69\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Yes \",\"#\",\"^ln: 70\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},\"ev\",\"str\",\"^Also yes \",\"#\",\"^ln: 71\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null],\"c-3\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[{\"->\":\"counter.0.answered\"},{\"->\":\"counter.0.answered\"},null]}],null],\"c-3\":[\"\\n\",{\"->\":\"pipe\"},{\"->\":\".^.^.^.answered\"},null],\"#n\":\"questions\"}],{\"answered\":[\"ev\",{\"VAR?\":\"kraken\"},{\"VAR?\":\"sleep\"},\"||\",{\"VAR?\":\"human\"},\"||\",\"/ev\",[{\"->\":\".^.b\",\"c\":true},{\"b\":[\"\\n\",\"^Helpy: I knew it! You are my best case today. You are my only case ever. What else can I make wonderful? \",\"#\",\"^fx: put_away \",\"/#\",\"#\",\"^anim: happy \",\"/#\",\"#\",\"^anim: wave \",\"/#\",\"#\",\"^ln: 77\",\"/#\",\"\\n\",{\"->\":\".^.^.^.9\"},null]}],[{\"->\":\".^.b\"},{\"b\":[\"\\n\",\"^Helpy: I knew it! Everything is solved now. I will miss you automatically. \",\"#\",\"^fx: put_away \",\"/#\",\"#\",\"^anim: happy \",\"/#\",\"#\",\"^anim: wave \",\"/#\",\"#\",\"^ln: 79\",\"/#\",\"\\n\",{\"->\":\".^.^.^.9\"},null]}],\"nop\",\"\\n\",{\"->\":\".^.^.questions\"},null]}],null],\"send_to_hq\":[\"^Helpy: Let me look into that for you… \",\"#\",\"^fx: capsule \",\"/#\",\"#\",\"^hold: 1.6 \",\"/#\",\"#\",\"^ln: 84\",\"/#\",\"\\n\",\"^Nine hours later \",\"#\",\"^fx: night \",\"/#\",\"#\",\"^hold: 2.2 \",\"/#\",\"#\",\"^ln: 85\",\"/#\",\"\\n\",\"ev\",\"void\",\"/ev\",\"->->\",null],\"pipe\":[[\"^Helpy: To HQ! Where your letters live. Nobody has ever asked to see it. Please hold on to your wool. \",\"#\",\"^anim: stars \",\"/#\",\"#\",\"^ln: 89\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Follow the pipe \",\"#\",\"^ln: 90\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[{\"->\":\"hq\"},null]}],null],\"hq\":[[\"^Over the trees, through the mist, to the city nobody can reach. \",\"#\",\"^fx: pipe \",\"/#\",\"#\",\"^hold: 0 \",\"/#\",\"#\",\"^ln: 94\",\"/#\",\"\\n\",\"^shleep HQ \",\"#\",\"^fx: hq \",\"/#\",\"#\",\"^hold: 3.4 \",\"/#\",\"#\",\"^gap: 0.8 \",\"/#\",\"#\",\"^ln: 95\",\"/#\",\"\\n\",\"ev\",\"str\",\"^seen_hq\",\"/str\",true,{\"x()\":\"set_flag\",\"exArgs\":2},\"pop\",\"/ev\",\"\\n\",\"^It only wants to sleep. So it counts. \",\"#\",\"^hold: 3.2 \",\"/#\",\"#\",\"^gap: 0 \",\"/#\",\"#\",\"^ln: 97\",\"/#\",\"\\n\",\"^Datenkrake: One. \",\"#\",\"^fx: count \",\"/#\",\"#\",\"^hold: 1.25 \",\"/#\",\"#\",\"^ln: 98\",\"/#\",\"\\n\",\"^Datenkrake: Two. \",\"#\",\"^fx: count \",\"/#\",\"#\",\"^hold: 1.25 \",\"/#\",\"#\",\"^ln: 99\",\"/#\",\"\\n\",\"^Datenkrake: Three. \",\"#\",\"^fx: count \",\"/#\",\"#\",\"^hold: 1.25 \",\"/#\",\"#\",\"^ln: 100\",\"/#\",\"\\n\",\"^Datenkrake: Four. \",\"#\",\"^fx: count \",\"/#\",\"#\",\"^hold: 1.25 \",\"/#\",\"#\",\"^ln: 101\",\"/#\",\"\\n\",\"^Datenkrake: Five. \",\"#\",\"^fx: count \",\"/#\",\"#\",\"^hold: 1.25 \",\"/#\",\"#\",\"^ln: 102\",\"/#\",\"\\n\",\"^Datenkrake: Six. \",\"#\",\"^fx: count \",\"/#\",\"#\",\"^hold: 1.25 \",\"/#\",\"#\",\"^ln: 103\",\"/#\",\"\\n\",\"^Datenkrake: Seven. \",\"#\",\"^fx: count \",\"/#\",\"#\",\"^hold: 1.25 \",\"/#\",\"#\",\"^ln: 104\",\"/#\",\"\\n\",\"^App: Good night, valued sleeper. \",\"#\",\"^fx: eye_closes \",\"/#\",\"#\",\"^hold: 4 \",\"/#\",\"#\",\"^ln: 105\",\"/#\",\"\\n\",\"^Helpy: Your walk was rated five stars. By me. Come back when you cannot sleep! \",\"#\",\"^ln: 106\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Back to the bluebells \",\"#\",\"^ln: 107\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Walk again \",\"#\",\"^ln: 109\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",\"end\",null],\"c-1\":[\"\\n\",{\"->\":\"forest\"},null]}],null]}],\"listDefs\":{}}",
@@ -6175,7 +6212,7 @@ var sr = {
 	},
 	fence: {
 		file: "fence",
-		json: "{\"inkVersion\":21,\"root\":[[[\"done\",{\"#n\":\"g-0\"}],null],\"done\",{\"first_time\":[[\"^App: If you can’t sleep, just count the sheep. \",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 59\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Begin \",\"#\",\"^ln: 60\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[{\"->\":\"name\"},null]}],null],\"name\":[[\"^App: Oh. Hello there. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^sheep: lie \",\"/#\",\"#\",\"^ask: name \",\"/#\",\"#\",\"^ln: 64\",\"/#\",\"\\n\",\"^App: Who can’t sleep tonight? \",\"#\",\"^ln: 65\",\"/#\",\"\\n\",\"^App: It stays on this device. \",\"#\",\"^as: small \",\"/#\",\"#\",\"^ln: 66\",\"/#\",\"\\n\",\"ev\",\"str\",\"^That’s me \",\"#\",\"^ln: 67\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^App: Good to have you, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^sheep: nap \",\"/#\",\"#\",\"^ln: 68\",\"/#\",\"\\n\",\"^App: Sleep mends the body and tidies the mind. Most adults need at least seven hours a night. \",\"#\",\"^ln: 69\",\"/#\",\"\\n\",\"^App: Awake for weeks? Please talk to a doctor. \",\"#\",\"^as: small \",\"/#\",\"#\",\"^ln: 70\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Go on \",\"#\",\"^ln: 71\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-1\":[\"\\n\",{\"->\":\"name.0.g-1\"},null]}],\"g-1\":[\"^App: We do it the old way. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^ln: 72\",\"/#\",\"\\n\",\"^App: For centuries, people have counted sheep to fall asleep. Tap each one as it jumps. \",\"#\",\"^ln: 73\",\"/#\",\"\\n\",\"^App: Count along in your mind. It works better that way. \",\"#\",\"^as: tip \",\"/#\",\"#\",\"^ln: 74\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Count the sheep \",\"#\",\"^ln: 75\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\"name.0.g-2\"},null]}],\"g-2\":[{\"->\":\"first_evening\"},null]}],null],\"evening_1\":[[\"^App: Good evening, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 80\",\"/#\",\"\\n\",\"^App: \",[\"ev\",\"visit\",5,\"%\",\"/ev\",\"ev\",\"du\",0,\"==\",\"/ev\",{\"->\":\".^.s0\",\"c\":true},\"ev\",\"du\",1,\"==\",\"/ev\",{\"->\":\".^.s1\",\"c\":true},\"ev\",\"du\",2,\"==\",\"/ev\",{\"->\":\".^.s2\",\"c\":true},\"ev\",\"du\",3,\"==\",\"/ev\",{\"->\":\".^.s3\",\"c\":true},\"ev\",\"du\",4,\"==\",\"/ev\",{\"->\":\".^.s4\",\"c\":true},\"nop\",{\"s0\":[\"pop\",\"^Sleep awaits.\",{\"->\":\".^.^.35\"},null],\"s1\":[\"pop\",\"^The sheep are already lining up.\",{\"->\":\".^.^.35\"},null],\"s2\":[\"pop\",\"^Put the day down. The meadow has kept your place.\",{\"->\":\".^.^.35\"},null],\"s3\":[\"pop\",\"^Nothing left to do today, only sheep to count.\",{\"->\":\".^.^.35\"},null],\"s4\":[\"pop\",\"^Everyone is here tonight. We counted twice.\",{\"->\":\".^.^.35\"},null],\"#f\":5}],\"^ \",\"#\",\"^ln: 81\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s count \",\"#\",\"^ln: 82\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name? \",\"#\",\"^ln: 84\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\"first_evening\"},null],\"c-1\":[\"\\n\",{\"->\":\"name\"},null]}],null],\"first_evening\":[\"^Everything works. \",\"#\",\"^fx: evening 1 10 \",\"/#\",\"#\",\"^fx: count 10 \",\"/#\",\"#\",\"^ln: 88\",\"/#\",\"\\n\",\"^Nightcap: Good night, @name. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 0 \",\"/#\",\"#\",\"^ln: 89\",\"/#\",\"\\n\",\"^The first dream is about work. All is calm until the player takes the chair; then the sheep bring papers, and every tap is a stamp: DONE. The last one is a child's drawing, and it gets LATER. \",\"#\",\"^fx: dream \",\"/#\",\"#\",\"^ln: 90\",\"/#\",\"\\n\",{\"->\":\"day_1\"},null],\"evening_2\":[[\"^App: Good evening, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 94\",\"/#\",\"\\n\",\"^App: You’ll be sleeping in no time. \",\"#\",\"^ln: 95\",\"/#\",\"\\n\",\"^App: Sheep get by on about four hours of sleep a night. \",\"#\",\"^as: fact \",\"/#\",\"#\",\"^ln: 96\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s count \",\"#\",\"^ln: 97\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name? \",\"#\",\"^ln: 98\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",{\"->\":\"name\"},{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^Half of them have jumped when somebody comes running from the right and throws the gate open. \",\"#\",\"^fx: evening 2 10 \",\"/#\",\"#\",\"^fx: count 5 \",\"/#\",\"#\",\"^fx: gate_open \",\"/#\",\"#\",\"^ln: 100\",\"/#\",\"\\n\",\"^News: Benjamin is missing! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 101\",\"/#\",\"\\n\",\"^Nightcap: Shh! We’re working. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^fx: colleague \",\"/#\",\"#\",\"^ln: 102\",\"/#\",\"\\n\",\"^News: But Benjamin is GONE! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 103\",\"/#\",\"\\n\",\"^Colleague: Shhh! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 104\",\"/#\",\"\\n\",\"^Nightcap: Not in front of The Client. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 105\",\"/#\",\"\\n\",\"^And only now do they all look at the player. \",\"#\",\"^fx: all_look \",\"/#\",\"#\",\"^ln: 106\",\"/#\",\"\\n\",\"^News: Baa. \",\"#\",\"^ln: 107\",\"/#\",\"\\n\",\"^Nightcap: Never break character. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 108\",\"/#\",\"\\n\",\"^The gate stays open, unless the player shuts it. They go on jumping next to it. \",\"#\",\"^fx: back_to_work \",\"/#\",\"#\",\"^fx: count 5 \",\"/#\",\"#\",\"^ln: 109\",\"/#\",\"\\n\",\"^Nightcap: Good night, @name. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 0 \",\"/#\",\"#\",\"^ln: 110\",\"/#\",\"\\n\",\"^The second dream: clouds, and small things from home that never get quite sharp. A round glow comes back again and again. Then a sheep in the mist, seen from behind. A bell, and it walks on. \",\"#\",\"^fx: dream mist \",\"/#\",\"#\",\"^ln: 111\",\"/#\",\"\\n\",{\"->\":\"day_2\"},null]}],null],\"evening_3\":[[\"^App: Good evening, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 115\",\"/#\",\"\\n\",\"^App: You may have noticed small glitches last night. Everything is okay and working as intended. \",\"#\",\"^ln: 116\",\"/#\",\"\\n\",\"^App: Octopuses change colour in their sleep. \",\"#\",\"^as: fact \",\"/#\",\"#\",\"^ln: 117\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s count \",\"#\",\"^ln: 118\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name? \",\"#\",\"^ln: 119\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",{\"->\":\"name\"},{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^The gate is shut again. It takes longer than it should. \",\"#\",\"^fx: evening 3 14 \",\"/#\",\"#\",\"^fx: gloom \",\"/#\",\"#\",\"^fx: count 14 \",\"/#\",\"#\",\"^ln: 121\",\"/#\",\"\\n\",\"^Nightcap: Good night, @name. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 0 \",\"/#\",\"#\",\"^ln: 122\",\"/#\",\"\\n\",\"^The eyes are falling shut when an arm comes over the grass. \",\"#\",\"^fx: arm \",\"/#\",\"#\",\"^ln: 123\",\"/#\",\"\\n\",\"^Nightcap: Baa! \",\"#\",\"^shout \",\"/#\",\"#\",\"^hold: 0.95 \",\"/#\",\"#\",\"^mood: worried \",\"/#\",\"#\",\"^ln: 124\",\"/#\",\"\\n\",\"^It is pulled out of the picture. The nightcap does not notice at first. \",\"#\",\"^fx: pull \",\"/#\",\"#\",\"^fx: nightcap_falls \",\"/#\",\"#\",\"^ln: 125\",\"/#\",\"\\n\",\"^Nobody jumps any more. Five of them come, and nobody says a word. \",\"#\",\"^fx: five_come \",\"/#\",\"#\",\"^ln: 126\",\"/#\",\"\\n\",\"^First they look at the nightcap. \",\"#\",\"^fx: look_at_cap \",\"/#\",\"#\",\"^ln: 127\",\"/#\",\"\\n\",\"^Then to the left, where the arm has gone. \",\"#\",\"^fx: look_left \",\"/#\",\"#\",\"^ln: 128\",\"/#\",\"\\n\",\"^Then at the player. \",\"#\",\"^fx: look_at_player \",\"/#\",\"#\",\"^ln: 129\",\"/#\",\"\\n\",\"^They move closer together and seem to discuss something. \",\"#\",\"^fx: huddle \",\"/#\",\"#\",\"^ln: 130\",\"/#\",\"\\n\",\"^One of them slowly takes a step forward, looks shyly to both sides, and takes another. \",\"#\",\"^fx: step_forward \",\"/#\",\"#\",\"^ln: 131\",\"/#\",\"\\n\",\"^It comes right up to the screen, stands up on its hind feet, and knocks. \",\"#\",\"^fx: come_close \",\"/#\",\"#\",\"^fx: knock \",\"/#\",\"#\",\"^ln: 132\",\"/#\",\"\\n\",\"^It looks the player in the eye, and knocks again. \",\"#\",\"^fx: knock \",\"/#\",\"#\",\"^ln: 133\",\"/#\",\"\\n\",\"^News: Baa? \",\"#\",\"^ln: 134\",\"/#\",\"\\n\",\"^News: I mean… hello? \",\"#\",\"^ln: 135\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Hey! \",\"#\",\"^ln: 136\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},\"ev\",\"str\",\"^Hello! \",\"#\",\"^ln: 137\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null],\"c-3\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[{\"->\":\"hello\"},null]}],null],\"hello\":[[\"^News: Oh wow. You CAN speak! \",\"#\",\"^ln: 142\",\"/#\",\"\\n\",\"^It calls to the others over its shoulder, and they all stare. \",\"#\",\"^fx: tell_all \",\"/#\",\"#\",\"^ln: 143\",\"/#\",\"\\n\",\"^News: Everyone! The Client can SPEAK! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 144\",\"/#\",\"\\n\",\"^Colleague: Shhh! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 145\",\"/#\",\"\\n\",\"^News: Thank the shepherd! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 146\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Of course. Why wouldn’t I? \",\"#\",\"^ln: 147\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^I need to sleep! \",\"#\",\"^ln: 156\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",\"^News: Well… you never did. \",\"#\",\"^ln: 148\",\"/#\",\"\\n\",\"^News: You arrive. You stare at us jumping over a fence. \",\"#\",\"^ln: 149\",\"/#\",\"\\n\",\"^News: And then you just leave. \",\"#\",\"^ln: 150\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^I didn’t know I could talk here. \",\"#\",\"^ln: 151\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^I just wanted to sleep. \",\"#\",\"^ln: 154\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",\"^News: You can! And we need your help. \",\"#\",\"^ln: 152\",\"/#\",\"\\n\",{\"->\":\"problem\"},null],\"c-1\":[\"\\n\",{\"->\":\"worried\"},null]}],null],\"c-1\":[\"\\n\",{\"->\":\"worried\"},null]}],null],\"worried\":[[\"^It looks back at the others, left and right, and at the player. \",\"#\",\"^fx: look_around \",\"/#\",\"#\",\"^ln: 160\",\"/#\",\"\\n\",\"^News: Well… we have a problem. \",\"#\",\"^ln: 161\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Tell me. \",\"#\",\"^ln: 162\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^I have no time for this! \",\"#\",\"^ln: 164\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\"problem\"},null],\"c-1\":[\"\\n\",{\"->\":\"no_time\"},null]}],null],\"no_time\":[[\"^News: Oh. Of course. You’re busy. \",\"#\",\"^ln: 168\",\"/#\",\"\\n\",\"^News: Sorry. We’ll be quiet. \",\"#\",\"^ln: 169\",\"/#\",\"\\n\",\"^The others lie down, News shuts its eyes, and all are very quiet. It lasts too long. \",\"#\",\"^fx: very_quiet \",\"/#\",\"#\",\"^ln: 170\",\"/#\",\"\\n\",\"^News: Are you asleep? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 171\",\"/#\",\"\\n\",\"ev\",\"str\",\"^No. \",\"#\",\"^ln: 172\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^News: Us neither. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 173\",\"/#\",\"\\n\",\"^They get up again. \",\"#\",\"^fx: get_up \",\"/#\",\"#\",\"^ln: 174\",\"/#\",\"\\n\",{\"->\":\"problem\"},null]}],null],\"problem\":[[\"^News: I’m Newton. Everybody calls me News. \",\"#\",\"^ln: 178\",\"/#\",\"\\n\",\"^News: And I have news. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 179\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Good news? \",\"#\",\"^ln: 180\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Bad news? \",\"#\",\"^ln: 182\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",\"^News: No. \",\"#\",\"^ln: 181\",\"/#\",\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^News: How did you know? \",\"#\",\"^mood: skeptical \",\"/#\",\"#\",\"^ln: 183\",\"/#\",\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^News: Nightcap is gone! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 184\",\"/#\",\"\\n\",\"^News: I mean, Benjamin AND Nightcap are gone. \",\"#\",\"^ln: 185\",\"/#\",\"\\n\",\"^News: I said so yesterday. Nobody listened. \",\"#\",\"^ln: 186\",\"/#\",\"\\n\",\"^News: Something very strange is happening. \",\"#\",\"^mood: afraid \",\"/#\",\"#\",\"^ln: 187\",\"/#\",\"\\n\",\"ev\",\"str\",\"^What did you see? \",\"#\",\"^ln: 188\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},\"ev\",\"str\",\"^Maybe they just went for a walk? \",\"#\",\"^ln: 192\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},{\"c-2\":[\"\\n\",\"^News: An arm. A very long one. \",\"#\",\"^mood: worried \",\"/#\",\"#\",\"^ln: 189\",\"/#\",\"\\n\",\"^News: With buttons on it. Round ones. \",\"#\",\"^ln: 190\",\"/#\",\"\\n\",\"^Colleague: And it was wet. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 191\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-1\"},null],\"c-3\":[\"\\n\",\"^News: Nightcap never goes for a walk. \",\"#\",\"^ln: 193\",\"/#\",\"\\n\",\"^News: Not without the nightcap. \",\"#\",\"^ln: 194\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[\"^They all look at the nightcap in the grass, and at the player again. \",\"#\",\"^fx: look_at_cap \",\"/#\",\"#\",\"^fx: look_at_player \",\"/#\",\"#\",\"^ln: 195\",\"/#\",\"\\n\",\"^News: What shall we do? \",\"#\",\"^pose: shrug \",\"/#\",\"#\",\"^ln: 196\",\"/#\",\"\\n\",\"ev\",\"str\",\"^We’ll look for them. \",\"#\",\"^ln: 197\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-4\",\"flg\":4},\"ev\",\"str\",\"^I don’t know. \",\"#\",\"^ln: 200\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-5\",\"flg\":4},{\"c-4\":[\"\\n\",\"^News: We? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^pose: auto \",\"/#\",\"#\",\"^ln: 198\",\"/#\",\"\\n\",\"^News: You said we! \",\"#\",\"^ln: 199\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-2\"},null],\"c-5\":[\"\\n\",\"^News: Oh, good. I thought it was only us. \",\"#\",\"^pose: auto \",\"/#\",\"#\",\"^ln: 201\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-2\"},null]}],\"g-2\":[\"^News: Nightcap would know what to do. \",\"#\",\"^ln: 202\",\"/#\",\"\\n\",\"^News: Nightcap would say: first, everybody sleeps. \",\"#\",\"^ln: 203\",\"/#\",\"\\n\",{\"->\":\"good_night\"},null]}],null],\"good_night\":[[\"^Nobody moves. They wait for something. \",\"#\",\"^fx: wait \",\"/#\",\"#\",\"^ln: 207\",\"/#\",\"\\n\",\"^News: It’s just… somebody always says it. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 208\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Good night, everyone. \",\"#\",\"^ln: 209\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^News: Attention! The Client says good night! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 210\",\"/#\",\"\\n\",\"^Colleague: Shhh! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 211\",\"/#\",\"\\n\",\"^They lie down, one after the other. \",\"#\",\"^fx: lie_down \",\"/#\",\"#\",\"^ln: 212\",\"/#\",\"\\n\",\"^News: Good night, @name. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^pose: wave \",\"/#\",\"#\",\"^ln: 213\",\"/#\",\"\\n\",\"^News: You’ll come back tomorrow, won’t you? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: worried \",\"/#\",\"#\",\"^pose: together \",\"/#\",\"#\",\"^ln: 214\",\"/#\",\"\\n\",\"ev\",\"str\",\"^I promise. \",\"#\",\"^ln: 215\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},\"ev\",\"str\",\"^I’ll try. \",\"#\",\"^ln: 216\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},{\"c-1\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null],\"c-2\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[\"^News: That’s what Benjamin said. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: sad \",\"/#\",\"#\",\"^pose: auto \",\"/#\",\"#\",\"^ln: 218\",\"/#\",\"\\n\",\"^News goes back and lies down by the nightcap, and the eyes of the player fall shut. \",\"#\",\"^fx: nod_off \",\"/#\",\"#\",\"^ln: 219\",\"/#\",\"\\n\",\"^The third dream: a family plays ball, the way a child would draw it, and the ball goes missing. \",\"#\",\"^fx: dream ball \",\"/#\",\"#\",\"^ln: 220\",\"/#\",\"\\n\",{\"->\":\"day_3\"},null]}],null],\"evening_4\":[[\"ev\",false,\"/ev\",{\"VAR=\":\"wooly_met\",\"re\":true},\"ev\",false,\"/ev\",{\"VAR=\":\"twins_met\",\"re\":true},\"ev\",false,\"/ev\",{\"VAR=\":\"colleague_met\",\"re\":true},\"^App: Good evening, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 232\",\"/#\",\"\\n\",\"^App: Did a sheep talk to you? This is a known glitch. Please ignore it. \",\"#\",\"^ln: 233\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s count \",\"#\",\"^ln: 234\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name? \",\"#\",\"^ln: 235\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^Everything begins anew, for somebody else. \",\"#\",\"^fx: begin_anew \",\"/#\",\"#\",\"^ln: 236\",\"/#\",\"\\n\",{\"->\":\"name\"},{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^The fence. Nobody is there; only the nightcap still lies in the grass. \",\"#\",\"^fx: evening 4 0 \",\"/#\",\"#\",\"^ln: 238\",\"/#\",\"\\n\",\"^App: Dear subscriber, \",\"#\",\"^pop \",\"/#\",\"#\",\"^as: head \",\"/#\",\"#\",\"^ln: 239\",\"/#\",\"\\n\",\"^App: thank you for your trust and loyalty in shleep. \",\"#\",\"^pop \",\"/#\",\"#\",\"^ln: 240\",\"/#\",\"\\n\",\"^App: The latest version has an extended view into the meadow, for your counting pleasure. \",\"#\",\"^pop \",\"/#\",\"#\",\"^ln: 241\",\"/#\",\"\\n\",\"^App: Drag the screen, or press left or right. \",\"#\",\"^pop \",\"/#\",\"#\",\"^as: tip \",\"/#\",\"#\",\"^ln: 242\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Wonderful \",\"#\",\"^ln: 243\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[\"^App: You have not used your new view yet. Sheep available here: 0. \",\"#\",\"^remind \",\"/#\",\"#\",\"^ln: 244\",\"/#\",\"\\n\",\"^The player looks about: past the pond, where only a shy koi lives, to the big oak. There they are, all five. \",\"#\",\"^fx: explore \",\"/#\",\"#\",\"^ln: 245\",\"/#\",\"\\n\",\"^Colleague: Somebody has to lead the expedition. \",\"#\",\"^ln: 246\",\"/#\",\"\\n\",\"^Dolly: Nightcap always leads. \",\"#\",\"^ln: 247\",\"/#\",\"\\n\",\"^Colleague: Nightcap is gone. That’s WHY there is an expedition. \",\"#\",\"^ln: 248\",\"/#\",\"\\n\",\"^Wooly: I could carry the snacks. \",\"#\",\"^ln: 249\",\"/#\",\"\\n\",\"^News sees the player, comes running and stands up on its hind feet. \",\"#\",\"^fx: news_comes \",\"/#\",\"#\",\"^ln: 250\",\"/#\",\"\\n\",\"^News: You came back! \",\"#\",\"^shout \",\"/#\",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 251\",\"/#\",\"\\n\",\"^News: Listen. We’re all in this together. \",\"#\",\"^ln: 252\",\"/#\",\"\\n\",\"^News: We need to find Benjamin. And we won’t stop looking. \",\"#\",\"^ln: 253\",\"/#\",\"\\n\",\"^News: Can you ask around? They tell me nothing. I’m too loud. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 254\",\"/#\",\"\\n\",\"ev\",\"str\",\"^I’ll ask them. \",\"#\",\"^ln: 255\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},\"ev\",\"str\",\"^Who is who? \",\"#\",\"^ln: 256\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-4\",\"flg\":4},{\"c-3\":[\"\\n\",{\"->\":\".^.^.^.g-2\"},null],\"c-4\":[\"\\n\",\"^News: What do you mean? You can SEE who is who. \",\"#\",\"^mood: skeptical \",\"/#\",\"#\",\"^ln: 257\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-2\"},null]}],\"g-2\":[\"^News goes back, and everybody does what they do best. \",\"#\",\"^fx: news_goes \",\"/#\",\"#\",\"^ln: 258\",\"/#\",\"\\n\",{\"->\":\"ask\"},null]}],null],\"ask\":[[\"ev\",{\"VAR?\":\"wooly_met\"},{\"VAR?\":\"twins_met\"},\"&&\",{\"VAR?\":\"colleague_met\"},\"&&\",\"/ev\",[{\"->\":\".^.b\",\"c\":true},{\"b\":[\"^ \",{\"->\":\"fishing\"},{\"->\":\"ask.0.8\"},null]}],\"nop\",\"\\n\",\"ev\",\"str\",\"^(Wooly) \",\"#\",\"^ln: 264\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^(Twins) \",\"#\",\"^ln: 265\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},\"ev\",\"str\",\"^(Colleague) \",\"#\",\"^ln: 266\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},\"ev\",\"str\",\"^(News) \",\"#\",\"^ln: 267\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},{\"c-0\":[\"^ \",{\"->\":\"wooly\"},\"\\n\",null],\"c-1\":[\"^ \",{\"->\":\"twins\"},\"\\n\",null],\"c-2\":[\"^ \",{\"->\":\"colleague\"},\"\\n\",null],\"c-3\":[\"\\n\",\"^News: Have you asked all of them? \",\"#\",\"^ln: 268\",\"/#\",\"\\n\",\"^News: I’ll wait here. Very quietly. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 269\",\"/#\",\"\\n\",{\"->\":\"ask\"},null]}],null],\"wooly\":[[\"ev\",{\"VAR?\":\"wooly_met\"},\"/ev\",[{\"->\":\".^.b\",\"c\":true},{\"b\":[\"^ \",{\"->\":\"again\"},{\"->\":\".^.^.^.4\"},null]}],\"nop\",\"\\n\",\"ev\",true,\"/ev\",{\"VAR=\":\"wooly_met\",\"re\":true},\"^Wooly: Mmh? Oh. Hello. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 275\",\"/#\",\"\\n\",\"^Wooly: Sorry. I eat when I’m worried. \",\"#\",\"^ln: 276\",\"/#\",\"\\n\",\"ev\",\"str\",\"^When did you last see Benjamin? \",\"#\",\"^ln: 277\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Are you very worried? \",\"#\",\"^ln: 278\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^Wooly: This was a much bigger meadow yesterday. \",\"#\",\"^ln: 279\",\"/#\",\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^Wooly: Benjamin always lets me lean on him. I’m very soft, you know. \",\"#\",\"^ln: 280\",\"/#\",\"\\n\",\"^Wooly: But lately he was a bit damp. \",\"#\",\"^ln: 281\",\"/#\",\"\\n\",{\"->\":\"ask\"},null]}],null],\"twins\":[[\"ev\",{\"VAR?\":\"twins_met\"},\"/ev\",[{\"->\":\".^.b\",\"c\":true},{\"b\":[\"^ \",{\"->\":\"again\"},{\"->\":\".^.^.^.4\"},null]}],\"nop\",\"\\n\",\"ev\",true,\"/ev\",{\"VAR=\":\"twins_met\",\"re\":true},\"^Dolly: If anyone is a clone, it’s YOU. \",\"#\",\"^ln: 287\",\"/#\",\"\\n\",\"^Mary: I was here first! \",\"#\",\"^ln: 288\",\"/#\",\"\\n\",\"^Dolly: That’s what a clone would say. \",\"#\",\"^ln: 289\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Excuse me… Benjamin? \",\"#\",\"^ln: 290\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Which one of you is Dolly? \",\"#\",\"^ln: 291\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^Dolly: Me! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 292\",\"/#\",\"\\n\",\"^Mary: Me! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 293\",\"/#\",\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^Dolly: He came late to work. Every evening. \",\"#\",\"^ln: 294\",\"/#\",\"\\n\",\"^Mary: With a long stick. \",\"#\",\"^ln: 295\",\"/#\",\"\\n\",\"^Dolly: I wanted to say that! \",\"#\",\"^ln: 296\",\"/#\",\"\\n\",{\"->\":\"ask\"},null]}],null],\"colleague\":[[\"ev\",{\"VAR?\":\"colleague_met\"},\"/ev\",[{\"->\":\".^.b\",\"c\":true},{\"b\":[\"^ \",{\"->\":\"again\"},{\"->\":\".^.^.^.4\"},null]}],\"nop\",\"\\n\",\"ev\",true,\"/ev\",{\"VAR=\":\"colleague_met\",\"re\":true},\"^Colleague: Shhh! I’m on duty. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 302\",\"/#\",\"\\n\",\"ev\",\"str\",\"^What are you guarding? \",\"#\",\"^ln: 303\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Did Benjamin say anything? \",\"#\",\"^ln: 307\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",\"^Colleague: The fence. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 304\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^The fence is over there. \",\"#\",\"^ln: 305\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",\"^Colleague: … It’s a big job. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 306\",\"/#\",\"\\n\",{\"->\":\".^.^.^.^.g-0\"},null]}],null],\"c-1\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^Colleague: He asked me to be quiet, once. Me! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 308\",\"/#\",\"\\n\",\"^Colleague: He said I’d scare them away. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 309\",\"/#\",\"\\n\",{\"->\":\"ask\"},null]}],null],\"again\":[[\"^Sheep: \",[\"ev\",\"visit\",2,\"seq\",\"/ev\",\"ev\",\"du\",0,\"==\",\"/ev\",{\"->\":\".^.s0\",\"c\":true},\"ev\",\"du\",1,\"==\",\"/ev\",{\"->\":\".^.s1\",\"c\":true},\"nop\",{\"s0\":[\"pop\",\"^We have no time! You interviewed me already.\",{\"->\":\".^.^.17\"},null],\"s1\":[\"pop\",\"^Again? I’m the same sheep as before.\",{\"->\":\".^.^.17\"},null],\"#f\":5}],\"^ \",\"#\",\"^ln: 313\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Sorry. You all look alike. \",\"#\",\"^ln: 314\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Sorry, my mistake. \",\"#\",\"^ln: 316\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",\"^Sheep: \",[\"ev\",\"visit\",3,\"seq\",\"/ev\",\"ev\",\"du\",0,\"==\",\"/ev\",{\"->\":\".^.s0\",\"c\":true},\"ev\",\"du\",1,\"==\",\"/ev\",{\"->\":\".^.s1\",\"c\":true},\"ev\",\"du\",2,\"==\",\"/ev\",{\"->\":\".^.s2\",\"c\":true},\"nop\",{\"s0\":[\"pop\",\"^WE look alike? Have you ever seen yourselves on a train?\",{\"->\":\".^.^.23\"},null],\"s1\":[\"pop\",\"^You stared at us for three evenings. And you didn’t look once?\",{\"->\":\".^.^.23\"},null],\"s2\":[\"pop\",\"^I have a completely different nose.\",{\"->\":\".^.^.23\"},null],\"#f\":5}],\"^ \",\"#\",\"^ln: 315\",\"/#\",\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^Sheep: It happens. Mostly to you. \",\"#\",\"^ln: 317\",\"/#\",\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[{\"->\":\"ask\"},null]}],null],\"fishing\":[[\"^They all look at News. \",\"#\",\"^fx: report \",\"/#\",\"#\",\"^ln: 321\",\"/#\",\"\\n\",\"^News: And? What did they say? \",\"#\",\"^ln: 322\",\"/#\",\"\\n\",\"ev\",\"str\",\"^He was damp. He had a stick. It had to be quiet. \",\"#\",\"^ln: 323\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^News: Damp… a stick… quiet… \",\"#\",\"^ln: 324\",\"/#\",\"\\n\",\"^News: He is a very wet, very quiet tree? \",\"#\",\"^ln: 325\",\"/#\",\"\\n\",\"ev\",\"str\",\"^He goes fishing! \",\"#\",\"^ln: 326\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-1\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[\"^News: FISHING! \",\"#\",\"^shout \",\"/#\",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 327\",\"/#\",\"\\n\",\"^Colleague: Shhh! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 328\",\"/#\",\"\\n\",\"^News: The pond! Come on! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 329\",\"/#\",\"\\n\",\"^News: Over here! \",\"#\",\"^shout \",\"/#\",\"#\",\"^remind \",\"/#\",\"#\",\"^ln: 330\",\"/#\",\"\\n\",\"^News runs ahead. The koi hides at once. \",\"#\",\"^fx: to_pond \",\"/#\",\"#\",\"^ln: 331\",\"/#\",\"\\n\",\"^Something blinks in the grass; the player taps it. A small bell rings. \",\"#\",\"^fx: find_bell \",\"/#\",\"#\",\"^ln: 332\",\"/#\",\"\\n\",\"^News: That’s Benjamin’s bell. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 333\",\"/#\",\"\\n\",\"^News: He never takes it off. Never! \",\"#\",\"^ln: 334\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Maybe he lost it. \",\"#\",\"^ln: 335\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},\"ev\",\"str\",\"^I’ve heard it before. \",\"#\",\"^ln: 337\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},{\"c-2\":[\"\\n\",\"^News: It’s not lost. Look. He folded the ribbon. \",\"#\",\"^ln: 336\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-2\"},null],\"c-3\":[\"\\n\",\"^News: Where? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 338\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^In a dream. \",\"#\",\"^ln: 339\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",\"^News: … \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 2 \",\"/#\",\"#\",\"^ln: 340\",\"/#\",\"\\n\",{\"->\":\"fishing.0.g-2\"},null]}],null]}],\"g-2\":[\"^News: Why would he take it off? \",\"#\",\"^ln: 341\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Bells scare fish. \",\"#\",\"^ln: 342\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-4\",\"flg\":4},{\"c-4\":[\"\\n\",{\"->\":\".^.^.^.g-3\"},null]}],\"g-3\":[\"^News: Bells… scare… fish. \",\"#\",\"^ln: 343\",\"/#\",\"\\n\",\"^News: So nobody took him. He went fishing! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 344\",\"/#\",\"\\n\",\"^News: And he didn’t come back. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: sad \",\"/#\",\"#\",\"^ln: 345\",\"/#\",\"\\n\",\"^The others have come after them. \",\"#\",\"^fx: gather_pond \",\"/#\",\"#\",\"^ln: 346\",\"/#\",\"\\n\",\"^News: I’ll wear it for him. Only until he’s back. \",\"#\",\"^ln: 347\",\"/#\",\"\\n\",\"^It puts the bell on, which rings with every step. \",\"#\",\"^fx: wear_bell \",\"/#\",\"#\",\"^ln: 348\",\"/#\",\"\\n\",\"^Colleague: Shhh! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 349\",\"/#\",\"\\n\",\"^News: Sorry. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 350\",\"/#\",\"\\n\",\"^They wait. This time nobody has to explain why. \",\"#\",\"^fx: wait \",\"/#\",\"#\",\"^ln: 351\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Good night, everyone. \",\"#\",\"^ln: 352\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-5\",\"flg\":4},{\"c-5\":[\"\\n\",{\"->\":\".^.^.^.g-4\"},null]}],\"g-4\":[\"^They lie down round the pond. \",\"#\",\"^fx: lie_down \",\"/#\",\"#\",\"^ln: 353\",\"/#\",\"\\n\",\"^News: Good night, @name. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 354\",\"/#\",\"\\n\",\"^The eyes grow heavy. The koi puts its head out of the water, looks at the bell and at the player, and is gone. The last sound is the bell. \",\"#\",\"^fx: koi_peeks \",\"/#\",\"#\",\"^ln: 355\",\"/#\",\"\\n\",\"^The train home. Next stop: Home, says the display, and the lit window goes past, twice. A bell; the train stops, the doors stay shut. A damp sheep with a fishing rod leaves through the window. Somebody small draws a sheep on the pane. \",\"#\",\"^fx: dream train \",\"/#\",\"#\",\"^ln: 356\",\"/#\",\"\\n\",{\"->\":\"day_4\"},null]}],null],\"evening_5\":[[\"^App: Good evening, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 362\",\"/#\",\"\\n\",\"^App: Last night you walked a long way and counted 0 sheep. That’s okay. Let’s try again. \",\"#\",\"^ln: 363\",\"/#\",\"\\n\",\"^App: Goldfish can remember things for months. \",\"#\",\"^as: fact \",\"/#\",\"#\",\"^ln: 364\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s count \",\"#\",\"^ln: 365\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name? \",\"#\",\"^ln: 366\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^Everything begins anew, for somebody else. \",\"#\",\"^fx: begin_anew \",\"/#\",\"#\",\"^ln: 367\",\"/#\",\"\\n\",{\"->\":\"name\"},{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^The fence is empty. A bell rings, on the right: all five stand round the pond. \",\"#\",\"^fx: evening 5 10 \",\"/#\",\"#\",\"^fx: hear_pond \",\"/#\",\"#\",\"^ln: 369\",\"/#\",\"\\n\",\"^Wooly: I offered it grass. It doesn’t like grass. \",\"#\",\"^ln: 370\",\"/#\",\"\\n\",\"^News: It looked at us last night! It KNOWS something! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 371\",\"/#\",\"\\n\",\"^The bell rings, and the koi is gone. \",\"#\",\"^fx: koi_dives \",\"/#\",\"#\",\"^ln: 372\",\"/#\",\"\\n\",\"^Colleague: SHHH! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 373\",\"/#\",\"\\n\",\"ev\",\"str\",\"^News, your bell. \",\"#\",\"^ln: 374\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[\"^News: Oh. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 375\",\"/#\",\"\\n\",\"^It takes the bell off, folds the ribbon and lays it in the grass. \",\"#\",\"^fx: bell_off \",\"/#\",\"#\",\"^ln: 376\",\"/#\",\"\\n\",\"^News: That’s how he did it. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 377\",\"/#\",\"\\n\",\"^It gets quiet. The koi comes up and blows a bubble: a sheep with a long stick. \",\"#\",\"^fx: go_quiet \",\"/#\",\"#\",\"^fx: bubble rod \",\"/#\",\"#\",\"^ln: 378\",\"/#\",\"\\n\",\"^Dolly: That’s me! \",\"#\",\"^ln: 379\",\"/#\",\"\\n\",\"^Mary: That’s ME! \",\"#\",\"^ln: 380\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Benjamin! \",\"#\",\"^ln: 381\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},\"ev\",\"str\",\"^A sheep with a very thin tree. \",\"#\",\"^ln: 382\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-4\",\"flg\":4},{\"c-3\":[\"\\n\",{\"->\":\".^.^.^.g-2\"},null],\"c-4\":[\"\\n\",\"^The same once more, only bigger. \",\"#\",\"^fx: bubble rod 1 \",\"/#\",\"#\",\"^ln: 383\",\"/#\",\"\\n\",\"^News: Benjamin! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 384\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-2\"},null]}],\"g-2\":[\"^The koi nods. Then the end of a fishing line, with nothing on it. \",\"#\",\"^fx: koi_nods \",\"/#\",\"#\",\"^fx: bubble line \",\"/#\",\"#\",\"^ln: 385\",\"/#\",\"\\n\",\"^Wooly: He forgot the hook! \",\"#\",\"^ln: 386\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Poor Benjamin. \",\"#\",\"^ln: 387\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-5\",\"flg\":4},\"ev\",\"str\",\"^Maybe he didn’t want to catch anything. \",\"#\",\"^ln: 390\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-6\",\"flg\":4},{\"c-5\":[\"\\n\",\"^The koi shakes its head, and blows it again, bigger. \",\"#\",\"^fx: koi_shakes \",\"/#\",\"#\",\"^fx: bubble line 1 \",\"/#\",\"#\",\"^ln: 388\",\"/#\",\"\\n\",\"^Colleague: He never forgets anything. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 389\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-3\"},null],\"c-6\":[\"\\n\",{\"->\":\".^.^.^.g-3\"},null]}],\"g-3\":[\"^News: Then why did he go fishing? \",\"#\",\"^ln: 391\",\"/#\",\"\\n\",\"^Wooly: It’s nice and quiet here. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 392\",\"/#\",\"\\n\",\"^The koi nods. For a moment nobody says anything. Then something tall, with light on top. \",\"#\",\"^fx: koi_nods \",\"/#\",\"#\",\"^fx: silence \",\"/#\",\"#\",\"^fx: bubble light \",\"/#\",\"#\",\"^ln: 393\",\"/#\",\"\\n\",\"^Wooly: A carrot! \",\"#\",\"^ln: 394\",\"/#\",\"\\n\",\"^Colleague: A guard. A very tall one. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 395\",\"/#\",\"\\n\",\"ev\",\"str\",\"^A birthday cake? \",\"#\",\"^ln: 396\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-7\",\"flg\":4},\"ev\",\"str\",\"^A lighthouse. \",\"#\",\"^ln: 399\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-8\",\"flg\":4},{\"c-7\":[\"\\n\",\"^Wooly: For whom? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 397\",\"/#\",\"\\n\",\"^The same once more, only bigger. \",\"#\",\"^fx: bubble light 1 \",\"/#\",\"#\",\"^ln: 398\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-4\"},null],\"c-8\":[\"\\n\",{\"->\":\".^.^.^.g-4\"},null]}],\"g-4\":[\"^News: The lighthouse! On the hill! \",\"#\",\"^shout \",\"/#\",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 400\",\"/#\",\"\\n\",\"^The lighthouse again, but dark, and a small sheep on its way there. Nobody guesses. They all look to the left. \",\"#\",\"^fx: koi_nods \",\"/#\",\"#\",\"^fx: bubble dark \",\"/#\",\"#\",\"^fx: look_hill \",\"/#\",\"#\",\"^ln: 401\",\"/#\",\"\\n\",\"^News: The light is out. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: worried \",\"/#\",\"#\",\"^ln: 402\",\"/#\",\"\\n\",\"^News: He went to see why. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: worried \",\"/#\",\"#\",\"^ln: 403\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s go right now! \",\"#\",\"^ln: 404\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-9\",\"flg\":4},\"ev\",\"str\",\"^Tomorrow. I have an early meeting. \",\"#\",\"^ln: 407\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-10\",\"flg\":4},{\"c-9\":[\"\\n\",\"^News: Yes! \",\"#\",\"^shout \",\"/#\",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 405\",\"/#\",\"\\n\",\"^Nobody moves. Wooly is asleep on its feet, with its eyes open. \",\"#\",\"^fx: wooly_sleeps \",\"/#\",\"#\",\"^ln: 406\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-5\"},null],\"c-10\":[\"\\n\",\"^News: What’s a meeting? \",\"#\",\"^ln: 408\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^Many people sit together, and nobody may leave. \",\"#\",\"^ln: 409\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",\"^Wooly: We have that. It’s called a flock. \",\"#\",\"^ln: 410\",\"/#\",\"\\n\",{\"->\":\".^.^.^.^.^.g-5\"},null]}],null]}],\"g-5\":[\"^News: We’re a bit tired. We can’t sleep until you do. \",\"#\",\"^ln: 411\",\"/#\",\"\\n\",\"ev\",\"str\",\"^But you lay down every night! \",\"#\",\"^ln: 412\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-11\",\"flg\":4},{\"c-11\":[\"\\n\",{\"->\":\".^.^.^.g-6\"},null]}],\"g-6\":[\"^News: We just lie there with our eyes closed. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 413\",\"/#\",\"\\n\",\"ev\",\"str\",\"^I do that, too. \",\"#\",\"^ln: 414\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-12\",\"flg\":4},\"ev\",\"str\",\"^Then I’d better count. \",\"#\",\"^ln: 415\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-13\",\"flg\":4},\"ev\",\"str\",\"^I’ve already paid for this month. \",\"#\",\"^ln: 416\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-14\",\"flg\":4},{\"c-12\":[\"\\n\",{\"->\":\".^.^.^.g-7\"},null],\"c-13\":[\"\\n\",{\"->\":\".^.^.^.g-7\"},null],\"c-14\":[\"\\n\",\"^Wooly: Paid whom? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 417\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^Are you guys getting paid for this? \",\"#\",\"^ln: 418\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",\"^They all look round at each other. Then they shake their heads. \",\"#\",\"^fx: shake_heads \",\"/#\",\"#\",\"^ln: 419\",\"/#\",\"\\n\",{\"->\":\".^.^.^.^.^.g-7\"},null]}],null]}],\"g-7\":[\"^News: No hurry. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 420\",\"/#\",\"\\n\",\"^Wooly: I’m somebody else. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^remind \",\"/#\",\"#\",\"^ln: 421\",\"/#\",\"\\n\",\"^Back at the fence. They jump, and walk back through the gate on tiptoe, to jump once more. Whoever is tapped on the way back says the line above. \",\"#\",\"^fx: to_fence \",\"/#\",\"#\",\"^fx: count_laps 5 \",\"/#\",\"#\",\"^ln: 422\",\"/#\",\"\\n\",\"^Wooly stops in front of the fence, asleep. The twins push it over. \",\"#\",\"^fx: push_wooly \",\"/#\",\"#\",\"^ln: 423\",\"/#\",\"\\n\",\"^Dolly: That counts double. \",\"#\",\"^ln: 424\",\"/#\",\"\\n\",\"^The last ones. Then News lies down in the gateway. \",\"#\",\"^fx: count_laps 3 \",\"/#\",\"#\",\"^fx: last_lap \",\"/#\",\"#\",\"^ln: 425\",\"/#\",\"\\n\",\"^News: Good night, @n… \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 2.4 \",\"/#\",\"#\",\"^ln: 426\",\"/#\",\"\\n\",\"^The fifth dream: everything floats in bubbles. One of them has a day in it. In the end the player is in a bubble, too, and a large tentacle comes. \",\"#\",\"^fx: dream bubble \",\"/#\",\"#\",\"^ln: 427\",\"/#\",\"\\n\",{\"->\":\"day_5\"},null]}],null],\"evening_6\":[[\"^App: Good evening, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 431\",\"/#\",\"\\n\",\"^App: Based on your interests: nightcaps. \",\"#\",\"^ln: 432\",\"/#\",\"\\n\",\"^App: The first passengers of a hot air balloon were a sheep, a duck and a rooster. \",\"#\",\"^as: fact \",\"/#\",\"#\",\"^ln: 433\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s count \",\"#\",\"^ln: 434\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name? \",\"#\",\"^ln: 435\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^Everything begins anew, for somebody else. \",\"#\",\"^fx: begin_anew \",\"/#\",\"#\",\"^ln: 436\",\"/#\",\"\\n\",{\"->\":\"name\"},{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^The fence is empty. The bell rings, on the left this time: all five stand on the hill, in front of the dark lighthouse. \",\"#\",\"^fx: evening 6 10 \",\"/#\",\"#\",\"^fx: hear_hill \",\"/#\",\"#\",\"^ln: 438\",\"/#\",\"\\n\",\"^News: Locked! But there’s a note! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 439\",\"/#\",\"\\n\",\"^Back in five minutes. \",\"#\",\"^note \",\"/#\",\"#\",\"^ln: 440\",\"/#\",\"\\n\",\"^News: Any moment now! \",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 441\",\"/#\",\"\\n\",\"^Colleague: There’s moss on it. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 442\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Hello? Benjamin? \",\"#\",\"^ln: 443\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},\"ev\",\"str\",\"^Is there another way in? \",\"#\",\"^ln: 444\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null],\"c-3\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[\"^They look up. High up on the balcony a small door stands open. \",\"#\",\"^fx: look_up \",\"/#\",\"#\",\"^ln: 445\",\"/#\",\"\\n\",\"^Dolly: Somebody would have to fly. \",\"#\",\"^ln: 446\",\"/#\",\"\\n\",\"^Everybody looks at somebody else. \",\"#\",\"^fx: look_round \",\"/#\",\"#\",\"^ln: 447\",\"/#\",\"\\n\",\"^A cart comes jingling up the path. Everything on it has the face of Nightcap. \",\"#\",\"^fx: cart_comes \",\"/#\",\"#\",\"^ln: 448\",\"/#\",\"\\n\",\"^Merchant: Nightcaps! Mugs! Socks! \",\"#\",\"^shout \",\"/#\",\"#\",\"^mood: happy \",\"/#\",\"#\",\"^ln: 449\",\"/#\",\"\\n\",\"^News: That’s Nightcap! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 450\",\"/#\",\"\\n\",\"^Merchant: You know him? He’s been selling very well since he’s gone. \",\"#\",\"^mood: happy \",\"/#\",\"#\",\"^ln: 451\",\"/#\",\"\\n\",\"^Colleague: He’s been gone for THREE DAYS. \",\"#\",\"^ln: 452\",\"/#\",\"\\n\",\"^Merchant: Then we’re early! \",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 453\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Do you have anything that flies? \",\"#\",\"^ln: 454\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-4\",\"flg\":4},{\"c-4\":[\"\\n\",{\"->\":\".^.^.^.g-2\"},null]}],\"g-2\":[\"^Merchant: Three balloons. Last ones. \",\"#\",\"^fx: show_balloons \",\"/#\",\"#\",\"^ln: 455\",\"/#\",\"\\n\",\"ev\",\"str\",\"^How much are they? \",\"#\",\"^ln: 456\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-5\",\"flg\":4},{\"c-5\":[\"\\n\",{\"->\":\".^.^.^.g-3\"},null]}],\"g-3\":[\"^Merchant: What have you got? \",\"#\",\"^ln: 457\",\"/#\",\"\\n\",\"^They all look at each other. \",\"#\",\"^fx: look_round \",\"/#\",\"#\",\"^ln: 458\",\"/#\",\"\\n\",\"^Wooly: Grass. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 459\",\"/#\",\"\\n\",\"^Merchant: Hm. Nobody ever looks good in my hats. \",\"#\",\"^mood: sad \",\"/#\",\"#\",\"^ln: 461\",\"/#\",\"\\n\",\"^App: Tap the sheep. The sillier, the better. \",\"#\",\"^remind \",\"/#\",\"#\",\"^ln: 462\",\"/#\",\"\\n\",\"^The player puts hats on the sheep. The sillier, the happier the merchant. \",\"#\",\"^fx: hats \",\"/#\",\"#\",\"^ln: 463\",\"/#\",\"\\n\",\"^Merchant: Finally, somebody who can wear it! The balloon is on the house. \",\"#\",\"^mood: happy \",\"/#\",\"#\",\"^ln: 464\",\"/#\",\"\\n\",\"^Wooly gets it, and stands on tiptoe. \",\"#\",\"^fx: give_balloon \",\"/#\",\"#\",\"^ln: 465\",\"/#\",\"\\n\",\"^Colleague: I’m on duty. In THIS. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 466\",\"/#\",\"\\n\",\"^The merchant unties the next one. The wind takes it, and it gets stuck on the roof of the keeper’s hut. \",\"#\",\"^fx: wind_takes \",\"/#\",\"#\",\"^ln: 468\",\"/#\",\"\\n\",\"^Merchant: I said it’s on the house. \",\"#\",\"^ln: 469\",\"/#\",\"\\n\",\"^Mary: I’ll stand at the bottom! \",\"#\",\"^ln: 470\",\"/#\",\"\\n\",\"^Dolly: I’m ALWAYS at the bottom! \",\"#\",\"^mood: cross \",\"/#\",\"#\",\"^ln: 471\",\"/#\",\"\\n\",\"^App: Tap when the one on top is close to the balloon. \",\"#\",\"^remind \",\"/#\",\"#\",\"^ln: 472\",\"/#\",\"\\n\",\"^They climb onto each other’s backs and sway. \",\"#\",\"^fx: tower \",\"/#\",\"#\",\"^ln: 473\",\"/#\",\"\\n\",\"^Wooly gets that one, too, and hovers. \",\"#\",\"^fx: give_balloon \",\"/#\",\"#\",\"^ln: 474\",\"/#\",\"\\n\",\"^Wooly has brought something from the meadow, and puts it down in the grass. \",\"#\",\"^fx: show_cap \",\"/#\",\"#\",\"^ln: 476\",\"/#\",\"\\n\",\"^Merchant: Is that… the REAL one? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 477\",\"/#\",\"\\n\",\"^Merchant: You can have everything. The whole cart! \",\"#\",\"^ln: 478\",\"/#\",\"\\n\",\"ev\",\"str\",\"^It’s not for sale. \",\"#\",\"^ln: 479\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-6\",\"flg\":4},\"ev\",\"str\",\"^The whole cart? \",\"#\",\"^ln: 480\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-7\",\"flg\":4},{\"c-6\":[\"\\n\",{\"->\":\".^.^.^.g-4\"},null],\"c-7\":[\"\\n\",\"^They all look at the player, for a long time. \",\"#\",\"^fx: long_look \",\"/#\",\"#\",\"^ln: 481\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-4\"},null]}],\"g-4\":[\"^Wooly puts itself in front of it. \",\"#\",\"^fx: guard_cap \",\"/#\",\"#\",\"^ln: 482\",\"/#\",\"\\n\",\"^Wooly: He still needs it. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 483\",\"/#\",\"\\n\",\"^Merchant: … He’s real? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 484\",\"/#\",\"\\n\",\"^Nobody says anything. The merchant unties the last balloon. \",\"#\",\"^fx: last_balloon \",\"/#\",\"#\",\"^ln: 485\",\"/#\",\"\\n\",\"^Merchant: Tell him I’m a big fan. \",\"#\",\"^ln: 486\",\"/#\",\"\\n\",\"^News: Who goes? \",\"#\",\"^ln: 488\",\"/#\",\"\\n\",\"^They look round. Then they see it: Wooly has all three balloons, and no ground under its feet. \",\"#\",\"^fx: who_goes \",\"/#\",\"#\",\"^ln: 489\",\"/#\",\"\\n\",\"^Wooly: One of us flew once. With a duck. \",\"#\",\"^ln: 490\",\"/#\",\"\\n\",\"^Dolly: He tells everyone. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 491\",\"/#\",\"\\n\",\"^Wooly: The duck didn’t even need the balloon. \",\"#\",\"^ln: 492\",\"/#\",\"\\n\",\"ev\",\"str\",\"^What was the sheep’s name? \",\"#\",\"^ln: 493\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-8\",\"flg\":4},{\"c-8\":[\"\\n\",{\"->\":\".^.^.^.g-5\"},null]}],\"g-5\":[\"^Wooly: Montauciel. Like me. Wooly Montauciel. \",\"#\",\"^mood: happy \",\"/#\",\"#\",\"^ln: 494\",\"/#\",\"\\n\",\"^App: Move Wooly to the left and right. \",\"#\",\"^remind \",\"/#\",\"#\",\"^ln: 495\",\"/#\",\"\\n\",\"^It floats up, past the windows. The player steers it. A duck flies by. \",\"#\",\"^fx: float_up \",\"/#\",\"#\",\"^ln: 496\",\"/#\",\"\\n\",\"^Wooly: It’s beautiful. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: happy \",\"/#\",\"#\",\"^ln: 497\",\"/#\",\"\\n\",\"^News: WHAT DOES HE SAY? \",\"#\",\"^shout \",\"/#\",\"#\",\"^fx: from_below \",\"/#\",\"#\",\"^ln: 498\",\"/#\",\"\\n\",\"ev\",\"str\",\"^He says it’s beautiful. \",\"#\",\"^ln: 499\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-9\",\"flg\":4},\"ev\",\"str\",\"^He says he forgot the snacks. \",\"#\",\"^ln: 500\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-10\",\"flg\":4},{\"c-9\":[\"\\n\",{\"->\":\".^.^.^.g-6\"},null],\"c-10\":[\"\\n\",\"^Wooly: I did. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 501\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-6\"},null]}],\"g-6\":[\"^Nobody is up there. A fishing rod leans against the railing. Wooly goes in and switches on the lamp. \",\"#\",\"^fx: balcony \",\"/#\",\"#\",\"^fx: lamp_on \",\"/#\",\"#\",\"^ln: 502\",\"/#\",\"\\n\",\"^The light goes round over the sea: waves, waves, a boat, and just an arm. The next time the sea is empty. \",\"#\",\"^fx: over_sea \",\"/#\",\"#\",\"^ln: 503\",\"/#\",\"\\n\",\"^Wooly: I’d like to come down now. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: afraid \",\"/#\",\"#\",\"^ln: 504\",\"/#\",\"\\n\",\"^Back at the fence. Wooly has kept one balloon and floats over so slowly that the others have to wait. Now and then the light passes. \",\"#\",\"^fx: home_again \",\"/#\",\"#\",\"^fx: count_laps 9 \",\"/#\",\"#\",\"^ln: 505\",\"/#\",\"\\n\",\"^The others lie down. Only Wooly is still on its way. \",\"#\",\"^fx: all_lie \",\"/#\",\"#\",\"^ln: 506\",\"/#\",\"\\n\",\"^News: He’s out there. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 507\",\"/#\",\"\\n\",\"^Colleague: It’s dark out there. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: worried \",\"/#\",\"#\",\"^ln: 508\",\"/#\",\"\\n\",\"^The light goes over the meadow. \",\"#\",\"^fx: light_passes \",\"/#\",\"#\",\"^ln: 509\",\"/#\",\"\\n\",\"^Wooly: Not any more. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 510\",\"/#\",\"\\n\",\"^And this one is the last. \",\"#\",\"^fx: last_float \",\"/#\",\"#\",\"^ln: 511\",\"/#\",\"\\n\",\"^News: Good night, @n… \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 2.4 \",\"/#\",\"#\",\"^ln: 512\",\"/#\",\"\\n\",{\"->\":\"day_6\"},null]}],null],\"day_1\":[\"^App: Your sheep are ready. \",\"#\",\"^push \",\"/#\",\"#\",\"^at: 10:47 pm \",\"/#\",\"#\",\"^ln: 518\",\"/#\",\"\\n\",\"^Night, then a day goes by. \",\"#\",\"^fx: sleep \",\"/#\",\"#\",\"^ln: 519\",\"/#\",\"\\n\",{\"->\":\"evening_2\"},null],\"day_2\":[\"^App: Your sheep are ready. \",\"#\",\"^push \",\"/#\",\"#\",\"^at: 10:47 pm \",\"/#\",\"#\",\"^ln: 523\",\"/#\",\"\\n\",\"^Night, then a day goes by. \",\"#\",\"^fx: sleep \",\"/#\",\"#\",\"^ln: 524\",\"/#\",\"\\n\",{\"->\":\"evening_3\"},null],\"day_3\":[\"^App: Your sheep are ready. \",\"#\",\"^push \",\"/#\",\"#\",\"^at: 10:47 pm \",\"/#\",\"#\",\"^ln: 528\",\"/#\",\"\\n\",\"^Night, then a day goes by. \",\"#\",\"^fx: sleep \",\"/#\",\"#\",\"^ln: 529\",\"/#\",\"\\n\",{\"->\":\"evening_4\"},null],\"day_4\":[\"^App: Your sheep are ready. \",\"#\",\"^push \",\"/#\",\"#\",\"^at: 10:47 pm \",\"/#\",\"#\",\"^ln: 533\",\"/#\",\"\\n\",\"^Night, then a day goes by. \",\"#\",\"^fx: sleep \",\"/#\",\"#\",\"^ln: 534\",\"/#\",\"\\n\",{\"->\":\"evening_5\"},null],\"day_5\":[\"^App: Your sheep are ready. \",\"#\",\"^push \",\"/#\",\"#\",\"^at: 10:47 pm \",\"/#\",\"#\",\"^ln: 538\",\"/#\",\"\\n\",\"^Night, then a day goes by. \",\"#\",\"^fx: sleep \",\"/#\",\"#\",\"^ln: 539\",\"/#\",\"\\n\",{\"->\":\"evening_6\"},null],\"day_6\":[\"^App: Your sheep are ready. \",\"#\",\"^push \",\"/#\",\"#\",\"^at: 10:47 pm \",\"/#\",\"#\",\"^ln: 543\",\"/#\",\"\\n\",\"^Night, then a day goes by. \",\"#\",\"^fx: sleep \",\"/#\",\"#\",\"^ln: 544\",\"/#\",\"\\n\",\"end\",null],\"global decl\":[\"ev\",false,{\"VAR=\":\"wooly_met\"},false,{\"VAR=\":\"twins_met\"},false,{\"VAR=\":\"colleague_met\"},\"/ev\",\"end\",null]}],\"listDefs\":{}}",
+		json: "{\"inkVersion\":21,\"root\":[[[\"done\",{\"#n\":\"g-0\"}],null],\"done\",{\"first_time\":[[\"^App: If you can’t sleep, just count the sheep. \",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 63\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Begin \",\"#\",\"^ln: 64\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[{\"->\":\"name\"},null]}],null],\"name\":[[\"^App: Oh. Hello there. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^sheep: lie \",\"/#\",\"#\",\"^ask: name \",\"/#\",\"#\",\"^ln: 68\",\"/#\",\"\\n\",\"^App: Who can’t sleep tonight? \",\"#\",\"^ln: 69\",\"/#\",\"\\n\",\"^App: It stays on this device. \",\"#\",\"^as: small \",\"/#\",\"#\",\"^ln: 70\",\"/#\",\"\\n\",\"ev\",\"str\",\"^That’s me \",\"#\",\"^ln: 71\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^App: Good to have you, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^sheep: nap \",\"/#\",\"#\",\"^ln: 72\",\"/#\",\"\\n\",\"^App: Sleep mends the body and tidies the mind. Most adults need at least seven hours a night. \",\"#\",\"^ln: 73\",\"/#\",\"\\n\",\"^App: Awake for weeks? Please talk to a doctor. \",\"#\",\"^as: small \",\"/#\",\"#\",\"^ln: 74\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Go on \",\"#\",\"^ln: 75\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-1\":[\"\\n\",{\"->\":\"name.0.g-1\"},null]}],\"g-1\":[\"^App: We do it the old way. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^ln: 76\",\"/#\",\"\\n\",\"^App: For centuries, people have counted sheep to fall asleep. Tap each one as it jumps. \",\"#\",\"^ln: 77\",\"/#\",\"\\n\",\"^App: Count along in your mind. It works better that way. \",\"#\",\"^as: tip \",\"/#\",\"#\",\"^ln: 78\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Count the sheep \",\"#\",\"^ln: 79\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\"name.0.g-2\"},null]}],\"g-2\":[{\"->\":\"first_evening\"},null]}],null],\"evening_1\":[[\"^App: Good evening, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 84\",\"/#\",\"\\n\",\"^App: \",[\"ev\",\"visit\",5,\"%\",\"/ev\",\"ev\",\"du\",0,\"==\",\"/ev\",{\"->\":\".^.s0\",\"c\":true},\"ev\",\"du\",1,\"==\",\"/ev\",{\"->\":\".^.s1\",\"c\":true},\"ev\",\"du\",2,\"==\",\"/ev\",{\"->\":\".^.s2\",\"c\":true},\"ev\",\"du\",3,\"==\",\"/ev\",{\"->\":\".^.s3\",\"c\":true},\"ev\",\"du\",4,\"==\",\"/ev\",{\"->\":\".^.s4\",\"c\":true},\"nop\",{\"s0\":[\"pop\",\"^Sleep awaits.\",{\"->\":\".^.^.35\"},null],\"s1\":[\"pop\",\"^The sheep are already lining up.\",{\"->\":\".^.^.35\"},null],\"s2\":[\"pop\",\"^Put the day down. The meadow has kept your place.\",{\"->\":\".^.^.35\"},null],\"s3\":[\"pop\",\"^Nothing left to do today, only sheep to count.\",{\"->\":\".^.^.35\"},null],\"s4\":[\"pop\",\"^Everyone is here tonight. We counted twice.\",{\"->\":\".^.^.35\"},null],\"#f\":5}],\"^ \",\"#\",\"^ln: 85\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s count \",\"#\",\"^ln: 86\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name? \",\"#\",\"^ln: 88\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\"first_evening\"},null],\"c-1\":[\"\\n\",{\"->\":\"name\"},null]}],null],\"first_evening\":[\"^Everything works. \",\"#\",\"^fx: evening 1 10 \",\"/#\",\"#\",\"^fx: count 10 \",\"/#\",\"#\",\"^ln: 92\",\"/#\",\"\\n\",\"^Nightcap: Good night, @name. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 0 \",\"/#\",\"#\",\"^ln: 93\",\"/#\",\"\\n\",\"^The first dream is about work. All is calm until the player takes the chair; then the sheep bring papers, and every tap is a stamp: DONE. The last one is a child's drawing, and it gets LATER. \",\"#\",\"^fx: dream \",\"/#\",\"#\",\"^ln: 94\",\"/#\",\"\\n\",{\"->\":\"day_1\"},null],\"evening_2\":[[\"^App: Good evening, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 98\",\"/#\",\"\\n\",\"^App: You’ll be sleeping in no time. \",\"#\",\"^ln: 99\",\"/#\",\"\\n\",\"^App: Sheep get by on about four hours of sleep a night. \",\"#\",\"^as: fact \",\"/#\",\"#\",\"^ln: 100\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s count \",\"#\",\"^ln: 101\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name? \",\"#\",\"^ln: 102\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",{\"->\":\"name\"},{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^Half of them have jumped when somebody comes running from the right and throws the gate open. \",\"#\",\"^fx: evening 2 10 \",\"/#\",\"#\",\"^fx: count 5 \",\"/#\",\"#\",\"^fx: gate_open \",\"/#\",\"#\",\"^ln: 104\",\"/#\",\"\\n\",\"^News: Benjamin is missing! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 105\",\"/#\",\"\\n\",\"^Nightcap: Shh! We’re working. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^fx: colleague \",\"/#\",\"#\",\"^ln: 106\",\"/#\",\"\\n\",\"^News: But Benjamin is GONE! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 107\",\"/#\",\"\\n\",\"^Colleague: Shhh! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 108\",\"/#\",\"\\n\",\"^Nightcap: Not in front of The Client. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 109\",\"/#\",\"\\n\",\"^And only now do they all look at the player. \",\"#\",\"^fx: all_look \",\"/#\",\"#\",\"^ln: 110\",\"/#\",\"\\n\",\"^News: Baa. \",\"#\",\"^ln: 111\",\"/#\",\"\\n\",\"^Nightcap: Never break character. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 112\",\"/#\",\"\\n\",\"^The gate stays open, unless the player shuts it. They go on jumping next to it. \",\"#\",\"^fx: back_to_work \",\"/#\",\"#\",\"^fx: count 5 \",\"/#\",\"#\",\"^ln: 113\",\"/#\",\"\\n\",\"^Nightcap: Good night, @name. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 0 \",\"/#\",\"#\",\"^ln: 114\",\"/#\",\"\\n\",\"^The second dream: clouds, and small things from home that never get quite sharp. A round glow comes back again and again. Then a sheep in the mist, seen from behind. A bell, and it walks on. \",\"#\",\"^fx: dream mist \",\"/#\",\"#\",\"^ln: 115\",\"/#\",\"\\n\",{\"->\":\"day_2\"},null]}],null],\"evening_3\":[[\"^App: Good evening, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 119\",\"/#\",\"\\n\",\"^App: You may have noticed small glitches last night. Everything is okay and working as intended. \",\"#\",\"^ln: 120\",\"/#\",\"\\n\",\"^App: Octopuses change colour in their sleep. \",\"#\",\"^as: fact \",\"/#\",\"#\",\"^ln: 121\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s count \",\"#\",\"^ln: 122\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name? \",\"#\",\"^ln: 123\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",{\"->\":\"name\"},{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^The gate is shut again. It takes longer than it should. \",\"#\",\"^fx: evening 3 14 \",\"/#\",\"#\",\"^fx: gloom \",\"/#\",\"#\",\"^fx: count 14 \",\"/#\",\"#\",\"^ln: 125\",\"/#\",\"\\n\",\"^Nightcap: Good night, @name. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 0 \",\"/#\",\"#\",\"^ln: 126\",\"/#\",\"\\n\",\"^The eyes are falling shut when an arm comes over the grass. \",\"#\",\"^fx: arm \",\"/#\",\"#\",\"^ln: 127\",\"/#\",\"\\n\",\"^Nightcap: Baa! \",\"#\",\"^shout \",\"/#\",\"#\",\"^hold: 0.95 \",\"/#\",\"#\",\"^mood: worried \",\"/#\",\"#\",\"^ln: 128\",\"/#\",\"\\n\",\"^It is pulled out of the picture. The nightcap does not notice at first. \",\"#\",\"^fx: pull \",\"/#\",\"#\",\"^fx: nightcap_falls \",\"/#\",\"#\",\"^ln: 129\",\"/#\",\"\\n\",\"^Nobody jumps any more. Five of them come, and nobody says a word. \",\"#\",\"^fx: five_come \",\"/#\",\"#\",\"^ln: 130\",\"/#\",\"\\n\",\"^First they look at the nightcap. \",\"#\",\"^fx: look_at_cap \",\"/#\",\"#\",\"^ln: 131\",\"/#\",\"\\n\",\"^Then to the left, where the arm has gone. \",\"#\",\"^fx: look_left \",\"/#\",\"#\",\"^ln: 132\",\"/#\",\"\\n\",\"^Then at the player. \",\"#\",\"^fx: look_at_player \",\"/#\",\"#\",\"^ln: 133\",\"/#\",\"\\n\",\"^They move closer together and seem to discuss something. \",\"#\",\"^fx: huddle \",\"/#\",\"#\",\"^ln: 134\",\"/#\",\"\\n\",\"^One of them slowly takes a step forward, looks shyly to both sides, and takes another. \",\"#\",\"^fx: step_forward \",\"/#\",\"#\",\"^ln: 135\",\"/#\",\"\\n\",\"^It comes right up to the screen, stands up on its hind feet, and knocks. \",\"#\",\"^fx: come_close \",\"/#\",\"#\",\"^fx: knock \",\"/#\",\"#\",\"^ln: 136\",\"/#\",\"\\n\",\"^It looks the player in the eye, and knocks again. \",\"#\",\"^fx: knock \",\"/#\",\"#\",\"^ln: 137\",\"/#\",\"\\n\",\"^News: Baa? \",\"#\",\"^ln: 138\",\"/#\",\"\\n\",\"^News: I mean… hello? \",\"#\",\"^ln: 139\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Hey! \",\"#\",\"^ln: 140\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},\"ev\",\"str\",\"^Hello! \",\"#\",\"^ln: 141\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null],\"c-3\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[{\"->\":\"hello\"},null]}],null],\"hello\":[[\"^News: Oh wow. You CAN speak! \",\"#\",\"^ln: 146\",\"/#\",\"\\n\",\"^It calls to the others over its shoulder, and they all stare. \",\"#\",\"^fx: tell_all \",\"/#\",\"#\",\"^ln: 147\",\"/#\",\"\\n\",\"^News: Everyone! The Client can SPEAK! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 148\",\"/#\",\"\\n\",\"^Colleague: Shhh! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 149\",\"/#\",\"\\n\",\"^News: Thank the shepherd! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 150\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Of course. Why wouldn’t I? \",\"#\",\"^ln: 151\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^I need to sleep! \",\"#\",\"^ln: 160\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",\"^News: Well… you never did. \",\"#\",\"^ln: 152\",\"/#\",\"\\n\",\"^News: You arrive. You stare at us jumping over a fence. \",\"#\",\"^ln: 153\",\"/#\",\"\\n\",\"^News: And then you just leave. \",\"#\",\"^ln: 154\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^I didn’t know I could talk here. \",\"#\",\"^ln: 155\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^I just wanted to sleep. \",\"#\",\"^ln: 158\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",\"^News: You can! And we need your help. \",\"#\",\"^ln: 156\",\"/#\",\"\\n\",{\"->\":\"problem\"},null],\"c-1\":[\"\\n\",{\"->\":\"worried\"},null]}],null],\"c-1\":[\"\\n\",{\"->\":\"worried\"},null]}],null],\"worried\":[[\"^It looks back at the others, left and right, and at the player. \",\"#\",\"^fx: look_around \",\"/#\",\"#\",\"^ln: 164\",\"/#\",\"\\n\",\"^News: Well… we have a problem. \",\"#\",\"^ln: 165\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Tell me. \",\"#\",\"^ln: 166\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^I have no time for this! \",\"#\",\"^ln: 168\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\"problem\"},null],\"c-1\":[\"\\n\",{\"->\":\"no_time\"},null]}],null],\"no_time\":[[\"^News: Oh. Of course. You’re busy. \",\"#\",\"^ln: 172\",\"/#\",\"\\n\",\"^News: Sorry. We’ll be quiet. \",\"#\",\"^ln: 173\",\"/#\",\"\\n\",\"^The others lie down, News shuts its eyes, and all are very quiet. It lasts too long. \",\"#\",\"^fx: very_quiet \",\"/#\",\"#\",\"^ln: 174\",\"/#\",\"\\n\",\"^News: Are you asleep? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 175\",\"/#\",\"\\n\",\"ev\",\"str\",\"^No. \",\"#\",\"^ln: 176\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^News: Us neither. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 177\",\"/#\",\"\\n\",\"^They get up again. \",\"#\",\"^fx: get_up \",\"/#\",\"#\",\"^ln: 178\",\"/#\",\"\\n\",{\"->\":\"problem\"},null]}],null],\"problem\":[[\"^News: I’m Newton. Everybody calls me News. \",\"#\",\"^ln: 182\",\"/#\",\"\\n\",\"^News: And I have news. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 183\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Good news? \",\"#\",\"^ln: 184\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Bad news? \",\"#\",\"^ln: 186\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",\"^News: No. \",\"#\",\"^ln: 185\",\"/#\",\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^News: How did you know? \",\"#\",\"^mood: skeptical \",\"/#\",\"#\",\"^ln: 187\",\"/#\",\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^News: Nightcap is gone! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 188\",\"/#\",\"\\n\",\"^News: I mean, Benjamin AND Nightcap are gone. \",\"#\",\"^ln: 189\",\"/#\",\"\\n\",\"^News: I said so yesterday. Nobody listened. \",\"#\",\"^ln: 190\",\"/#\",\"\\n\",\"^News: Something very strange is happening. \",\"#\",\"^mood: afraid \",\"/#\",\"#\",\"^ln: 191\",\"/#\",\"\\n\",\"ev\",\"str\",\"^What did you see? \",\"#\",\"^ln: 192\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},\"ev\",\"str\",\"^Maybe they just went for a walk? \",\"#\",\"^ln: 196\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},{\"c-2\":[\"\\n\",\"^News: An arm. A very long one. \",\"#\",\"^mood: worried \",\"/#\",\"#\",\"^ln: 193\",\"/#\",\"\\n\",\"^News: With buttons on it. Round ones. \",\"#\",\"^ln: 194\",\"/#\",\"\\n\",\"^Colleague: And it was wet. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 195\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-1\"},null],\"c-3\":[\"\\n\",\"^News: Nightcap never goes for a walk. \",\"#\",\"^ln: 197\",\"/#\",\"\\n\",\"^News: Not without the nightcap. \",\"#\",\"^ln: 198\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[\"^They all look at the nightcap in the grass, and at the player again. \",\"#\",\"^fx: look_at_cap \",\"/#\",\"#\",\"^fx: look_at_player \",\"/#\",\"#\",\"^ln: 199\",\"/#\",\"\\n\",\"^News: What shall we do? \",\"#\",\"^pose: shrug \",\"/#\",\"#\",\"^ln: 200\",\"/#\",\"\\n\",\"ev\",\"str\",\"^We’ll look for them. \",\"#\",\"^ln: 201\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-4\",\"flg\":4},\"ev\",\"str\",\"^I don’t know. \",\"#\",\"^ln: 204\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-5\",\"flg\":4},{\"c-4\":[\"\\n\",\"^News: We? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^pose: auto \",\"/#\",\"#\",\"^ln: 202\",\"/#\",\"\\n\",\"^News: You said we! \",\"#\",\"^ln: 203\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-2\"},null],\"c-5\":[\"\\n\",\"^News: Oh, good. I thought it was only us. \",\"#\",\"^pose: auto \",\"/#\",\"#\",\"^ln: 205\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-2\"},null]}],\"g-2\":[\"^News: Nightcap would know what to do. \",\"#\",\"^ln: 206\",\"/#\",\"\\n\",\"^News: Nightcap would say: first, everybody sleeps. \",\"#\",\"^ln: 207\",\"/#\",\"\\n\",{\"->\":\"good_night\"},null]}],null],\"good_night\":[[\"^Nobody moves. They wait for something. \",\"#\",\"^fx: wait \",\"/#\",\"#\",\"^ln: 211\",\"/#\",\"\\n\",\"^News: It’s just… somebody always says it. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 212\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Good night, everyone. \",\"#\",\"^ln: 213\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^News: Attention! The Client says good night! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 214\",\"/#\",\"\\n\",\"^Colleague: Shhh! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 215\",\"/#\",\"\\n\",\"^They lie down, one after the other. \",\"#\",\"^fx: lie_down \",\"/#\",\"#\",\"^ln: 216\",\"/#\",\"\\n\",\"^News: Good night, @name. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^pose: wave \",\"/#\",\"#\",\"^ln: 217\",\"/#\",\"\\n\",\"^News: You’ll come back tomorrow, won’t you? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: worried \",\"/#\",\"#\",\"^pose: together \",\"/#\",\"#\",\"^ln: 218\",\"/#\",\"\\n\",\"ev\",\"str\",\"^I promise. \",\"#\",\"^ln: 219\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},\"ev\",\"str\",\"^I’ll try. \",\"#\",\"^ln: 220\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},{\"c-1\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null],\"c-2\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[\"^News: That’s what Benjamin said. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: sad \",\"/#\",\"#\",\"^pose: auto \",\"/#\",\"#\",\"^ln: 222\",\"/#\",\"\\n\",\"^News goes back and lies down by the nightcap, and the eyes of the player fall shut. \",\"#\",\"^fx: nod_off \",\"/#\",\"#\",\"^ln: 223\",\"/#\",\"\\n\",\"^The third dream: a family plays ball, the way a child would draw it, and the ball goes missing. \",\"#\",\"^fx: dream ball \",\"/#\",\"#\",\"^ln: 224\",\"/#\",\"\\n\",{\"->\":\"day_3\"},null]}],null],\"evening_4\":[[\"ev\",false,\"/ev\",{\"VAR=\":\"wooly_met\",\"re\":true},\"ev\",false,\"/ev\",{\"VAR=\":\"twins_met\",\"re\":true},\"ev\",false,\"/ev\",{\"VAR=\":\"colleague_met\",\"re\":true},\"^App: Good evening, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 236\",\"/#\",\"\\n\",\"^App: Did a sheep talk to you? This is a known glitch. Please ignore it. \",\"#\",\"^ln: 237\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s count \",\"#\",\"^ln: 238\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name? \",\"#\",\"^ln: 239\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^Everything begins anew, for somebody else. \",\"#\",\"^fx: begin_anew \",\"/#\",\"#\",\"^ln: 240\",\"/#\",\"\\n\",{\"->\":\"name\"},{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^The fence. Nobody is there; only the nightcap still lies in the grass. \",\"#\",\"^fx: evening 4 0 \",\"/#\",\"#\",\"^ln: 242\",\"/#\",\"\\n\",\"^App: Dear subscriber, \",\"#\",\"^pop \",\"/#\",\"#\",\"^as: head \",\"/#\",\"#\",\"^ln: 243\",\"/#\",\"\\n\",\"^App: thank you for your trust and loyalty in shleep. \",\"#\",\"^pop \",\"/#\",\"#\",\"^ln: 244\",\"/#\",\"\\n\",\"^App: The latest version has an extended view into the meadow, for your counting pleasure. \",\"#\",\"^pop \",\"/#\",\"#\",\"^ln: 245\",\"/#\",\"\\n\",\"^App: Drag the screen, or press left or right. \",\"#\",\"^pop \",\"/#\",\"#\",\"^as: tip \",\"/#\",\"#\",\"^ln: 246\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Wonderful \",\"#\",\"^ln: 247\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[\"^App: You have not used your new view yet. Sheep available here: 0. \",\"#\",\"^remind \",\"/#\",\"#\",\"^ln: 248\",\"/#\",\"\\n\",\"^The player looks about: past the pond, where only a shy koi lives, to the big oak. There they are, all five. \",\"#\",\"^fx: explore \",\"/#\",\"#\",\"^ln: 249\",\"/#\",\"\\n\",\"^Colleague: Somebody has to lead the expedition. \",\"#\",\"^ln: 250\",\"/#\",\"\\n\",\"^Dolly: Nightcap always leads. \",\"#\",\"^ln: 251\",\"/#\",\"\\n\",\"^Colleague: Nightcap is gone. That’s WHY there is an expedition. \",\"#\",\"^ln: 252\",\"/#\",\"\\n\",\"^Wooly: I could carry the snacks. \",\"#\",\"^ln: 253\",\"/#\",\"\\n\",\"^News sees the player, comes running and stands up on its hind feet. \",\"#\",\"^fx: news_comes \",\"/#\",\"#\",\"^ln: 254\",\"/#\",\"\\n\",\"^News: You came back! \",\"#\",\"^shout \",\"/#\",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 255\",\"/#\",\"\\n\",\"^News: Listen. We’re all in this together. \",\"#\",\"^ln: 256\",\"/#\",\"\\n\",\"^News: We need to find Benjamin. And we won’t stop looking. \",\"#\",\"^ln: 257\",\"/#\",\"\\n\",\"^News: Can you ask around? They tell me nothing. I’m too loud. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 258\",\"/#\",\"\\n\",\"ev\",\"str\",\"^I’ll ask them. \",\"#\",\"^ln: 259\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},\"ev\",\"str\",\"^Who is who? \",\"#\",\"^ln: 260\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-4\",\"flg\":4},{\"c-3\":[\"\\n\",{\"->\":\".^.^.^.g-2\"},null],\"c-4\":[\"\\n\",\"^News: What do you mean? You can SEE who is who. \",\"#\",\"^mood: skeptical \",\"/#\",\"#\",\"^ln: 261\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-2\"},null]}],\"g-2\":[\"^News goes back, and everybody does what they do best. \",\"#\",\"^fx: news_goes \",\"/#\",\"#\",\"^ln: 262\",\"/#\",\"\\n\",{\"->\":\"ask\"},null]}],null],\"ask\":[[\"ev\",{\"VAR?\":\"wooly_met\"},{\"VAR?\":\"twins_met\"},\"&&\",{\"VAR?\":\"colleague_met\"},\"&&\",\"/ev\",[{\"->\":\".^.b\",\"c\":true},{\"b\":[\"^ \",{\"->\":\"fishing\"},{\"->\":\"ask.0.8\"},null]}],\"nop\",\"\\n\",\"ev\",\"str\",\"^(Wooly) \",\"#\",\"^ln: 268\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^(Twins) \",\"#\",\"^ln: 269\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},\"ev\",\"str\",\"^(Colleague) \",\"#\",\"^ln: 270\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},\"ev\",\"str\",\"^(News) \",\"#\",\"^ln: 271\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},{\"c-0\":[\"^ \",{\"->\":\"wooly\"},\"\\n\",null],\"c-1\":[\"^ \",{\"->\":\"twins\"},\"\\n\",null],\"c-2\":[\"^ \",{\"->\":\"colleague\"},\"\\n\",null],\"c-3\":[\"\\n\",\"^News: Have you asked all of them? \",\"#\",\"^ln: 272\",\"/#\",\"\\n\",\"^News: I’ll wait here. Very quietly. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 273\",\"/#\",\"\\n\",{\"->\":\"ask\"},null]}],null],\"wooly\":[[\"ev\",{\"VAR?\":\"wooly_met\"},\"/ev\",[{\"->\":\".^.b\",\"c\":true},{\"b\":[\"^ \",{\"->\":\"again\"},{\"->\":\".^.^.^.4\"},null]}],\"nop\",\"\\n\",\"ev\",true,\"/ev\",{\"VAR=\":\"wooly_met\",\"re\":true},\"^Wooly: Mmh? Oh. Hello. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 279\",\"/#\",\"\\n\",\"^Wooly: Sorry. I eat when I’m worried. \",\"#\",\"^ln: 280\",\"/#\",\"\\n\",\"ev\",\"str\",\"^When did you last see Benjamin? \",\"#\",\"^ln: 281\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Are you very worried? \",\"#\",\"^ln: 282\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^Wooly: This was a much bigger meadow yesterday. \",\"#\",\"^ln: 283\",\"/#\",\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^Wooly: Benjamin always lets me lean on him. I’m very soft, you know. \",\"#\",\"^ln: 284\",\"/#\",\"\\n\",\"^Wooly: But lately he was a bit damp. \",\"#\",\"^ln: 285\",\"/#\",\"\\n\",{\"->\":\"ask\"},null]}],null],\"twins\":[[\"ev\",{\"VAR?\":\"twins_met\"},\"/ev\",[{\"->\":\".^.b\",\"c\":true},{\"b\":[\"^ \",{\"->\":\"again\"},{\"->\":\".^.^.^.4\"},null]}],\"nop\",\"\\n\",\"ev\",true,\"/ev\",{\"VAR=\":\"twins_met\",\"re\":true},\"^Dolly: If anyone is a clone, it’s YOU. \",\"#\",\"^ln: 291\",\"/#\",\"\\n\",\"^Mary: I was here first! \",\"#\",\"^ln: 292\",\"/#\",\"\\n\",\"^Dolly: That’s what a clone would say. \",\"#\",\"^ln: 293\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Excuse me… Benjamin? \",\"#\",\"^ln: 294\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Which one of you is Dolly? \",\"#\",\"^ln: 295\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^Dolly: Me! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 296\",\"/#\",\"\\n\",\"^Mary: Me! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 297\",\"/#\",\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^Dolly: He came late to work. Every evening. \",\"#\",\"^ln: 298\",\"/#\",\"\\n\",\"^Mary: With a long stick. \",\"#\",\"^ln: 299\",\"/#\",\"\\n\",\"^Dolly: I wanted to say that! \",\"#\",\"^ln: 300\",\"/#\",\"\\n\",{\"->\":\"ask\"},null]}],null],\"colleague\":[[\"ev\",{\"VAR?\":\"colleague_met\"},\"/ev\",[{\"->\":\".^.b\",\"c\":true},{\"b\":[\"^ \",{\"->\":\"again\"},{\"->\":\".^.^.^.4\"},null]}],\"nop\",\"\\n\",\"ev\",true,\"/ev\",{\"VAR=\":\"colleague_met\",\"re\":true},\"^Colleague: Shhh! I’m on duty. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 306\",\"/#\",\"\\n\",\"ev\",\"str\",\"^What are you guarding? \",\"#\",\"^ln: 307\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Did Benjamin say anything? \",\"#\",\"^ln: 311\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",\"^Colleague: The fence. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 308\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^The fence is over there. \",\"#\",\"^ln: 309\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",\"^Colleague: … It’s a big job. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 310\",\"/#\",\"\\n\",{\"->\":\".^.^.^.^.g-0\"},null]}],null],\"c-1\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^Colleague: He asked me to be quiet, once. Me! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 312\",\"/#\",\"\\n\",\"^Colleague: He said I’d scare them away. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 313\",\"/#\",\"\\n\",{\"->\":\"ask\"},null]}],null],\"again\":[[\"^Sheep: \",[\"ev\",\"visit\",2,\"seq\",\"/ev\",\"ev\",\"du\",0,\"==\",\"/ev\",{\"->\":\".^.s0\",\"c\":true},\"ev\",\"du\",1,\"==\",\"/ev\",{\"->\":\".^.s1\",\"c\":true},\"nop\",{\"s0\":[\"pop\",\"^We have no time! You interviewed me already.\",{\"->\":\".^.^.17\"},null],\"s1\":[\"pop\",\"^Again? I’m the same sheep as before.\",{\"->\":\".^.^.17\"},null],\"#f\":5}],\"^ \",\"#\",\"^ln: 317\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Sorry. You all look alike. \",\"#\",\"^ln: 318\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Sorry, my mistake. \",\"#\",\"^ln: 320\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",\"^Sheep: \",[\"ev\",\"visit\",3,\"seq\",\"/ev\",\"ev\",\"du\",0,\"==\",\"/ev\",{\"->\":\".^.s0\",\"c\":true},\"ev\",\"du\",1,\"==\",\"/ev\",{\"->\":\".^.s1\",\"c\":true},\"ev\",\"du\",2,\"==\",\"/ev\",{\"->\":\".^.s2\",\"c\":true},\"nop\",{\"s0\":[\"pop\",\"^WE look alike? Have you ever seen yourselves on a train?\",{\"->\":\".^.^.23\"},null],\"s1\":[\"pop\",\"^You stared at us for three evenings. And you didn’t look once?\",{\"->\":\".^.^.23\"},null],\"s2\":[\"pop\",\"^I have a completely different nose.\",{\"->\":\".^.^.23\"},null],\"#f\":5}],\"^ \",\"#\",\"^ln: 319\",\"/#\",\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^Sheep: It happens. Mostly to you. \",\"#\",\"^ln: 321\",\"/#\",\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[{\"->\":\"ask\"},null]}],null],\"fishing\":[[\"^They all look at News. \",\"#\",\"^fx: report \",\"/#\",\"#\",\"^ln: 325\",\"/#\",\"\\n\",\"^News: And? What did they say? \",\"#\",\"^ln: 326\",\"/#\",\"\\n\",\"ev\",\"str\",\"^He was damp. He had a stick. It had to be quiet. \",\"#\",\"^ln: 327\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^News: Damp… a stick… quiet… \",\"#\",\"^ln: 328\",\"/#\",\"\\n\",\"^News: He is a very wet, very quiet tree? \",\"#\",\"^ln: 329\",\"/#\",\"\\n\",\"ev\",\"str\",\"^He goes fishing! \",\"#\",\"^ln: 330\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-1\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[\"^News: FISHING! \",\"#\",\"^shout \",\"/#\",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 331\",\"/#\",\"\\n\",\"^Colleague: Shhh! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 332\",\"/#\",\"\\n\",\"^News: The pond! Come on! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 333\",\"/#\",\"\\n\",\"^News: Over here! \",\"#\",\"^shout \",\"/#\",\"#\",\"^remind \",\"/#\",\"#\",\"^ln: 334\",\"/#\",\"\\n\",\"^News runs ahead. The koi hides at once. \",\"#\",\"^fx: to_pond \",\"/#\",\"#\",\"^ln: 335\",\"/#\",\"\\n\",\"^Something blinks in the grass; the player taps it. A small bell rings. \",\"#\",\"^fx: find_bell \",\"/#\",\"#\",\"^ln: 336\",\"/#\",\"\\n\",\"^News: That’s Benjamin’s bell. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 337\",\"/#\",\"\\n\",\"^News: He never takes it off. Never! \",\"#\",\"^ln: 338\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Maybe he lost it. \",\"#\",\"^ln: 339\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},\"ev\",\"str\",\"^I’ve heard it before. \",\"#\",\"^ln: 341\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},{\"c-2\":[\"\\n\",\"^News: It’s not lost. Look. He folded the ribbon. \",\"#\",\"^ln: 340\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-2\"},null],\"c-3\":[\"\\n\",\"^News: Where? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 342\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^In a dream. \",\"#\",\"^ln: 343\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",\"^News: … \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 2 \",\"/#\",\"#\",\"^ln: 344\",\"/#\",\"\\n\",{\"->\":\"fishing.0.g-2\"},null]}],null]}],\"g-2\":[\"^News: Why would he take it off? \",\"#\",\"^ln: 345\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Bells scare fish. \",\"#\",\"^ln: 346\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-4\",\"flg\":4},{\"c-4\":[\"\\n\",{\"->\":\".^.^.^.g-3\"},null]}],\"g-3\":[\"^News: Bells… scare… fish. \",\"#\",\"^ln: 347\",\"/#\",\"\\n\",\"^News: So nobody took him. He went fishing! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 348\",\"/#\",\"\\n\",\"^News: And he didn’t come back. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: sad \",\"/#\",\"#\",\"^ln: 349\",\"/#\",\"\\n\",\"^The others have come after them. \",\"#\",\"^fx: gather_pond \",\"/#\",\"#\",\"^ln: 350\",\"/#\",\"\\n\",\"^News: I’ll wear it for him. Only until he’s back. \",\"#\",\"^ln: 351\",\"/#\",\"\\n\",\"^It puts the bell on, which rings with every step. \",\"#\",\"^fx: wear_bell \",\"/#\",\"#\",\"^ln: 352\",\"/#\",\"\\n\",\"^Colleague: Shhh! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 353\",\"/#\",\"\\n\",\"^News: Sorry. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 354\",\"/#\",\"\\n\",\"^They wait. This time nobody has to explain why. \",\"#\",\"^fx: wait \",\"/#\",\"#\",\"^ln: 355\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Good night, everyone. \",\"#\",\"^ln: 356\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-5\",\"flg\":4},{\"c-5\":[\"\\n\",{\"->\":\".^.^.^.g-4\"},null]}],\"g-4\":[\"^They lie down round the pond. \",\"#\",\"^fx: lie_down \",\"/#\",\"#\",\"^ln: 357\",\"/#\",\"\\n\",\"^News: Good night, @name. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 358\",\"/#\",\"\\n\",\"^The eyes grow heavy. The koi puts its head out of the water, looks at the bell and at the player, and is gone. The last sound is the bell. \",\"#\",\"^fx: koi_peeks \",\"/#\",\"#\",\"^ln: 359\",\"/#\",\"\\n\",\"^The train home. Next stop: Home, says the display, and the lit window goes past, twice. A bell; the train stops, the doors stay shut. A damp sheep with a fishing rod leaves through the window. Somebody small draws a sheep on the pane. \",\"#\",\"^fx: dream train \",\"/#\",\"#\",\"^ln: 360\",\"/#\",\"\\n\",{\"->\":\"day_4\"},null]}],null],\"evening_5\":[[\"^App: Good evening, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 366\",\"/#\",\"\\n\",\"^App: Last night you walked a long way and counted 0 sheep. That’s okay. Let’s try again. \",\"#\",\"^ln: 367\",\"/#\",\"\\n\",\"^App: Goldfish can remember things for months. \",\"#\",\"^as: fact \",\"/#\",\"#\",\"^ln: 368\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s count \",\"#\",\"^ln: 369\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name? \",\"#\",\"^ln: 370\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^Everything begins anew, for somebody else. \",\"#\",\"^fx: begin_anew \",\"/#\",\"#\",\"^ln: 371\",\"/#\",\"\\n\",{\"->\":\"name\"},{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^The fence is empty. A bell rings, on the right: all five stand round the pond. \",\"#\",\"^fx: evening 5 10 \",\"/#\",\"#\",\"^fx: hear_pond \",\"/#\",\"#\",\"^ln: 373\",\"/#\",\"\\n\",\"^Wooly: I offered it grass. It doesn’t like grass. \",\"#\",\"^ln: 374\",\"/#\",\"\\n\",\"^News: It looked at us last night! It KNOWS something! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 375\",\"/#\",\"\\n\",\"^The bell rings, and the koi is gone. \",\"#\",\"^fx: koi_dives \",\"/#\",\"#\",\"^ln: 376\",\"/#\",\"\\n\",\"^Colleague: SHHH! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 377\",\"/#\",\"\\n\",\"ev\",\"str\",\"^News, your bell. \",\"#\",\"^ln: 378\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[\"^News: Oh. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 379\",\"/#\",\"\\n\",\"^It takes the bell off, folds the ribbon and lays it in the grass. \",\"#\",\"^fx: bell_off \",\"/#\",\"#\",\"^ln: 380\",\"/#\",\"\\n\",\"^News: That’s how he did it. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 381\",\"/#\",\"\\n\",\"^It gets quiet. The koi comes up and blows a bubble: a sheep with a long stick. \",\"#\",\"^fx: go_quiet \",\"/#\",\"#\",\"^fx: bubble rod \",\"/#\",\"#\",\"^ln: 382\",\"/#\",\"\\n\",\"^Dolly: That’s me! \",\"#\",\"^ln: 383\",\"/#\",\"\\n\",\"^Mary: That’s ME! \",\"#\",\"^ln: 384\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Benjamin! \",\"#\",\"^ln: 385\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},\"ev\",\"str\",\"^A sheep with a very thin tree. \",\"#\",\"^ln: 386\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-4\",\"flg\":4},{\"c-3\":[\"\\n\",{\"->\":\".^.^.^.g-2\"},null],\"c-4\":[\"\\n\",\"^The same once more, only bigger. \",\"#\",\"^fx: bubble rod 1 \",\"/#\",\"#\",\"^ln: 387\",\"/#\",\"\\n\",\"^News: Benjamin! \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 388\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-2\"},null]}],\"g-2\":[\"^The koi nods. Then the end of a fishing line, with nothing on it. \",\"#\",\"^fx: koi_nods \",\"/#\",\"#\",\"^fx: bubble line \",\"/#\",\"#\",\"^ln: 389\",\"/#\",\"\\n\",\"^Wooly: He forgot the hook! \",\"#\",\"^ln: 390\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Poor Benjamin. \",\"#\",\"^ln: 391\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-5\",\"flg\":4},\"ev\",\"str\",\"^Maybe he didn’t want to catch anything. \",\"#\",\"^ln: 394\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-6\",\"flg\":4},{\"c-5\":[\"\\n\",\"^The koi shakes its head, and blows it again, bigger. \",\"#\",\"^fx: koi_shakes \",\"/#\",\"#\",\"^fx: bubble line 1 \",\"/#\",\"#\",\"^ln: 392\",\"/#\",\"\\n\",\"^Colleague: He never forgets anything. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 393\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-3\"},null],\"c-6\":[\"\\n\",{\"->\":\".^.^.^.g-3\"},null]}],\"g-3\":[\"^News: Then why did he go fishing? \",\"#\",\"^ln: 395\",\"/#\",\"\\n\",\"^Wooly: It’s nice and quiet here. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 396\",\"/#\",\"\\n\",\"^The koi nods. For a moment nobody says anything. Then something tall, with light on top. \",\"#\",\"^fx: koi_nods \",\"/#\",\"#\",\"^fx: silence \",\"/#\",\"#\",\"^fx: bubble light \",\"/#\",\"#\",\"^ln: 397\",\"/#\",\"\\n\",\"^Wooly: A carrot! \",\"#\",\"^ln: 398\",\"/#\",\"\\n\",\"^Colleague: A guard. A very tall one. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 399\",\"/#\",\"\\n\",\"ev\",\"str\",\"^A birthday cake? \",\"#\",\"^ln: 400\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-7\",\"flg\":4},\"ev\",\"str\",\"^A lighthouse. \",\"#\",\"^ln: 403\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-8\",\"flg\":4},{\"c-7\":[\"\\n\",\"^Wooly: For whom? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 401\",\"/#\",\"\\n\",\"^The same once more, only bigger. \",\"#\",\"^fx: bubble light 1 \",\"/#\",\"#\",\"^ln: 402\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-4\"},null],\"c-8\":[\"\\n\",{\"->\":\".^.^.^.g-4\"},null]}],\"g-4\":[\"^News: The lighthouse! On the hill! \",\"#\",\"^shout \",\"/#\",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 404\",\"/#\",\"\\n\",\"^The lighthouse again, but dark, and a small sheep on its way there. Nobody guesses. They all look to the left. \",\"#\",\"^fx: koi_nods \",\"/#\",\"#\",\"^fx: bubble dark \",\"/#\",\"#\",\"^fx: look_hill \",\"/#\",\"#\",\"^ln: 405\",\"/#\",\"\\n\",\"^News: The light is out. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: worried \",\"/#\",\"#\",\"^ln: 406\",\"/#\",\"\\n\",\"^News: He went to see why. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: worried \",\"/#\",\"#\",\"^ln: 407\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s go right now! \",\"#\",\"^ln: 408\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-9\",\"flg\":4},\"ev\",\"str\",\"^Tomorrow. I have an early meeting. \",\"#\",\"^ln: 411\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-10\",\"flg\":4},{\"c-9\":[\"\\n\",\"^News: Yes! \",\"#\",\"^shout \",\"/#\",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 409\",\"/#\",\"\\n\",\"^Nobody moves. Wooly is asleep on its feet, with its eyes open. \",\"#\",\"^fx: wooly_sleeps \",\"/#\",\"#\",\"^ln: 410\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-5\"},null],\"c-10\":[\"\\n\",\"^News: What’s a meeting? \",\"#\",\"^ln: 412\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^Many people sit together, and nobody may leave. \",\"#\",\"^ln: 413\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",\"^Wooly: We have that. It’s called a flock. \",\"#\",\"^ln: 414\",\"/#\",\"\\n\",{\"->\":\".^.^.^.^.^.g-5\"},null]}],null]}],\"g-5\":[\"^News: We’re a bit tired. We can’t sleep until you do. \",\"#\",\"^ln: 415\",\"/#\",\"\\n\",\"ev\",\"str\",\"^But you lay down every night! \",\"#\",\"^ln: 416\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-11\",\"flg\":4},{\"c-11\":[\"\\n\",{\"->\":\".^.^.^.g-6\"},null]}],\"g-6\":[\"^News: We just lie there with our eyes closed. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 417\",\"/#\",\"\\n\",\"ev\",\"str\",\"^I do that, too. \",\"#\",\"^ln: 418\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-12\",\"flg\":4},\"ev\",\"str\",\"^Then I’d better count. \",\"#\",\"^ln: 419\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-13\",\"flg\":4},\"ev\",\"str\",\"^I’ve already paid for this month. \",\"#\",\"^ln: 420\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-14\",\"flg\":4},{\"c-12\":[\"\\n\",{\"->\":\".^.^.^.g-7\"},null],\"c-13\":[\"\\n\",{\"->\":\".^.^.^.g-7\"},null],\"c-14\":[\"\\n\",\"^Wooly: Paid whom? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 421\",\"/#\",\"\\n\",[\"ev\",\"str\",\"^Are you guys getting paid for this? \",\"#\",\"^ln: 422\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},{\"c-0\":[\"\\n\",\"^They all look round at each other. Then they shake their heads. \",\"#\",\"^fx: shake_heads \",\"/#\",\"#\",\"^ln: 423\",\"/#\",\"\\n\",{\"->\":\".^.^.^.^.^.g-7\"},null]}],null]}],\"g-7\":[\"^News: No hurry. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 424\",\"/#\",\"\\n\",\"^Wooly: I’m somebody else. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^remind \",\"/#\",\"#\",\"^ln: 425\",\"/#\",\"\\n\",\"^Back at the fence. They jump, and walk back through the gate on tiptoe, to jump once more. Whoever is tapped on the way back says the line above. \",\"#\",\"^fx: to_fence \",\"/#\",\"#\",\"^fx: count_laps 5 \",\"/#\",\"#\",\"^ln: 426\",\"/#\",\"\\n\",\"^Wooly stops in front of the fence, asleep. The twins push it over. \",\"#\",\"^fx: push_wooly \",\"/#\",\"#\",\"^ln: 427\",\"/#\",\"\\n\",\"^Dolly: That counts double. \",\"#\",\"^ln: 428\",\"/#\",\"\\n\",\"^The last ones. Then News lies down in the gateway. \",\"#\",\"^fx: count_laps 3 \",\"/#\",\"#\",\"^fx: last_lap \",\"/#\",\"#\",\"^ln: 429\",\"/#\",\"\\n\",\"^News: Good night, @n… \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 2.4 \",\"/#\",\"#\",\"^ln: 430\",\"/#\",\"\\n\",\"^The fifth dream: everything floats in bubbles. One of them has a day in it. In the end the player is in a bubble, too, and a large tentacle comes. \",\"#\",\"^fx: dream bubble \",\"/#\",\"#\",\"^ln: 431\",\"/#\",\"\\n\",{\"->\":\"day_5\"},null]}],null],\"evening_6\":[[\"^App: Good evening, @name. \",\"#\",\"^as: head \",\"/#\",\"#\",\"^logo \",\"/#\",\"#\",\"^ln: 435\",\"/#\",\"\\n\",\"^App: Based on your interests: nightcaps. \",\"#\",\"^ln: 436\",\"/#\",\"\\n\",\"^App: The first passengers of a hot air balloon were a sheep, a duck and a rooster. \",\"#\",\"^as: fact \",\"/#\",\"#\",\"^ln: 437\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Let’s count \",\"#\",\"^ln: 438\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-0\",\"flg\":4},\"ev\",\"str\",\"^Not @name? \",\"#\",\"^ln: 439\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-1\",\"flg\":4},{\"c-0\":[\"\\n\",{\"->\":\".^.^.g-0\"},null],\"c-1\":[\"\\n\",\"^Everything begins anew, for somebody else. \",\"#\",\"^fx: begin_anew \",\"/#\",\"#\",\"^ln: 440\",\"/#\",\"\\n\",{\"->\":\"name\"},{\"->\":\".^.^.g-0\"},null],\"g-0\":[\"^The fence is empty. The bell rings, on the left this time: all five stand on the hill, in front of the dark lighthouse. \",\"#\",\"^fx: evening 6 10 \",\"/#\",\"#\",\"^fx: hear_hill \",\"/#\",\"#\",\"^ln: 442\",\"/#\",\"\\n\",\"^News: Locked! But there’s a note! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 443\",\"/#\",\"\\n\",\"^Back in five minutes. \",\"#\",\"^note \",\"/#\",\"#\",\"^ln: 444\",\"/#\",\"\\n\",\"^News: Any moment now! \",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 445\",\"/#\",\"\\n\",\"^Colleague: There’s moss on it. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 446\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Hello? Benjamin? \",\"#\",\"^ln: 447\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-2\",\"flg\":4},\"ev\",\"str\",\"^Is there another way in? \",\"#\",\"^ln: 448\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-3\",\"flg\":4},{\"c-2\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null],\"c-3\":[\"\\n\",{\"->\":\".^.^.^.g-1\"},null]}],\"g-1\":[\"^They look up. High up on the balcony a small door stands open. \",\"#\",\"^fx: look_up \",\"/#\",\"#\",\"^ln: 449\",\"/#\",\"\\n\",\"^Dolly: Somebody would have to fly. \",\"#\",\"^ln: 450\",\"/#\",\"\\n\",\"^Everybody looks at somebody else. \",\"#\",\"^fx: look_round \",\"/#\",\"#\",\"^ln: 451\",\"/#\",\"\\n\",\"^A cart comes jingling up the path. Everything on it has the face of Nightcap. \",\"#\",\"^fx: cart_comes \",\"/#\",\"#\",\"^ln: 452\",\"/#\",\"\\n\",\"^Merchant: Nightcaps! Mugs! Socks! \",\"#\",\"^shout \",\"/#\",\"#\",\"^mood: happy \",\"/#\",\"#\",\"^ln: 453\",\"/#\",\"\\n\",\"^News: That’s Nightcap! \",\"#\",\"^shout \",\"/#\",\"#\",\"^ln: 454\",\"/#\",\"\\n\",\"^Merchant: You know him? He’s been selling very well since he’s gone. \",\"#\",\"^mood: happy \",\"/#\",\"#\",\"^ln: 455\",\"/#\",\"\\n\",\"^Colleague: He’s been gone for THREE DAYS. \",\"#\",\"^ln: 456\",\"/#\",\"\\n\",\"^Merchant: Then we’re early! \",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 457\",\"/#\",\"\\n\",\"ev\",\"str\",\"^Do you have anything that flies? \",\"#\",\"^ln: 458\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-4\",\"flg\":4},{\"c-4\":[\"\\n\",{\"->\":\".^.^.^.g-2\"},null]}],\"g-2\":[\"^Merchant: Three balloons. Last ones. \",\"#\",\"^fx: show_balloons \",\"/#\",\"#\",\"^ln: 459\",\"/#\",\"\\n\",\"ev\",\"str\",\"^How much are they? \",\"#\",\"^ln: 460\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-5\",\"flg\":4},{\"c-5\":[\"\\n\",{\"->\":\".^.^.^.g-3\"},null]}],\"g-3\":[\"^Merchant: What have you got? \",\"#\",\"^ln: 461\",\"/#\",\"\\n\",\"^They all look at each other. \",\"#\",\"^fx: look_round \",\"/#\",\"#\",\"^ln: 462\",\"/#\",\"\\n\",\"^Wooly: Grass. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 463\",\"/#\",\"\\n\",\"^Merchant: Hm. Nobody ever looks good in my hats. \",\"#\",\"^mood: sad \",\"/#\",\"#\",\"^ln: 465\",\"/#\",\"\\n\",\"^App: Tap the sheep. The sillier, the better. \",\"#\",\"^remind \",\"/#\",\"#\",\"^ln: 466\",\"/#\",\"\\n\",\"^The player puts hats on the sheep. The sillier, the happier the merchant. \",\"#\",\"^fx: hats \",\"/#\",\"#\",\"^ln: 467\",\"/#\",\"\\n\",\"^Merchant: Finally, somebody who can wear it! The balloon is on the house. \",\"#\",\"^mood: happy \",\"/#\",\"#\",\"^ln: 468\",\"/#\",\"\\n\",\"^Wooly gets it, and stands on tiptoe. \",\"#\",\"^fx: give_balloon \",\"/#\",\"#\",\"^ln: 469\",\"/#\",\"\\n\",\"^Colleague: I’m on duty. In THIS. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 470\",\"/#\",\"\\n\",\"^The merchant unties the next one. The wind takes it, and it gets stuck on the roof of the keeper’s hut. \",\"#\",\"^fx: wind_takes \",\"/#\",\"#\",\"^ln: 472\",\"/#\",\"\\n\",\"^Merchant: I said it’s on the house. \",\"#\",\"^ln: 473\",\"/#\",\"\\n\",\"^Mary: I’ll stand at the bottom! \",\"#\",\"^ln: 474\",\"/#\",\"\\n\",\"^Dolly: I’m ALWAYS at the bottom! \",\"#\",\"^mood: cross \",\"/#\",\"#\",\"^ln: 475\",\"/#\",\"\\n\",\"^App: Tap when the one on top is close to the balloon. \",\"#\",\"^remind \",\"/#\",\"#\",\"^ln: 476\",\"/#\",\"\\n\",\"^They climb onto each other’s backs and sway. \",\"#\",\"^fx: tower \",\"/#\",\"#\",\"^ln: 477\",\"/#\",\"\\n\",\"^Wooly gets that one, too, and hovers. \",\"#\",\"^fx: give_balloon \",\"/#\",\"#\",\"^ln: 478\",\"/#\",\"\\n\",\"^Wooly has brought something from the meadow, and puts it down in the grass. \",\"#\",\"^fx: show_cap \",\"/#\",\"#\",\"^ln: 480\",\"/#\",\"\\n\",\"^Merchant: Is that… the REAL one? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: excited \",\"/#\",\"#\",\"^ln: 481\",\"/#\",\"\\n\",\"^Merchant: You can have everything. The whole cart! \",\"#\",\"^ln: 482\",\"/#\",\"\\n\",\"ev\",\"str\",\"^It’s not for sale. \",\"#\",\"^ln: 483\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-6\",\"flg\":4},\"ev\",\"str\",\"^The whole cart? \",\"#\",\"^ln: 484\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-7\",\"flg\":4},{\"c-6\":[\"\\n\",{\"->\":\".^.^.^.g-4\"},null],\"c-7\":[\"\\n\",\"^They all look at the player, for a long time. \",\"#\",\"^fx: long_look \",\"/#\",\"#\",\"^ln: 485\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-4\"},null]}],\"g-4\":[\"^Wooly puts itself in front of it. \",\"#\",\"^fx: guard_cap \",\"/#\",\"#\",\"^ln: 486\",\"/#\",\"\\n\",\"^Wooly: He still needs it. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 487\",\"/#\",\"\\n\",\"^Merchant: … He’s real? \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 488\",\"/#\",\"\\n\",\"^Nobody says anything. The merchant unties the last balloon. \",\"#\",\"^fx: last_balloon \",\"/#\",\"#\",\"^ln: 489\",\"/#\",\"\\n\",\"^Merchant: Tell him I’m a big fan. \",\"#\",\"^ln: 490\",\"/#\",\"\\n\",\"^News: Who goes? \",\"#\",\"^ln: 492\",\"/#\",\"\\n\",\"^They look round. Then they see it: Wooly has all three balloons, and no ground under its feet. \",\"#\",\"^fx: who_goes \",\"/#\",\"#\",\"^ln: 493\",\"/#\",\"\\n\",\"^Wooly: One of us flew once. With a duck. \",\"#\",\"^ln: 494\",\"/#\",\"\\n\",\"^Dolly: He tells everyone. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 495\",\"/#\",\"\\n\",\"^Wooly: The duck didn’t even need the balloon. \",\"#\",\"^ln: 496\",\"/#\",\"\\n\",\"ev\",\"str\",\"^What was the sheep’s name? \",\"#\",\"^ln: 497\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-8\",\"flg\":4},{\"c-8\":[\"\\n\",{\"->\":\".^.^.^.g-5\"},null]}],\"g-5\":[\"^Wooly: Montauciel. Like me. Wooly Montauciel. \",\"#\",\"^mood: happy \",\"/#\",\"#\",\"^ln: 498\",\"/#\",\"\\n\",\"^App: Move Wooly to the left and right. \",\"#\",\"^remind \",\"/#\",\"#\",\"^ln: 499\",\"/#\",\"\\n\",\"^It floats up, past the windows. The player steers it. A duck flies by. \",\"#\",\"^fx: float_up \",\"/#\",\"#\",\"^ln: 500\",\"/#\",\"\\n\",\"^Wooly: It’s beautiful. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: happy \",\"/#\",\"#\",\"^ln: 501\",\"/#\",\"\\n\",\"^News: WHAT DOES HE SAY? \",\"#\",\"^shout \",\"/#\",\"#\",\"^fx: from_below \",\"/#\",\"#\",\"^ln: 502\",\"/#\",\"\\n\",\"ev\",\"str\",\"^He says it’s beautiful. \",\"#\",\"^ln: 503\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-9\",\"flg\":4},\"ev\",\"str\",\"^He says he forgot the snacks. \",\"#\",\"^ln: 504\",\"/#\",\"/str\",\"/ev\",{\"*\":\".^.c-10\",\"flg\":4},{\"c-9\":[\"\\n\",{\"->\":\".^.^.^.g-6\"},null],\"c-10\":[\"\\n\",\"^Wooly: I did. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 505\",\"/#\",\"\\n\",{\"->\":\".^.^.^.g-6\"},null]}],\"g-6\":[\"^Nobody is up there. A fishing rod leans against the railing. Wooly goes in and switches on the lamp. \",\"#\",\"^fx: balcony \",\"/#\",\"#\",\"^fx: lamp_on \",\"/#\",\"#\",\"^ln: 506\",\"/#\",\"\\n\",\"^The light goes round over the sea: waves, waves, a boat, and just an arm. The next time the sea is empty. \",\"#\",\"^fx: over_sea \",\"/#\",\"#\",\"^ln: 507\",\"/#\",\"\\n\",\"^Wooly: I’d like to come down now. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: afraid \",\"/#\",\"#\",\"^ln: 508\",\"/#\",\"\\n\",\"^Back at the fence. Wooly has kept one balloon and floats over so slowly that the others have to wait. Now and then the light passes. \",\"#\",\"^fx: home_again \",\"/#\",\"#\",\"^fx: count_laps 9 \",\"/#\",\"#\",\"^ln: 509\",\"/#\",\"\\n\",\"^The others lie down. Only Wooly is still on its way. \",\"#\",\"^fx: all_lie \",\"/#\",\"#\",\"^ln: 510\",\"/#\",\"\\n\",\"^News: He’s out there. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 511\",\"/#\",\"\\n\",\"^Colleague: It’s dark out there. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^mood: worried \",\"/#\",\"#\",\"^ln: 512\",\"/#\",\"\\n\",\"^The light goes over the meadow. \",\"#\",\"^fx: light_passes \",\"/#\",\"#\",\"^ln: 513\",\"/#\",\"\\n\",\"^Wooly: Not any more. \",\"#\",\"^whisper \",\"/#\",\"#\",\"^ln: 514\",\"/#\",\"\\n\",\"^And this one is the last. \",\"#\",\"^fx: last_float \",\"/#\",\"#\",\"^ln: 515\",\"/#\",\"\\n\",\"^News: Good night, @n… \",\"#\",\"^whisper \",\"/#\",\"#\",\"^hold: 2.4 \",\"/#\",\"#\",\"^ln: 516\",\"/#\",\"\\n\",{\"->\":\"day_6\"},null]}],null],\"day_1\":[\"^App: Your sheep are ready. \",\"#\",\"^push \",\"/#\",\"#\",\"^at: 10:47 pm \",\"/#\",\"#\",\"^ln: 522\",\"/#\",\"\\n\",\"^Night, then a day goes by. \",\"#\",\"^fx: sleep \",\"/#\",\"#\",\"^ln: 523\",\"/#\",\"\\n\",{\"->\":\"evening_2\"},null],\"day_2\":[\"^App: Your sheep are ready. \",\"#\",\"^push \",\"/#\",\"#\",\"^at: 10:47 pm \",\"/#\",\"#\",\"^ln: 527\",\"/#\",\"\\n\",\"^Night, then a day goes by. \",\"#\",\"^fx: sleep \",\"/#\",\"#\",\"^ln: 528\",\"/#\",\"\\n\",{\"->\":\"evening_3\"},null],\"day_3\":[\"^App: Your sheep are ready. \",\"#\",\"^push \",\"/#\",\"#\",\"^at: 10:47 pm \",\"/#\",\"#\",\"^ln: 532\",\"/#\",\"\\n\",\"^Night, then a day goes by. \",\"#\",\"^fx: sleep \",\"/#\",\"#\",\"^ln: 533\",\"/#\",\"\\n\",{\"->\":\"evening_4\"},null],\"day_4\":[\"^App: Your sheep are ready. \",\"#\",\"^push \",\"/#\",\"#\",\"^at: 10:47 pm \",\"/#\",\"#\",\"^ln: 537\",\"/#\",\"\\n\",\"^Night, then a day goes by. \",\"#\",\"^fx: sleep \",\"/#\",\"#\",\"^ln: 538\",\"/#\",\"\\n\",{\"->\":\"evening_5\"},null],\"day_5\":[\"^App: Your sheep are ready. \",\"#\",\"^push \",\"/#\",\"#\",\"^at: 10:47 pm \",\"/#\",\"#\",\"^ln: 542\",\"/#\",\"\\n\",\"^Night, then a day goes by. \",\"#\",\"^fx: sleep \",\"/#\",\"#\",\"^ln: 543\",\"/#\",\"\\n\",{\"->\":\"evening_6\"},null],\"day_6\":[\"^App: Your sheep are ready. \",\"#\",\"^push \",\"/#\",\"#\",\"^at: 10:47 pm \",\"/#\",\"#\",\"^ln: 547\",\"/#\",\"\\n\",\"^Night, then a day goes by. \",\"#\",\"^fx: sleep \",\"/#\",\"#\",\"^ln: 548\",\"/#\",\"\\n\",\"end\",null],\"global decl\":[\"ev\",false,{\"VAR=\":\"wooly_met\"},false,{\"VAR=\":\"twins_met\"},false,{\"VAR=\":\"colleague_met\"},\"/ev\",\"end\",null]}],\"listDefs\":{}}",
 		errors: [],
 		warnings: [],
 		knots: /* @__PURE__ */ "first_time.name.evening_1.first_evening.evening_2.evening_3.hello.worried.no_time.problem.good_night.evening_4.ask.wooly.twins.colleague.again.fishing.evening_5.evening_6.day_1.day_2.day_3.day_4.day_5.day_6".split("."),
@@ -6222,10 +6259,10 @@ var sr = {
 			"listening"
 		]
 	}
-}, lr = "auto";
-function ur() {
+}, ur = "auto";
+function dr() {
 	try {
-		let e = new rr("shleep");
+		let e = new ir("shleep");
 		return e.list(), {
 			load: (t) => e.load(t),
 			list: () => e.list(),
@@ -6240,25 +6277,36 @@ function ur() {
 		};
 	} catch {}
 }
-var dr = null, ei = {
-	content: sr,
-	compiledInk: cr
+var ei = null, ti = {
+	content: cr,
+	compiledInk: lr
 };
-function ti(e = ei) {
-	if (dr) return dr;
-	let t = ur(), n = null;
+function ni(e = ti) {
+	if (ei) return ei;
+	let t = dr(), n = !1, r = t && {
+		...t,
+		save: (e, r) => void (n || t.save(e, r))
+	}, i = null;
 	try {
-		n = t?.load(lr) ?? null;
+		i = r?.load(ur) ?? null;
 	} catch (e) {
 		console.warn("Could not load the save, starting fresh:", e.message);
 	}
-	let r = or(e.content, {
-		save: n,
-		saveStore: t,
-		autosaveSlot: lr,
+	let a = sr(e.content, {
+		save: i,
+		saveStore: r,
+		autosaveSlot: ur,
 		compiledInk: e.compiledInk,
 		onWarning: (e) => console.warn(e)
 	});
-	return r.dispatch({ type: "start" }), dr = r, r;
+	return a.dispatch({ type: "start" }), ei = Object.assign(a, {
+		keep: () => r?.save(ur, a.debug.save()),
+		forget: () => {
+			n = !0, t?.delete(ur);
+		},
+		pretend: (e) => {
+			n = !0, a.debug.hold(e);
+		}
+	});
 }
-export { ti as openStory, ei as script };
+export { ni as openStory, ti as script };

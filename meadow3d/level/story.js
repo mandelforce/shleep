@@ -20,6 +20,13 @@ export function at(file, ln, words) {
   if (now.said.push(words) > 30) now.said.shift();
 }
 
+// words on the screen know their line: whoever holds them can change them (dev/hold.js)
+export const mark = (el, ln, file = 'fence') => {
+  if (ln) el.dataset.ln = `${file}:${ln}`;
+  else delete el.dataset.ln;
+  return el;
+};
+
 const FRONT = -2474; // where the sheep with the nightcap stands (scenery.js)
 const HAT = { x: -2434, y: 850 }; // where the nightcap comes to rest
 // the five that come to the nightcap: round it, in front of the fence
@@ -202,7 +209,7 @@ export class Story {
         text: this.fill(c.text),
         tags: Object.fromEntries(c.tags.map((t) => [...t.split(/:\s*(.*)/), '']) /* a tag without a value is still a tag */),
       };
-    if (c.type === 'showChoices') b.choices = c.choices.map((q) => ({ ...q, text: this.fill(q.text) }));
+    if (c.type === 'showChoices') b.choices = c.choices.map((q) => ({ ...q, text: this.fill(q.text), ln: q.tags?.find((t) => t.startsWith('ln:'))?.slice(3).trim() }));
     if (c.type === 'actionRejected') console.warn('The story did not go on:', c.reason);
   }
   fill(text) {
@@ -260,7 +267,7 @@ export class Story {
       if (tags.push != null) this.push = { text, at: tags.at }; // it comes at the end of the day
       else if (tags.remind != null) this.reminder = b.line; // a scene may need it
       else if (tags.note != null) {
-        if (!this.skip) yield* this.readNote(text);
+        if (!this.skip) yield* this.readNote(text, tags.ln);
       }
       else if (who === 'app') page.push(b.line);
       else if (who !== 'narrator') {
@@ -271,7 +278,7 @@ export class Story {
     }
   }
   // how long it takes to read, unless the script knows better
-  say(who, text, { hold, shout, whisper, mood, pose }) {
+  say(who, text, { hold, shout, whisper, mood, pose, ln }) {
     const [, dolly, mary, wooly] = this.five || [],
       l = { nightcap: this.front, news: this.extra[0], colleague: this.extra[1], dolly, mary, wooly, merchant: this.merchant, sheep: this.last }[who],
       time = hold == null ? Math.max(1.3, 1.05 + 0.052 * text.length) : +hold;
@@ -281,6 +288,7 @@ export class Story {
     if (pose != null) l.q.hold(pose);
     if (this.skip) return time + 0.1; // the scenes count on it
     this.talk.say(l, text, {
+      ln,
       time: hold == null ? Infinity : time || 9,
       within: time || 9,
       shout: shout != null,
@@ -351,6 +359,7 @@ export class Story {
   *sleep() {
     keep.round = Math.min(LAST, this.round + 1); // whoever sleeps on goes on with the next evening
     save();
+    this.engine.keep(); // whoever closes the app now has said what was said
     const { L } = this,
       Z = L.sleep;
     if (!Z.asleep) {

@@ -94,14 +94,22 @@ export function validateContent(content: GameContent, sources?: ContentSources, 
   const bound = new Set(content.characters.flatMap((c) => Object.keys(c.inkBindings ?? {})));
   for (const r of Object.values(compiled)) for (const v of r.vars) if (!bound.has(v)) warnOf(`dialogue/${r.file}.ink`, `VAR ${v} has no binding in any character's inkBindings, so it keeps its default`);
   for (const [file, src] of Object.entries(content.ink)) {
-    for (const m of src.matchAll(/set_flag\(\s*"([^"]+)"/g)) { flagsSet.add(m[1]); ref(`dialogue/${file}.ink`, 'flag', m[1], flags); }
-    for (const m of src.matchAll(/inc\(\s*"([^"]+)"/g)) ref(`dialogue/${file}.ink`, 'counter', m[1], counters);
-    for (const m of src.matchAll(/(?:change_relationship|remember|know|set_refusing)\(\s*"([^"]+)"/g)) ref(`dialogue/${file}.ink`, 'character', m[1], chars);
-    for (const m of src.matchAll(/trigger_event\(\s*"([^"]+)"/g)) ref(`dialogue/${file}.ink`, 'event', m[1], events);
+    const code = src.replace(/^\s*\/\/.*$/gm, ''); // examples in comments are not meant
+    for (const m of code.matchAll(/set_flag\(\s*"([^"]+)"/g)) { flagsSet.add(m[1]); ref(`dialogue/${file}.ink`, 'flag', m[1], flags); }
+    for (const m of code.matchAll(/inc\(\s*"([^"]+)"/g)) ref(`dialogue/${file}.ink`, 'counter', m[1], counters);
+    for (const m of code.matchAll(/(?:change_relationship|remember|know|set_refusing)\(\s*"([^"]+)"/g)) ref(`dialogue/${file}.ink`, 'character', m[1], chars);
+    for (const m of code.matchAll(/trigger_event\(\s*"([^"]+)"/g)) ref(`dialogue/${file}.ink`, 'event', m[1], events);
+    for (const m of code.matchAll(/\bget\(\s*"([^"]*)"/g)) {
+      const [root, key] = m[1].split('.');
+      if (!isReadablePath(m[1])) err(`dialogue/${file}.ink`, `"${m[1]}" is not a readable state path`);
+      else if (root === 'flags') ref(`dialogue/${file}.ink`, 'flag', key, flags);
+      else if (root === 'counters') ref(`dialogue/${file}.ink`, 'counter', key, counters);
+      else if (root === 'characters') ref(`dialogue/${file}.ink`, 'character', key, chars);
+    }
     // a timeout needs a #default choice somewhere after it
     const lines = src.split('\n');
     lines.forEach((l, i) => {
-      for (const m of l.replace(/\/\/.*/, '').matchAll(/#\s*(mood|pose)\b\s*:?([^#\]]*)/g)) ref(`dialogue/${file}.ink:${i + 1}`, m[1], m[2].trim(), m[1] === 'mood' ? MOODS : POSES);
+      for (const m of l.replace(/\/\/.*/, '').matchAll(/#\s*(mood|pose)\b\s*:?([^#\]}]*)/g)) ref(`dialogue/${file}.ink:${i + 1}`, m[1], m[2].trim(), m[1] === 'mood' ? MOODS : POSES);
     });
     lines.forEach((l, i) => {
       if (l.trim().startsWith('//') || !/#\s*timeout:/.test(l)) return;
