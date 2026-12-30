@@ -35,6 +35,7 @@
 //   dream mist    the second dream (dreammist.js), about 22 seconds
 //   dream ball    the third (dreamball.js), about 27 seconds: the family plays ball, the ball goes missing, the moon, the arms.
 //   dream train   the fourth (dreamtrain.js), about 40 seconds: the way home, the house goes by, the damp sheep leaves through the window
+//   dream bubble  the fifth (dreambubble.js), about 37 seconds: sheep, letters and phones in bubbles, the family in one of them, and a tentacle
 //   sleep         the player sleeps; then a day goes by (meadow3d/level/day.js), and the app waits to be opened
 //   gate_open, colleague, all_look, back_to_work
 //   arm, pull, nightcap_falls, five_come, look_at_cap, look_left, look_at_player, huddle, step_forward, come_close, knock
@@ -417,6 +418,7 @@ Wooly stops in front of the fence, asleep. The twins push it over. # fx: push_wo
 Dolly: That counts double.
 The last ones. Then News lies down in the gateway. # fx: count_laps 3 # fx: last_lap
 News: Good night, @n… # whisper # hold: 2.4
+The fifth dream: everything floats in bubbles. One of them has a day in it. In the end the player is in a bubble, too, and a large tentacle comes. # fx: dream bubble
 -> day_5
 
 // ---- the days between the evenings. Sun, moon, and late in the evening the message of the App (# push, # at: the time on it): it wants to be opened.

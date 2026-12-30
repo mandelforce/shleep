@@ -250,7 +250,10 @@ export class Story {
     this.gloomy = false;
     if (round > 3) {
       import('./day.js').catch(() => {});
-      if (round > 4) return yield* this.atPond(need);
+      if (round > 4) {
+        import('./dreambubble.js').catch(() => {});
+        return yield* this.atPond(need);
+      }
       import('./dreamtrain.js').catch(() => {});
       return yield* this.empty();
     }

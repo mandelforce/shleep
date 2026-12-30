@@ -542,6 +542,14 @@ export const rise = now((A, t) => {
   [0, 7, 12, 16, 19].forEach((h, i) => note(A, hall, pitch(h), t + 0.25 * i, 1.8, 0.04, { soft: 0.35 }));
 });
 export const pop = now((A, t) => note(A, fx, 420, t, 0.07, 0.08, { bend: 760 }));
+// a soap bubble bursts (dreambubble.js). i = how many before it: each a step on, up and down; big = the last one
+const STEPS = [0, 4, 7, 9, 12, 9, 7, 4];
+export const burst = now((A, t, i = 0, p = 0, big = 0) => {
+  const g = from(A, p, 1);
+  puff(A, g, t, big ? 0.3 : 0.07, big ? 0.6 : 0.34, big ? 700 : 1300, { bend: big ? 260 : 700, rise: 0.02, q: 0.6 });
+  note(A, g, big ? 190 : 520, t, big ? 0.16 : 0.06, big ? 0.4 : 0.16, { bend: big ? 420 : 980 });
+  if (!big) box(A, hall, pitch(12 + STEPS[i % 8]), t + 0.03, 0.07, 1.2);
+});
 // asleep: everything sinks away. Awake again: it comes back with the first light
 export const nod = now((A, t) => {
   [12, 7, 4, 0].forEach((h, i) => box(A, hall, pitch(h), t + i * 0.75, 0.075 * (1 - i * 0.12), 3));

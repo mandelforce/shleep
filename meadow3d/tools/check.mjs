@@ -109,6 +109,23 @@ const ride = async (upTo) => {
   delete D.show;
   M.frame(60, 0.01);
 };
+// the fifth dream: bubbles, and one of the sheep has just been tapped; and the tentacle, just before it touches
+const bubbles = async (upTo) => {
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream('bubble');
+  const D = M.dream;
+  D.show = () => true; // only the last picture is needed
+  for (let t = 0, hit; t < 60 && !(upTo ? D.T > upTo : D.T > D.end + 5.3); t += 0.05) {
+    M.frame(t, 0.05);
+    if (upTo && !hit && D.T > upTo - 0.9) {
+      hit = true;
+      D.pop(D.things.filter((o) => o.kind === 'sheep' && o.state === 'float').sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0]);
+    }
+  }
+  delete D.show;
+  M.frame(60, 0.01);
+};
 // the fourth evening: the five under the oak, each doing what it does best
 const search = async () => {
   const S = M.story;
@@ -203,6 +220,8 @@ const VIEWS = {
   'dream-moon': ['view=fence', WIDE, null, moon],
   'dream-train': ['view=fence', WIDE, null, ride, 15],
   'dream-window': ['view=fence', PHONE, null, ride],
+  'dream-bubble': ['view=fence', WIDE, null, bubbles, 11],
+  'dream-arm': ['view=fence', PHONE, null, bubbles],
   day: ['view=fence', WIDE, null, noon],
   'phone-app': ['view=fence', PHONE, null, push],
 };
