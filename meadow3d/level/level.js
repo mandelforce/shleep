@@ -336,6 +336,7 @@ export class Level {
       if (on) this.pond.update(t, dt, () => 0);
     }
     this.birds.update(t, dt, v);
+    this.geese.update(t, dt, this.cx, v);
     this.grass.m.visible = v.x0 < 3100 && v.x0 + v.w > -3500 && this.vh < 2600;
     {
       const d = this.deer,
