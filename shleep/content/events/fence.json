@@ -90,6 +90,21 @@
     "meta": { "status": "review" }
   },
   {
+    "id": "fence_evening_6",
+    "type": "conditional_story",
+    "description": "The sixth evening: the dark lighthouse, a cart, and three balloons",
+    "triggers": ["arrive"],
+    "location": "fence_6",
+    "conditions": [],
+    "priority": 50,
+    "characters": ["news"],
+    "content": { "kind": "ink", "knot": "fence#evening_6" },
+    "effects": [],
+    "leavable": true,
+    "repeat": {},
+    "meta": { "status": "review" }
+  },
+  {
     "id": "fence_day_1",
     "type": "conditional_story",
     "description": "The day after evening 1: sun, moon, and the app wants to be opened",
@@ -159,6 +174,21 @@
     "priority": 50,
     "characters": ["nightcap"],
     "content": { "kind": "ink", "knot": "fence#day_5" },
+    "effects": [],
+    "leavable": true,
+    "repeat": {},
+    "meta": { "status": "review" }
+  },
+  {
+    "id": "fence_day_6",
+    "type": "conditional_story",
+    "description": "The day after evening 6: sun, moon, and the app wants to be opened",
+    "triggers": ["arrive"],
+    "location": "fence_day_6",
+    "conditions": [],
+    "priority": 50,
+    "characters": ["nightcap"],
+    "content": { "kind": "ink", "knot": "fence#day_6" },
     "effects": [],
     "leavable": true,
     "repeat": {},

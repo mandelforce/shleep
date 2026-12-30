@@ -10,6 +10,7 @@
 //   Colleague:    one more that is on duty, and says "Shhh!"
 //   Wooly:        soft, eats when it is worried
 //   Dolly, Mary:  twins
+//   Merchant:     comes on the sixth evening with a cart. The shopkeeper from the hat shop on the mountain
 //   Sheep:        whoever was tapped last
 //   + [(Name)]    not a bubble: the player taps this sheep in the meadow
 // @name is the player's name, @n… its first half: whoever says it falls asleep over it. It is always evening here: whoever opens the app wants to sleep.
@@ -27,6 +28,7 @@
 //   # logo, # sheep: leap | lie | nap, # ask: name      the page shows the name of the game, which sheep, a field for the name
 //   # pop         App lines on a card over the meadow, not on the start screen
 //   # push        not said now: the message on the phone at the end of the next day; # at: 10:47 pm is the time on it
+//   # note        a line without a name that is read after all: it stands on a slip of paper
 //   # remind      not said now: the next scene says it if the player does nothing for a while
 // Scenes:
 //   evening 2 10  the second evening begins; it takes 10 sheep to fall asleep
@@ -35,6 +37,7 @@
 //   dream mist    the second dream (dreammist.js), about 22 seconds
 //   dream ball    the third (dreamball.js), about 27 seconds: the family plays ball, the ball goes missing, the moon, the arms.
 //   dream train   the fourth (dreamtrain.js), about 40 seconds: the way home, the house goes by, the damp sheep leaves through the window
+//   dream bubble  the fifth (dreambubble.js), about 37 seconds: sheep, letters and phones in bubbles, the family in one of them, and a tentacle
 //   sleep         the player sleeps; then a day goes by (meadow3d/level/day.js), and the app waits to be opened
 //   gate_open, colleague, all_look, back_to_work
 //   arm, pull, nightcap_falls, five_come, look_at_cap, look_left, look_at_player, huddle, step_forward, come_close, knock
@@ -45,6 +48,10 @@
 //                 koi_dives, bell_off, go_quiet, koi_nods, koi_shakes, silence, look_hill, wooly_sleeps, shake_heads, to_fence, last_lap
 //   bubble rod    the koi blows a bubble with a picture: rod, line, light, dark; with a 1 after it, a bigger one
 //   count_laps 5  until 5 more sheep are counted, while they walk back through the gate; push_wooly counts for 2
+//   evening 6 10  the five on the hill. Its scenes are in meadow3d/level/balloons.js: hear_hill (until the player looks there), look_up, look_round,
+//                 cart_comes, show_balloons, hats (the player dresses them), give_balloon (Wooly gets it), wind_takes, tower (the player taps),
+//                 show_cap, long_look, guard_cap, last_balloon, who_goes, float_up (the player steers), from_below, balcony, lamp_on, over_sea,
+//                 home_again, all_lie, light_passes, last_float (Wooly is the last sheep)
 //   begin_anew    somebody else plays: the page starts again
 //   nod_off       News lies down too, and the player falls asleep without counting
 
@@ -417,7 +424,93 @@ Wooly stops in front of the fence, asleep. The twins push it over. # fx: push_wo
 Dolly: That counts double.
 The last ones. Then News lies down in the gateway. # fx: count_laps 3 # fx: last_lap
 News: Good night, @n… # whisper # hold: 2.4
+The fifth dream: everything floats in bubbles. One of them has a day in it. In the end the player is in a bubble, too, and a large tentacle comes. # fx: dream bubble
 -> day_5
+
+=== evening_6 ===
+App: Good evening, @name. # as: head # logo
+App: Based on your interests: nightcaps.
+App: The first passengers of a hot air balloon were a sheep, a duck and a rooster. # as: fact
++ [Let’s count]
++ [Not @name?]
+    Everything begins anew, for somebody else. # fx: begin_anew
+    -> name
+- The fence is empty. The bell rings, on the left this time: all five stand on the hill, in front of the dark lighthouse. # fx: evening 6 10 # fx: hear_hill
+News: Locked! But there’s a note! # shout
+Back in five minutes. # note
+News: Any moment now! # mood: excited
+Colleague: There’s moss on it. # whisper
++ [Hello? Benjamin?]
++ [Is there another way in?]
+- They look up. High up on the balcony a small door stands open. # fx: look_up
+Dolly: Somebody would have to fly.
+Everybody looks at somebody else. # fx: look_round
+A cart comes jingling up the path. Everything on it has the face of Nightcap. # fx: cart_comes
+Merchant: Nightcaps! Mugs! Socks! # shout # mood: happy
+News: That’s Nightcap! # shout
+Merchant: You know him? He’s been selling very well since he’s gone. # mood: happy
+Colleague: He’s been gone for THREE DAYS.
+Merchant: Then we’re early! # mood: excited
++ [Do you have anything that flies?]
+- Merchant: Three balloons. Last ones. # fx: show_balloons
++ [How much are they?]
+- Merchant: What have you got?
+They all look at each other. # fx: look_round
+Wooly: Grass. # whisper
+// the first balloon
+Merchant: Hm. Nobody ever looks good in my hats. # mood: sad
+App: Tap the sheep. The sillier, the better. # remind
+The player puts hats on the sheep. The sillier, the happier the merchant. # fx: hats
+Merchant: Finally, somebody who can wear it! The balloon is on the house. # mood: happy
+Wooly gets it, and stands on tiptoe. # fx: give_balloon
+Colleague: I’m on duty. In THIS. # whisper
+// the second
+The merchant unties the next one. The wind takes it, and it gets stuck on the roof of the keeper’s hut. # fx: wind_takes
+Merchant: I said it’s on the house.
+Mary: I’ll stand at the bottom!
+Dolly: I’m ALWAYS at the bottom! # mood: cross
+App: Tap when the one on top is close to the balloon. # remind
+They climb onto each other’s backs and sway. # fx: tower
+Wooly gets that one, too, and hovers. # fx: give_balloon
+// the third
+Wooly has brought something from the meadow, and puts it down in the grass. # fx: show_cap
+Merchant: Is that… the REAL one? # whisper # mood: excited
+Merchant: You can have everything. The whole cart!
++ [It’s not for sale.]
++ [The whole cart?]
+    They all look at the player, for a long time. # fx: long_look
+- Wooly puts itself in front of it. # fx: guard_cap
+Wooly: He still needs it. # whisper
+Merchant: … He’s real? # whisper
+Nobody says anything. The merchant unties the last balloon. # fx: last_balloon
+Merchant: Tell him I’m a big fan.
+// up
+News: Who goes?
+They look round. Then they see it: Wooly has all three balloons, and no ground under its feet. # fx: who_goes
+Wooly: One of us flew once. With a duck.
+Dolly: He tells everyone. # whisper
+Wooly: The duck didn’t even need the balloon.
++ [What was the sheep’s name?]
+- Wooly: Montauciel. Like me. Wooly Montauciel. # mood: happy
+App: Move Wooly to the left and right. # remind
+It floats up, past the windows. The player steers it. A duck flies by. # fx: float_up
+Wooly: It’s beautiful. # whisper # mood: happy
+News: WHAT DOES HE SAY? # shout # fx: from_below
++ [He says it’s beautiful.]
++ [He says he forgot the snacks.]
+    Wooly: I did. # whisper
+- Nobody is up there. A fishing rod leans against the railing. Wooly goes in and switches on the lamp. # fx: balcony # fx: lamp_on
+The light goes round over the sea: waves, waves, a boat, and just an arm. The next time the sea is empty. # fx: over_sea
+Wooly: I’d like to come down now. # whisper # mood: afraid
+Back at the fence. Wooly has kept one balloon and floats over so slowly that the others have to wait. Now and then the light passes. # fx: home_again # fx: count_laps 9
+The others lie down. Only Wooly is still on its way. # fx: all_lie
+News: He’s out there. # whisper
+Colleague: It’s dark out there. # whisper # mood: worried
+The light goes over the meadow. # fx: light_passes
+Wooly: Not any more. # whisper
+And this one is the last. # fx: last_float
+News: Good night, @n… # whisper # hold: 2.4
+-> day_6
 
 // ---- the days between the evenings. Sun, moon, and late in the evening the message of the App (# push, # at: the time on it): it wants to be opened.
 // The player taps it, and the start screen of the next evening is there. All messages stand here.
@@ -444,5 +537,10 @@ Night, then a day goes by. # fx: sleep
 === day_5 ===
 App: Your sheep are ready. # push # at: 10:47 pm
 Night, then a day goes by. # fx: sleep
-// the sixth evening is not written yet: the app opens with the fifth once more
+-> evening_6
+
+=== day_6 ===
+App: Your sheep are ready. # push # at: 10:47 pm
+Night, then a day goes by. # fx: sleep
+// the seventh evening is not written yet: the app opens with the sixth once more
 -> END

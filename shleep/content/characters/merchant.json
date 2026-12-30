@@ -1,0 +1,20 @@
+{
+  "id": "merchant",
+  "name": "Merchant",
+  "asset": "sheep_merchant",
+  "personality": "The shopkeeper from the mountain, on the road with a cart. Sells what sells.",
+  "traits": [
+    "cheerful",
+    "quick to sell"
+  ],
+  "initialGoals": [],
+  "initialConcerns": [],
+  "inkFile": "fence",
+  "conversations": [],
+  "dreamAssociations": [],
+  "defaultLocation": null,
+  "meta": {
+    "status": "review",
+    "notes": "Comes to the hill on the sixth evening, so there is no default location."
+  }
+}

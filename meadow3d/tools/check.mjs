@@ -109,6 +109,23 @@ const ride = async (upTo) => {
   delete D.show;
   M.frame(60, 0.01);
 };
+// the fifth dream: bubbles, and one of the sheep has just been tapped; and the tentacle, just before it touches
+const bubbles = async (upTo) => {
+  M.sleep.deep = 8.5;
+  M.sleep.shut = M.sleep.s = M.sleep.goal = 1;
+  await M.startDream('bubble');
+  const D = M.dream;
+  D.show = () => true; // only the last picture is needed
+  for (let t = 0, hit; t < 60 && !(upTo ? D.T > upTo : D.T > D.end + 5.3); t += 0.05) {
+    M.frame(t, 0.05);
+    if (upTo && !hit && D.T > upTo - 0.9) {
+      hit = true;
+      D.pop(D.things.filter((o) => o.kind === 'sheep' && o.state === 'float').sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0]);
+    }
+  }
+  delete D.show;
+  M.frame(60, 0.01);
+};
 // the fourth evening: the five under the oak, each doing what it does best
 const search = async () => {
   const S = M.story;
@@ -145,6 +162,44 @@ const pushed = async (atPond = false) => {
     play(S.toFence());
     M.gate.toggle();
     play(S.pushWooly(), () => S.five[3].act.up > 150);
+  }
+  M.renderer.render = render;
+  M.frame(t, 0.01);
+};
+// the sixth evening: Wooly with the balloons on the hill, on its way up; and the light over the sea
+const flown = async (atSea = false) => {
+  const S = M.story,
+    { render } = M.renderer;
+  S.round = 6;
+  S.fetch();
+  await S.more;
+  S.due = 0;
+  let t = 1;
+  const play = (scene, until = () => false) => {
+    S.run = scene;
+    S.wait = 0;
+    for (let i = 0; i < 900 && S.run && !until(); i++) {
+      M.frame((t += 0.05), 0.05);
+      if (i % 8 === 0) S.picking?.();
+    }
+  };
+  M.renderer.render = () => {}; // only the last picture is needed
+  play(S.onHill(10));
+  play(S.hearHill());
+  play(S.cartComes());
+  play(S.hats());
+  for (let i = 0; i < 2; i++) play(S.giveBalloon());
+  play(S.showCap());
+  play(S.guardCap());
+  play(S.lastBalloon());
+  if (atSea) {
+    play(S.lampOn());
+    play(S.overSea(), () => M.kraken.only === 'boat' && Math.abs(M.cx + 6330) < 60);
+  } else play(S.floatUp(), () => S.flight?.h > 45);
+  // the place is a new one: wait for its pictures, and until those of the old one are gone
+  for (let i = 0; i < 200 && (i < 60 || M.queue.length || M.run?.length); i++) {
+    M.frame(t, 0.001);
+    await new Promise((ok) => setTimeout(ok, 30));
   }
   M.renderer.render = render;
   M.frame(t, 0.01);
@@ -193,6 +248,8 @@ const VIEWS = {
   search: ['view=fence', WIDE, null, search],
   koi: ['view=pond', PHONE, null, pushed, true],
   pushed: ['view=fence', WIDE, null, pushed],
+  balloons: ['view=bay', WIDE, null, flown],
+  beam: ['view=bay', PHONE, null, flown, true],
   dream: ['view=fence', WIDE, null, dream],
   'phone-dream': ['view=fence', PHONE, null, dream],
   'dream-work': ['view=fence', WIDE, null, atWork],
@@ -203,6 +260,8 @@ const VIEWS = {
   'dream-moon': ['view=fence', WIDE, null, moon],
   'dream-train': ['view=fence', WIDE, null, ride, 15],
   'dream-window': ['view=fence', PHONE, null, ride],
+  'dream-bubble': ['view=fence', WIDE, null, bubbles, 11],
+  'dream-arm': ['view=fence', PHONE, null, bubbles],
   day: ['view=fence', WIDE, null, noon],
   'phone-app': ['view=fence', PHONE, null, push],
 };

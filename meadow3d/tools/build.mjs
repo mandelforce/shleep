@@ -45,7 +45,7 @@ for (const f of await readdir(out, { recursive: true })) {
   if (s.isFile()) {
     n++;
     mb += s.size / 1e6;
-    if (/^(deep|story|day|dream|dreamball|dreammist|dreamtrain|search|bubbles|slumber|crayon)-.*\.js$/.test(f)) later += s.size / 1e3;
+    if (/^(deep|story|day|dream|dreamball|dreambubble|dreammist|dreamtrain|search|bubbles|balloons|merch|slumber|crayon)-.*\.js$/.test(f)) later += s.size / 1e3;
     else if (/\.js$/.test(f)) first += s.size / 1e3;
   }
 }
