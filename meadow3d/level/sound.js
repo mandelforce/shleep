@@ -546,7 +546,7 @@ export const flutter = now((A, t, where) => {
   const g = spot(A, where),
     k = 0.9 + 0.2 * R();
   for (let i = 0, at = t; i < 9; i++) {
-    const v = 0.17 * (1 - i / 9.5);
+    const v = 0.27 * (1 - i / 9.5);
     puff(A, g, at, 0.13, v, 430 * k, { bend: 240, rise: 0.35, q: 0.7 });
     puff(A, g, at + 0.02, 0.07, v * 0.3, 1700 * k, { rise: 0.4, q: 0.8 });
     at += 0.1 + 0.011 * i + 0.012 * R();
@@ -558,9 +558,9 @@ export const honk = now((A, t, where, seed = 1) => {
     q = dice(seed * 733 + 5),
     f = 265 + 60 * q(),
     nose = filter(A, 'bandpass', 820 + 120 * q(), 1.1, g);
-  note(A, nose, f, t, 0.1, 0.13, { type: 'sawtooth', bend: f * 1.12, soft: 0.02 });
-  note(A, nose, f * 1.48, t + 0.09, 0.26, 0.17, { type: 'sawtooth', bend: f * 1.26, soft: 0.025 });
-  note(A, g, f * 1.48, t + 0.09, 0.22, 0.035, { bend: f * 1.26, soft: 0.03 });
+  note(A, nose, f, t, 0.1, 0.21, { type: 'sawtooth', bend: f * 1.12, soft: 0.02 });
+  note(A, nose, f * 1.48, t + 0.09, 0.26, 0.27, { type: 'sawtooth', bend: f * 1.26, soft: 0.025 });
+  note(A, g, f * 1.48, t + 0.09, 0.22, 0.055, { bend: f * 1.26, soft: 0.03 });
 });
 // a duck says so (balloons.js)
 export const quack = now((A, t) => {
