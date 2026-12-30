@@ -176,7 +176,7 @@ export class Day {
     el.append(push, app, live);
     el.addEventListener('pointerdown', () => this.hurry());
     this.key = (e) => {
-      if (this.done || e.key === 'Tab') return;
+      if (this.done || e.key === 'Tab' || e.target.closest?.('#dev')) return; // #dev: the dev menu
       e.stopImmediatePropagation();
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();

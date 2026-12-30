@@ -5,6 +5,7 @@ meadow3d/lib/
 meadow3d/treekit/
 meadow3d/signature/
 meadow3d/level/deep/story.js
+meadow3d/level/dev/ink.js
 *.json
 *.html
 *.md

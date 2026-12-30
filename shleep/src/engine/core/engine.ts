@@ -61,6 +61,8 @@ export interface DebugApi {
   setCounter(key: string, value: number): void;
   setPhase(phase: Phase): void;
   lastSelections(): { trigger: DirectorTrigger; candidates: CandidateReport[]; picked: string | null; at: number }[];
+  /** As if something had happened: flags.x, counters.x, characters.id.relationship and VARs of the script keep these values until null comes. */
+  hold(values: Record<string, Scalar> | null): void;
   warnings(): string[];
   commandLog(): PresentationCommand[];
   save(): SaveFile;
@@ -83,6 +85,7 @@ export function createEngine(content: GameContent, opts: EngineOptions = {}): En
   const selections: { trigger: DirectorTrigger; candidates: CandidateReport[]; picked: string | null; at: number }[] = [];
   const domainListeners: ((e: DomainEvent) => void)[] = [];
   let playing: PlayingEvent | null = null;
+  let held: Record<string, Scalar> | null = null;
   let corr = 0;
   let started = false;
 
@@ -127,7 +130,7 @@ export function createEngine(content: GameContent, opts: EngineOptions = {}): En
 
   const ink = new InkRuntime(inkJson, content.characters, {
     applyEffects: (effects, knot) => apply(effects, 'ink', knot),
-    read: (p) => readPath(s(), p),
+    read: (p) => held?.[p] ?? readPath(s(), p),
     externalContext: () => ({
       isCharacter: (id) => charIds.has(id),
       isFlag: (k) => flagKeys.has(k),
@@ -206,7 +209,7 @@ export function createEngine(content: GameContent, opts: EngineOptions = {}): En
       return;
     }
     if (step.kind === 'choices') {
-      emit({ type: 'showChoices', choices: step.choices.map((c) => ({ index: c.index, text: c.text })), timeoutSeconds: step.timeoutSeconds, defaultIndex: step.defaultIndex });
+      emit({ type: 'showChoices', choices: step.choices.map((c) => ({ index: c.index, text: c.text, tags: c.tags })), timeoutSeconds: step.timeoutSeconds, defaultIndex: step.defaultIndex });
       pendingDefault = step.defaultIndex;
       return;
     }
@@ -484,6 +487,17 @@ export function createEngine(content: GameContent, opts: EngineOptions = {}): En
       store.update((d) => (d.progression.phase = phase));
       emit({ type: 'setPhase', phase, day: s().progression.day });
       onPhaseEnter(phase);
+    },
+    hold: (values) => {
+      // the script may have changed them meanwhile: they are written when it begins, and once more when it ends
+      for (const [path, value] of Object.entries(values ?? held ?? {})) {
+        const [root, id, field] = path.split('.');
+        if (root === 'flags' && id) debug.setFlag(id, value);
+        if (root === 'counters' && id) debug.setCounter(id, Number(value));
+        if (root === 'characters' && field === 'relationship') apply([{ type: 'changeRelationship', character: id, by: Number(value) - (s().characters[id]?.relationship ?? 0) }], 'debug', 'panel');
+      }
+      held = values;
+      ink.hold(values);
     },
     lastSelections: () => [...selections],
     warnings: () => [...warnings],

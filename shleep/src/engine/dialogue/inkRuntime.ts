@@ -1,5 +1,6 @@
 import { Story } from 'inkjs';
 import type { CharacterDef, Effect, Scalar, Speaker } from '../types';
+import { holdVars } from './whatIf';
 import { INK_EXTERNALS, type ExternalContext } from './externals';
 
 export type DialogueStep =
@@ -34,6 +35,8 @@ export class InkRuntime {
   private stories = new Map<string, Story>();
   private active: { file: string; knot: string; story: Story; pendingTimeout?: number } | null = null;
   private speakerNames: Map<string, string>;
+  private held: Record<string, Scalar> | null = null;
+  private holds: (() => void)[] = [];
 
   constructor(
     private compiled: Record<string, string>,
@@ -81,8 +84,17 @@ export class InkRuntime {
       );
     }
     s.onError = (msg) => this.host.warn(`ink: ${msg}`);
+    const hold = holdVars(s, () => this.held);
+    hold();
+    this.holds.push(hold);
     this.stories.set(file, s);
     return s;
+  }
+
+  /** VARs that keep their value until null comes (dev menu: what if?). */
+  hold(vars: Record<string, Scalar> | null) {
+    this.held = vars;
+    if (vars) for (const h of this.holds) h();
   }
 
   /** Saved state per file, for persistence. */
@@ -94,6 +106,7 @@ export class InkRuntime {
 
   restore(saved: Record<string, string>) {
     this.stories.clear();
+    this.holds = [];
     for (const [file, json] of Object.entries(saved)) this.story(file, json);
   }
 

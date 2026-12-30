@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:level": "vite build --config vite.level.config.ts",
+    "build:level": "vite build --config vite.level.config.ts && vite build --config vite.dev.config.ts",
+    "level": "npm test && npm run build:level && cp dist-level/story.js ../meadow3d/level/deep/story.js && cp dist-dev/ink.js ../meadow3d/level/dev/ink.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "validate": "vitest run tests/content"

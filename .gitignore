@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-level/
+dist-dev/
 .DS_Store
 *.tsbuildinfo
 meadow3d/tools/check/out/

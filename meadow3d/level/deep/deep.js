@@ -8,6 +8,8 @@ import { THREE, W, H, HOR, F, clamp, lerp, smooth, art, load, unload, track } fr
 import { World, STEP, HINT, LAKE, HOUSE, pathX } from './world.js';
 import { Booth, HQ } from './stage.js';
 import * as snd from './sound.js';
+import { now, mark, at as heard } from '../story.js';
+import { tale } from '../dev/tale.js';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PAGE = `<div id="veil"></div><div id="cap" role="status"></div><section id="panel" hidden aria-live="polite"><h2>Helpy, your Sleep Success Friend</h2><p id="say"></p><div id="picks"></div></section>`;
 const root = document.createElement('div');
@@ -77,16 +79,19 @@ const veil = (col, a) => {
     if (col) v.style.background = col;
     v.style.opacity = a;
   },
-  cap = (s, y = 40) => {
+  cap = (s, y = 40, ln = 0) => {
     const c = $('cap');
     if (s) {
+      mark(c, ln, 'deepwood');
       c.textContent = s;
       c.style.top = `max(${y}%, calc(var(--high) + env(safe-area-inset-top)))`;
     }
     c.classList.toggle('on', !!s);
   };
 const panel = { full: '', n: 0, picks: [], got: -1, on: false };
-function say(text, picks = []) {
+// q = the answers as the script has them
+function say(text, picks = [], ln = 0, q = []) {
+  mark($('say'), ln, 'deepwood');
   panel.full = text;
   panel.n = 0;
   panel.picks = picks;
@@ -101,6 +106,7 @@ function say(text, picks = []) {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = s;
+      mark(b, q[i]?.tags?.find((t) => t.startsWith('ln:'))?.slice(3).trim(), 'deepwood');
       b.onclick = () => {
         if (panel.done && panel.got < 0) {
           snd.start();
@@ -135,8 +141,8 @@ const hush = () => {
   panel.on = false;
   $('panel').hidden = true;
 };
-function* ask(text, picks, limit = 0) {
-  say(text, picks);
+function* ask(text, picks, limit = 0, ln = 0, q = []) {
+  say(text, picks, ln, q);
   if (!limit) yield () => panel.got >= 0;
   else {
     yield () => panel.done;
@@ -144,8 +150,8 @@ function* ask(text, picks, limit = 0) {
   }
   return panel.got;
 }
-function* tell(text, rest) {
-  say(text);
+function* tell(text, rest, ln) {
+  say(text, [], ln);
   yield () => panel.done;
   yield rest;
 }
@@ -553,7 +559,7 @@ function hear(c) {
       const t = c.tags.find((s) => s.startsWith(key + ':'));
       return t && Number(t.slice(key.length + 1));
     };
-    got.line = { who: c.speaker, text: c.text, hold: n('hold'), gap: n('gap') };
+    got.line = { who: c.speaker, text: c.text, hold: n('hold'), gap: n('gap'), ln: n('ln') };
   }
   if (c.type === 'showChoices') got.choices = c;
   if (c.type === 'actionRejected') console.warn('The story did not go on:', c.reason);
@@ -565,11 +571,13 @@ const beat = (action) => {
     return b;
   },
   NEXT = { type: 'continueDialogue' };
-function* choose(text, c) {
+function* choose(text, c, ln) {
   const n = yield* ask(
     text,
     c.choices.map((q) => q.text),
     c.defaultIndex === undefined ? 0 : c.timeoutSeconds,
+    ln,
+    c.choices,
   );
   return beat(n < 0 ? { type: 'choiceTimedOut' } : { type: 'chooseDialogueOption', index: c.choices[n].index });
 }
@@ -578,18 +586,19 @@ function* play(b) {
     for (const scene of b.cues) yield* scene();
     if (!b.line && !b.choices) break;
     if (!b.line) {
-      b = yield* choose('', b.choices);
+      b = yield* choose(b.asked ?? '', b.choices);
       continue;
     }
-    const { who, text, hold, gap } = b.line,
-      next = beat(NEXT),
+    const { who, text, hold, gap, ln } = b.line;
+    heard('deepwood', ln, `${who}: ${text}`);
+    const next = beat(NEXT),
       pick = next.choices && !next.line; // known before the line is shown, so that the answers come with their question
-    if (pick) b = yield* choose(text, next.choices);
+    if (pick) b = yield* choose(text, next.choices, ln);
     else if (who === 'helpy') {
-      yield* tell(text, hold ?? 1.4);
+      yield* tell(text, hold ?? 1.4, ln);
       b = next;
     } else {
-      cap(text, high);
+      cap(text, high, ln);
       yield hold ?? 0.9;
       if (gap !== undefined) {
         cap('');
@@ -665,14 +674,38 @@ const PARTS = {
   },
 };
 PARTS.end = PARTS.hq;
-const go = (name = 'start') => {
+// to = the way to a line of the script (dev/jump.js): { ln, picks, asks }. What was seen last on the way there is where it begins
+const skip = (b, { ln, picks, asks }) => {
+  const part = (cue) => Object.values(PARTS).find((P) => P.at === cue);
+  let P = null,
+    asked = '';
+  while (b.line || b.choices) {
+    const own = b.cues.map(part).filter(Boolean),
+      there = !picks.length && (asks ? b.choices : b.line?.ln === ln);
+    if (there) {
+      if (own.length) b.cues = b.cues.slice(b.cues.indexOf((P = own[0]).at) + 1);
+      break;
+    }
+    P = own.at(-1) ?? P;
+    if (b.line) asked = b.line.text;
+    b = beat(b.choices ? { type: 'chooseDialogueOption', index: b.choices.choices[picks.shift()].index } : NEXT);
+  }
+  if (P) {
+    b.cues.unshift(P.first || P.at);
+    P.set();
+  } else if (!b.cues.includes(SCENES.wood)) b.cues.unshift(SCENES.wood);
+  story.debug.hold(null); // from here on it goes its own way
+  return Object.assign(b, { asked });
+};
+const go = (name = 'start', to = null) => {
   const P = PARTS[name];
   stop();
   wait = 0;
   tap = null;
   at = '';
   let b = beat({ type: 'goTo', location: 'deep_wood' });
-  if (P.at) {
+  if (to) b = skip(b, to);
+  else if (P.at) {
     while (!b.cues.includes(P.at)) b = beat(b.choices ? { type: 'chooseDialogueOption', index: b.choices.choices.at(-1).index } : NEXT);
     b.cues = b.cues.slice(b.cues.indexOf(P.at));
     if (P.first) b.cues[0] = P.first;
@@ -788,13 +821,13 @@ export class Deep {
   load() {
     if (this.state) return;
     this.state = 1;
-    const tale = story
+    const told = story
       ? 0
-      : import('./story.js').then((m) => {
-          story = m.openStory();
+      : tale().then((engine) => {
+          story = engine;
           story.subscribe(hear);
         });
-    Promise.all([load(this.feeder, this.base, 'wood'), tale]).then(
+    Promise.all([load(this.feeder, this.base, 'wood'), told]).then(
       () => {
         if (this.state === 1) this.feeder.jobs.push(this.steps());
       },
@@ -902,7 +935,9 @@ export class Deep {
     this.out = -1;
     had = '';
     document.body.classList.add('indeep');
-    go(this.first || 'start');
+    now.file = 'deepwood';
+    go(this.first || 'start', this.to);
+    this.to = null;
     this.more();
   }
   leave() {

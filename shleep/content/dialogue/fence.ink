@@ -30,6 +30,10 @@
 //   # push        not said now: the message on the phone at the end of the next day; # at: 10:47 pm is the time on it
 //   # note        a line without a name that is read after all: it stands on a slip of paper
 //   # remind      not said now: the next scene says it if the player does nothing for a while
+// What the game remembers (the dev menu writes these, too; the flags are declared in content/world/flags.json):
+//   ~ set_flag("promised", true)                          below a line or an answer; it stays for all evenings to come
+//   {get("flags.promised"): News: You promised! # shout}  only said if that happened. {not get("flags.promised"): …} for the other case
+//   + {get("flags.promised")} [I promised]                an answer that is only there then. One answer must always be there
 // Scenes:
 //   evening 2 10  the second evening begins; it takes 10 sheep to fall asleep
 //   count 5       until 5 more sheep are counted       gloom      the sheep lose heart, jump lower, and stare in the end

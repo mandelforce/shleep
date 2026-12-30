@@ -8,6 +8,7 @@ import { plainVert } from './shaders.js';
 import { premult, clamp, lerp, smooth } from './util.js';
 import { baa, jingle } from './sound.js';
 import { keep, save } from './keep.js';
+import { mark } from './story.js';
 
 const RIGHT = 1500, // so far the view goes: past the big oak
   BELL = { x: -600, y: 896 }, // in the grass in front of the pond
@@ -204,6 +205,7 @@ export class Search {
   *anew() {
     Object.assign(keep, { name: '', round: 1 });
     save();
+    this.engine.forget();
     location.reload();
     yield () => false;
   }
@@ -226,6 +228,7 @@ export class Search {
     for (const { text, tags } of lines) {
       const p = document.createElement(tags.as === 'head' ? 'h2' : 'p');
       p.textContent = text;
+      mark(p, tags.ln);
       if (tags.as === 'tip') p.className = 'tip';
       box.append(p);
     }
@@ -236,6 +239,7 @@ export class Search {
     (choices || []).forEach((c, i) => {
       const b = document.createElement('button');
       b.textContent = c.text;
+      mark(b, c.ln);
       b.onclick = () => {
         if (el.classList.contains('off')) return;
         close();
@@ -330,7 +334,8 @@ export class Search {
     this.five[3].q.graze = true;
   }
   // ---- asking: the choices are the sheep themselves
-  *pick(choices) {
+  // known = the answer is given already, on the way to a line of the script (dev/jump.js)
+  *pick(choices, known) {
     const L = this.L,
       [colleague, dolly, mary, wooly, news] = this.five,
       who = { Colleague: [colleague], Twins: [dolly, mary], Wooly: [wooly], News: [news] },
@@ -347,6 +352,10 @@ export class Search {
       this.last = l;
       n = at.get(l);
     };
+    if (known != null) {
+      this.picking([...at.keys()].find((l) => at.get(l) === known));
+      this.picking = null; // nobody else may tap now
+    }
     yield () => {
       // whoever has not been asked yet hops now and then
       if ((t += this.dt) > 9 && n < 0) {

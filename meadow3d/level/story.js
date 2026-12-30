@@ -13,6 +13,20 @@ import { GATE } from './plan.js';
 import { hoof, knock, murmur, baa, slither, snatch, fling, land } from './sound.js';
 import { quiet } from './audio.js';
 
+// where the story is right now, for the dev menu (dev/menu.js): which line of which script, and what was said last
+export const now = { file: 'fence', ln: 0, scene: '', said: [], engine: null };
+export function at(file, ln, words) {
+  Object.assign(now, { file, ln: +ln || now.ln });
+  if (now.said.push(words) > 30) now.said.shift();
+}
+
+// words on the screen know their line: whoever holds them can change them (dev/hold.js)
+export const mark = (el, ln, file = 'fence') => {
+  if (ln) el.dataset.ln = `${file}:${ln}`;
+  else delete el.dataset.ln;
+  return el;
+};
+
 const FRONT = -2474; // where the sheep with the nightcap stands (scenery.js)
 const HAT = { x: -2434, y: 850 }; // where the nightcap comes to rest
 // the five that come to the nightcap: round it, in front of the fence
@@ -122,6 +136,7 @@ export class Story {
     this.round = 0; // 0 = no story: the player is free to look at the whole world
     this.run = null; // the scene that plays
     this.wait = 0;
+    this.skip = null; // { ln, picks, asks }: the way to a line of the script, played unseen (dev/jump.js)
     this.gloom = 0; // 0 .. 1: how much the sheep have lost heart
     this.hold = false; // no new sheep set out to jump
     this.over = false;
@@ -166,6 +181,7 @@ export class Story {
     // the script is over: the app is opened anew, with the last evening
     const u = new URL(location);
     u.searchParams.delete('day');
+    u.searchParams.delete('at');
     if (u.href === location.href) location.reload();
     else location.replace(u);
     yield () => false;
@@ -193,7 +209,7 @@ export class Story {
         text: this.fill(c.text),
         tags: Object.fromEntries(c.tags.map((t) => [...t.split(/:\s*(.*)/), '']) /* a tag without a value is still a tag */),
       };
-    if (c.type === 'showChoices') b.choices = c.choices.map((q) => ({ ...q, text: this.fill(q.text) }));
+    if (c.type === 'showChoices') b.choices = c.choices.map((q) => ({ ...q, text: this.fill(q.text), ln: q.tags?.find((t) => t.startsWith('ln:'))?.slice(3).trim() }));
     if (c.type === 'actionRejected') console.warn('The story did not go on:', c.reason);
   }
   fill(text) {
@@ -206,29 +222,43 @@ export class Story {
     this.got = null;
     return b;
   }
+  plays(scene) {
+    return scene in SCENES;
+  }
+  // is this where the dev menu wanted to go?
+  there({ line, choices }) {
+    const { ln, picks, asks } = this.skip;
+    return !picks.length && (asks ? !!choices : +line?.tags.ln === ln);
+  }
   *tell(b) {
     let page = [];
     while (b.line || b.choices) {
+      if (this.skip && this.there(b)) this.skip = null;
+      if (b.line) at('fence', b.line.tags.ln, `${b.line.who}: ${b.line.text}`);
       for (const f of b.scenes) {
         const [name, ...args] = f.split(' ');
         if (this.round > 3) yield () => this.ready;
+        now.scene = f;
         if (SCENES[name]) yield* this[SCENES[name]](...args.map((a) => (isNaN(a) ? a : +a)));
         else console.warn('The story asks for an unknown scene:', f);
       }
       if (b.choices) {
         let n = -1;
-        const asked = page.length > 0 && page[0].tags.pop == null;
+        const asked = page.length > 0 && page[0].tags.pop == null,
+          known = this.skip?.picks.shift(); // on the way to a line the answer is given
         // (Name): the player taps this sheep
         if (b.choices[0].text[0] === '(') {
-          b = this.beat({ type: 'chooseDialogueOption', index: yield* this.pick(b.choices) });
+          b = this.beat({ type: 'chooseDialogueOption', index: yield* this.pick(b.choices, known) });
           continue;
         }
-        if (page.length && !asked) this.card(page, b.choices, (i) => (n = i));
+        if (known != null) n = known;
+        else if (page.length && !asked) this.card(page, b.choices, (i) => (n = i));
         else if (asked) this.page.show(page, b.choices, (i) => (n = i));
         else this.talk.ask(b.choices, (i) => (n = i));
         page = [];
         yield () => n >= 0;
         this.asked = true;
+        at('fence', 0, `> ${b.choices[n].text}`);
         b = this.beat({ type: 'chooseDialogueOption', index: b.choices[n].index });
         if (asked && b.line?.who !== 'app') this.page.leave();
         continue;
@@ -236,7 +266,9 @@ export class Story {
       const { who, text, tags } = b.line;
       if (tags.push != null) this.push = { text, at: tags.at }; // it comes at the end of the day
       else if (tags.remind != null) this.reminder = b.line; // a scene may need it
-      else if (tags.note != null) yield* this.readNote(text);
+      else if (tags.note != null) {
+        if (!this.skip) yield* this.readNote(text, tags.ln);
+      }
       else if (who === 'app') page.push(b.line);
       else if (who !== 'narrator') {
         yield this.say(who, text, tags);
@@ -246,7 +278,7 @@ export class Story {
     }
   }
   // how long it takes to read, unless the script knows better
-  say(who, text, { hold, shout, whisper, mood, pose }) {
+  say(who, text, { hold, shout, whisper, mood, pose, ln }) {
     const [, dolly, mary, wooly] = this.five || [],
       l = { nightcap: this.front, news: this.extra[0], colleague: this.extra[1], dolly, mary, wooly, merchant: this.merchant, sheep: this.last }[who],
       time = hold == null ? Math.max(1.3, 1.05 + 0.052 * text.length) : +hold;
@@ -254,7 +286,9 @@ export class Story {
     if (this.round > 4) this.address(who, l);
     else if (this.round > 3) this.turnTo(who, l);
     if (pose != null) l.q.hold(pose);
+    if (this.skip) return time + 0.1; // the scenes count on it
     this.talk.say(l, text, {
+      ln,
       time: hold == null ? Infinity : time || 9,
       within: time || 9,
       shout: shout != null,
@@ -325,6 +359,7 @@ export class Story {
   *sleep() {
     keep.round = Math.min(LAST, this.round + 1); // whoever sleeps on goes on with the next evening
     save();
+    this.engine.keep(); // whoever closes the app now has said what was said
     const { L } = this,
       Z = L.sleep;
     if (!Z.asleep) {
