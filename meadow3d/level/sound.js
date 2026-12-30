@@ -541,6 +541,19 @@ export const rise = now((A, t) => {
   puff(A, fx, t, 2.4, 0.3, 260, { bend: 1300, rise: 0.6, q: 0.6 });
   [0, 7, 12, 16, 19].forEach((h, i) => note(A, hall, pitch(h), t + 0.25 * i, 1.8, 0.04, { soft: 0.35 }));
 });
+// a duck says so (balloons.js)
+export const quack = now((A, t) => {
+  for (const d of [0, 0.24]) {
+    const g = A.createBiquadFilter();
+    g.type = 'bandpass';
+    g.frequency.value = 1100;
+    g.Q.value = 2.2;
+    g.connect(fx);
+    note(A, g, 330, t + d, 0.15, 0.34, { type: 'sawtooth', bend: 215, soft: 0.012 });
+  }
+});
+// the wind takes something along
+export const gust = now((A, t) => puff(A, fx, t, 1.9, 0.42, 300, { bend: 1150, rise: 0.45, q: 0.7 }));
 export const pop = now((A, t) => note(A, fx, 420, t, 0.07, 0.08, { bend: 760 }));
 // a soap bubble bursts (dreambubble.js). i = how many before it: each a step on, up and down; big = the last one
 const STEPS = [0, 4, 7, 9, 12, 9, 7, 4];

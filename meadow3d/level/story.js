@@ -32,7 +32,7 @@ const CLOSER = [
   [-2300, 822],
 ];
 
-const LAST = 5; // the last evening that is written; whoever has slept after it gets it once more
+const LAST = 6; // the last evening that is written; whoever has slept after it gets it once more
 
 // name of a scene in the script -> the method that plays it
 const SCENES = {
@@ -88,6 +88,29 @@ const SCENES = {
   count_laps: 'countLaps',
   push_wooly: 'pushWooly',
   last_lap: 'lastLap',
+  hear_hill: 'hearHill', // from here on: balloons.js
+  look_up: 'lookUp',
+  look_round: 'lookRound',
+  cart_comes: 'cartComes',
+  show_balloons: 'showBalloons',
+  hats: 'hats',
+  give_balloon: 'giveBalloon',
+  wind_takes: 'windTakes',
+  tower: 'tower',
+  show_cap: 'showCap',
+  long_look: 'longLook',
+  guard_cap: 'guardCap',
+  last_balloon: 'lastBalloon',
+  who_goes: 'whoGoes',
+  float_up: 'floatUp',
+  from_below: 'fromBelow',
+  balcony: 'balcony',
+  lamp_on: 'lampOn',
+  over_sea: 'overSea',
+  home_again: 'homeAgain',
+  all_lie: 'allLie',
+  light_passes: 'lightPasses',
+  last_float: 'lastFloat',
 };
 // something that happens a little later, while the story goes on
 const after = (time, f) => (dt) => (time -= dt) <= 0 && (f(), true);
@@ -147,15 +170,16 @@ export class Story {
     else location.replace(u);
     yield () => false;
   }
-  // the fourth evening has a file of its own (search.js), and the fifth, which builds on it (bubbles.js)
+  // the fourth evening has a file of its own (search.js), and the fifth and sixth, which build on it (bubbles.js, balloons.js)
   fetch() {
     const take = (C) => {
       const { constructor, ...own } = Object.getOwnPropertyDescriptors(C.prototype);
       Object.defineProperties(Story.prototype, own);
     };
-    this.more ??= Promise.all([import('./search.js'), import('./bubbles.js')]).then(([{ Search }, { Bubbles }]) => {
+    this.more ??= Promise.all([import('./search.js'), import('./bubbles.js'), import('./balloons.js')]).then(([{ Search }, { Bubbles }, { Balloons }]) => {
       take(Search);
       take(Bubbles);
+      take(Balloons);
       this.ready = true;
     });
   }
@@ -212,6 +236,7 @@ export class Story {
       const { who, text, tags } = b.line;
       if (tags.push != null) this.push = { text, at: tags.at }; // it comes at the end of the day
       else if (tags.remind != null) this.reminder = b.line; // a scene may need it
+      else if (tags.note != null) yield* this.readNote(text);
       else if (who === 'app') page.push(b.line);
       else if (who !== 'narrator') {
         yield this.say(who, text, tags);
@@ -223,7 +248,7 @@ export class Story {
   // how long it takes to read, unless the script knows better
   say(who, text, { hold, shout, whisper, mood, pose }) {
     const [, dolly, mary, wooly] = this.five || [],
-      l = { nightcap: this.front, news: this.extra[0], colleague: this.extra[1], dolly, mary, wooly, sheep: this.last }[who],
+      l = { nightcap: this.front, news: this.extra[0], colleague: this.extra[1], dolly, mary, wooly, merchant: this.merchant, sheep: this.last }[who],
       time = hold == null ? Math.max(1.3, 1.05 + 0.052 * text.length) : +hold;
     if (shout != null && l === this.extra[0] && !(l.act?.sc > 2)) l.q.hop(); // not right in front of the screen
     if (this.round > 4) this.address(who, l);
@@ -250,6 +275,7 @@ export class Story {
     this.gloomy = false;
     if (round > 3) {
       import('./day.js').catch(() => {});
+      if (round > 5) return yield* this.onHill(need);
       if (round > 4) {
         import('./dreambubble.js').catch(() => {});
         return yield* this.atPond(need);
@@ -392,7 +418,7 @@ export class Story {
       return;
     }
     q.draw(this.L.renderer, [mx - a.x, a.y - s.size * 0.45 - my]);
-    const up = a.up + q.up + (q.m.round ? 0 : Math.abs(Math.sin(a.step)) * 6 * a.go);
+    const up = a.up + q.up * Math.min(1, sc) + (q.m.round ? 0 : Math.abs(Math.sin(a.step)) * 6 * a.go);
     m.visible = sh.m.visible = true;
     m.material.uniforms.uA.value = 1;
     m.scale.setScalar(sc);

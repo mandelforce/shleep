@@ -934,5 +934,7 @@ export class Kraken {
       });
       P.needsUpdate = true;
     }
+    // the sixth evening (balloons.js): only the boat is there, or nothing at all
+    if (this.only) for (const m of this.meshes) m.visible = this.only === 'boat' && (m === this.boat || m === this.refl || m === this.rings[0]);
   }
 }

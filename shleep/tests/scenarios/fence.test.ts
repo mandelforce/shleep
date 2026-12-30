@@ -19,7 +19,7 @@ const play = (where: string, pick: (c: string[]) => number = () => 0) => {
 const effects = (h: H) => h.cmds.filter((c) => c.type === 'playEffect').map((c) => (c as { effect: string }).effect);
 
 describe('the evenings at the fence', () => {
-  it('leads a new player through all five evenings', () => {
+  it('leads a new player through all six evenings', () => {
     const h = play('fence_first');
     expect(effects(h)).toEqual([
       'evening 1 10', 'count 10', 'dream', 'sleep',
@@ -32,6 +32,9 @@ describe('the evenings at the fence', () => {
       'evening 5 10', 'hear_pond', 'koi_dives', 'bell_off', 'go_quiet', 'bubble rod', 'koi_nods', 'bubble line', 'koi_shakes', 'bubble line 1',
       'koi_nods', 'silence', 'bubble light', 'bubble light 1', 'koi_nods', 'bubble dark', 'look_hill', 'wooly_sleeps',
       'to_fence', 'count_laps 5', 'push_wooly', 'count_laps 3', 'last_lap', 'dream bubble', 'sleep',
+      'evening 6 10', 'hear_hill', 'look_up', 'look_round', 'cart_comes', 'show_balloons', 'look_round', 'hats', 'give_balloon', 'wind_takes',
+      'tower', 'give_balloon', 'show_cap', 'guard_cap', 'last_balloon', 'who_goes', 'float_up', 'from_below', 'balcony', 'lamp_on',
+      'over_sea', 'home_again', 'count_laps 9', 'all_lie', 'light_passes', 'last_float', 'sleep',
     ]);
     expect(h.lines()).toContain('Benjamin is missing!');
     expect(h.lines()).toContain('I mean… hello?');
@@ -46,11 +49,13 @@ describe('the evenings at the fence', () => {
       if (name === 'evening') [need, had] = [Number(b), 0];
       if (name === 'count' || name === 'count_laps') had += Number(a);
       if (name === 'push_wooly') had += 2;
+      if (name === 'last_float') had++;
       if ((name === 'sleep' && need !== 14 && need > 0) || name === 'arm') expect(had).toBe(need);
     }
   });
 
   it('ends every evening the same way, whatever the player says', () => {
+    let looks = 0; // they only look at the player for so long after one of the answers
     const offered = new Set<string>(), said = new Set<string>();
     const asked = new Map<string, number>(); // each time a question comes, it gets the next answer
     for (let k = 0; k < 10; k++) {
@@ -66,9 +71,13 @@ describe('the evenings at the fence', () => {
       const all = effects(h).join();
       expect(all).toContain('nod_off,dream ball,sleep,evening 4 0');
       expect(all).toContain('koi_peeks,dream train,sleep,evening 5 10');
-      expect(all.endsWith('to_fence,count_laps 5,push_wooly,count_laps 3,last_lap,dream bubble,sleep')).toBe(true);
+      if (all.includes('show_cap,long_look,guard_cap')) looks++;
+      expect(all).toContain('to_fence,count_laps 5,push_wooly,count_laps 3,last_lap,dream bubble,sleep,evening 6 10');
+      expect(all.endsWith('float_up,from_below,balcony,lamp_on,over_sea,home_again,count_laps 9,all_lie,light_passes,last_float,sleep')).toBe(true);
       expect(h.engine.debug.warnings()).toEqual([]);
     }
+    expect(looks).toBeGreaterThan(0);
+    expect(looks).toBeLessThan(10);
     expect(said).toEqual(offered); // every answer was given at least once
     expect(said.size).toBeGreaterThan(30);
   });

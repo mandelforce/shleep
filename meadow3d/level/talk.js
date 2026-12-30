@@ -132,8 +132,13 @@ export class Talk {
       hx = (l.m.position.x + l.q.m.headG.position.x * (s / 410) - v.x0) * k,
       top = (-l.m.position.y - s * (0.47 - 0.12 * l.q.p.lie) - v.y0) * k,
       up = top - h - 26 < EDGE, // no room above: it hangs below
-      x = clamp(hx - w * 0.42, EDGE, Math.max(EDGE, M.W - w - EDGE)),
-      y = up ? Math.min(top + s * k * 0.95, M.H - h - EDGE) : Math.min(top - h - 20, M.H - h - 40),
+      side = EDGE + (shape === burst ? 16 : 0), // room for the spikes
+      x = clamp(hx - w * 0.42, side, Math.max(side, M.W - w - side)),
+      y = up
+        ? Math.min(top + s * k * 0.95, M.H - h - EDGE)
+        : top > M.H // from below the picture: high enough to leave room for the answers
+          ? M.H * 0.72 - h
+          : Math.min(top - h - 20, M.H - h - 40),
       tx = clamp(hx - x, 34, w - 34);
     if (z > 2) {
       // right in front of the screen: beside the face, on the free side

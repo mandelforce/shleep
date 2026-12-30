@@ -188,7 +188,7 @@ export class Bubbles {
   face(l) {
     const { q, act: a } = l;
     q.stare = q.down = q.wide = false;
-    q.look = this.gaze == null ? 0 : clamp((this.gaze - a.x) / 170, -1, 1);
+    q.look = this.gaze == null ? 0 : clamp((this.gaze - a.x) / 170 / (this.small || 1), -1, 1);
   }
   // who speaks looks at the player; the twins at each other
   address(who, l) {
@@ -491,18 +491,28 @@ export class Bubbles {
       do B.next = (B.next + 1) % 5;
       while (this.five[who[B.next]].act.off);
       B.slot = GAP;
+      if (a.floats) B.floats = l;
       Object.assign(a, { does: 'run', x: Math.min(left, SEAT.x - 430), y: SEAT.y + 6, sc: 1, told: false, hopped: false, gate: false, go: 1 });
       q.heading = 1.2;
       q.look = 1;
     } else if (a.does === 'run') {
-      const x = (a.x += RUN * dt),
+      // whoever has a balloon (balloons.js) takes its time, and the others have to wait for it
+      const slow = B.floats?.act;
+      if (slow && slow !== a && slow.does === 'run' && slow.x > a.x && slow.x < SEAT.x + 330 && a.x > Math.min(SEAT.x - 330, slow.x - 170) - 9) {
+        a.go = 0;
+        q.look = 0.9;
+        q.high = slow.up > 60;
+        return;
+      }
+      q.high = false;
+      const x = (a.x += RUN * (a.floats && a.x > SEAT.x - 290 ? 0.36 : 1) * dt),
         k = (x - SEAT.x + 290) / 720,
         air = k > 0 && k < 1;
       a.walked = RUN * dt;
       a.go = air ? 0 : 1;
       a.air = air;
-      a.up = air ? Math.sin(Math.PI * k) * lerp(205, 168, L.sleep.s) : 0;
-      a.tilt = air ? 0.3 * Math.cos(Math.PI * k) - (a.flip ? Math.PI * 2 * smooth(0, 1, (k - a.flip) / (0.96 - a.flip)) : 0) : 0;
+      a.up = air ? Math.sin(Math.PI * k) * (a.floats ? 236 : lerp(205, 168, L.sleep.s)) : 0;
+      a.tilt = air ? (a.floats ? 0.07 : 0.3) * Math.cos(Math.PI * k) - (a.flip && !a.floats ? Math.PI * 2 * smooth(0, 1, (k - a.flip) / (0.96 - a.flip)) : 0) : 0;
       a.y = SEAT.y + 6 + 18 * smooth(-60, 400, x - SEAT.x);
       a.order = 50 + (x < SEAT.x + 60 ? SEAT.y : 712) / 100 + 0.02;
       if (air && !a.hopped) {

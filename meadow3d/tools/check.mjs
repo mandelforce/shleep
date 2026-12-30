@@ -166,6 +166,44 @@ const pushed = async (atPond = false) => {
   M.renderer.render = render;
   M.frame(t, 0.01);
 };
+// the sixth evening: Wooly with the balloons on the hill, on its way up; and the light over the sea
+const flown = async (atSea = false) => {
+  const S = M.story,
+    { render } = M.renderer;
+  S.round = 6;
+  S.fetch();
+  await S.more;
+  S.due = 0;
+  let t = 1;
+  const play = (scene, until = () => false) => {
+    S.run = scene;
+    S.wait = 0;
+    for (let i = 0; i < 900 && S.run && !until(); i++) {
+      M.frame((t += 0.05), 0.05);
+      if (i % 8 === 0) S.picking?.();
+    }
+  };
+  M.renderer.render = () => {}; // only the last picture is needed
+  play(S.onHill(10));
+  play(S.hearHill());
+  play(S.cartComes());
+  play(S.hats());
+  for (let i = 0; i < 2; i++) play(S.giveBalloon());
+  play(S.showCap());
+  play(S.guardCap());
+  play(S.lastBalloon());
+  if (atSea) {
+    play(S.lampOn());
+    play(S.overSea(), () => M.kraken.only === 'boat' && Math.abs(M.cx + 6330) < 60);
+  } else play(S.floatUp(), () => S.flight?.h > 45);
+  // the place is a new one: wait for its pictures, and until those of the old one are gone
+  for (let i = 0; i < 200 && (i < 60 || M.queue.length || M.run?.length); i++) {
+    M.frame(t, 0.001);
+    await new Promise((ok) => setTimeout(ok, 30));
+  }
+  M.renderer.render = render;
+  M.frame(t, 0.01);
+};
 // the day between two evenings: the sun on its way; and late in the evening the app
 const noon = async () => {
   await document.fonts.load('600 60px Fredoka');
@@ -210,6 +248,8 @@ const VIEWS = {
   search: ['view=fence', WIDE, null, search],
   koi: ['view=pond', PHONE, null, pushed, true],
   pushed: ['view=fence', WIDE, null, pushed],
+  balloons: ['view=bay', WIDE, null, flown],
+  beam: ['view=bay', PHONE, null, flown, true],
   dream: ['view=fence', WIDE, null, dream],
   'phone-dream': ['view=fence', PHONE, null, dream],
   'dream-work': ['view=fence', WIDE, null, atWork],

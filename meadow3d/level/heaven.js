@@ -151,7 +151,7 @@ export class Heaven {
       over(seaFrag, (L0 + CX) / 2, 600, CX - L0, 1200, { uMask: { value: t } }, 41);
     }
     over(streamFrag, 4.5 * DW, 600, DW, 1200, { uMask: { value: X.stream } }, 41);
-    over(lampFrag, LIGHT.x, LIGHT.y - LIGHT.h * 0.8, 1700, 700, { uSize: { value: new THREE.Vector2(1700, 700) } }, 41);
+    this.beam = over(lampFrag, LIGHT.x, LIGHT.y - LIGHT.h * 0.8, 1700, 700, { uSize: { value: new THREE.Vector2(1700, 700) } }, 41);
     for (const [x, k] of [
       [4190, 0.32],
       [5850, 0.12],

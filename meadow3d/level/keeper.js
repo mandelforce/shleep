@@ -307,6 +307,7 @@ export class Keeper {
     return true;
   }
   update(t, dt, renderer, see, moon) {
+    if (this.away) see = false; // the sixth evening: nobody is there (balloons.js)
     for (const m of this.all) m.visible = see;
     if (!see && this.k < 0) return;
     if (this.k >= 0) {

@@ -240,7 +240,7 @@ export class LivingSheep {
         if (n !== to && A[n] < 0.003) delete A[n];
       }
     }
-    p.bow = (p.bow || 0) + ((this.down ? 1 : 0) - (p.bow || 0)) * Math.min(1, dt * 6); // looks at the ground before it
+    p.bow = (p.bow || 0) + ((this.down ? 1 : this.high ? -1.1 : 0) - (p.bow || 0)) * Math.min(1, dt * 6); // looks at the ground before it, or up
     p.graze = (p.graze || 0) + ((this.graze ? 1 + 0.12 * Math.sin(t * 9) * (Math.sin(t * 1.3) > -0.3) : 0) - (p.graze || 0)) * Math.min(1, dt * 7); // it eats
     p.droop = (p.droop || 0) + ((mood ? mood.ears : (this.sad || this.stare ? 0.42 : 0) + guess) - (p.droop || 0)) * Math.min(1, dt * 3);
     p.wide = (p.wide || 0) + ((mood ? mood.wide : this.wide ? 0.16 : this.stare ? 0.1 : 0) - (p.wide || 0)) * Math.min(1, dt * 9);
